@@ -1,10 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Router, NavigationEnd } from '@angular/router';
 import { NgPrimeModule } from '@prime-ng';
 import { MenuItem } from 'primeng/api';
-import { Subject } from 'rxjs';
 import { HeaderPage } from '@shared/header-page/header-page';
 
 @Component({
@@ -16,27 +15,26 @@ import { HeaderPage } from '@shared/header-page/header-page';
 })
 export class PilotageLayoutComponent implements OnInit, OnDestroy {
     items: MenuItem[] = [];
-    currentUrl = '';
+    activeTab: string = '';
 
-    private destroy$ = new Subject<void>();
     private routerSubscription: any;
 
     breadcrumbs = [
         { label: 'Tableau de bord', routerLink: '/' },
-        { label: 'Pilotage & performance', routerLink: '/pilotage' }
+        { label: 'Pilotage du processus', routerLink: '/pilotage' }
     ];
 
     constructor(private router: Router) {
         this.routerSubscription = this.router.events.subscribe(event => {
             if (event instanceof NavigationEnd) {
-                this.currentUrl = event.urlAfterRedirects.split('?')[0];
+                this.activeTab = this.resolveActiveTab(event.urlAfterRedirects);
             }
         });
     }
 
     ngOnInit(): void {
-        this.currentUrl = this.router.url.split('?')[0];
         this.buildMenu();
+        this.activeTab = this.resolveActiveTab(this.router.url);
     }
 
     buildMenu(): void {
@@ -69,21 +67,21 @@ export class PilotageLayoutComponent implements OnInit, OnDestroy {
         ];
     }
 
+    private resolveActiveTab(url: string): string {
+        const clean = (url || '').split('?')[0];
+        const exact = this.items.find(i => i.routerLink === clean);
+        if (exact) return exact.routerLink as string;
+        const prefix = this.items.find(
+            i => i.routerLink && clean.startsWith((i.routerLink as string) + '/')
+        );
+        if (prefix) return prefix.routerLink as string;
+        return clean;
+    }
+
     onTabChange(url: any): void {
         if (url && typeof url === 'string') {
             this.router.navigate([url]);
         }
-    }
-
-    onTabClick(url: any): void {
-        if (url && typeof url === 'string' && url === this.activeTab && this.currentUrl !== url) {
-            this.router.navigate([url]);
-        }
-    }
-
-    get activeTab(): string {
-        const match = this.items.find(i => typeof i.routerLink === 'string' && this.currentUrl.startsWith(i.routerLink));
-        return (match?.routerLink as string) ?? this.currentUrl;
     }
 
     trackByRouterLink(_index: number, item: MenuItem): string {
@@ -94,7 +92,5 @@ export class PilotageLayoutComponent implements OnInit, OnDestroy {
         if (this.routerSubscription) {
             this.routerSubscription.unsubscribe();
         }
-        this.destroy$.next();
-        this.destroy$.complete();
     }
 }

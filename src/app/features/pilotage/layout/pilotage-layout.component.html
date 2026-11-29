@@ -1,6 +1,6 @@
 <div class="card-first overflow-x-clip border-none premium-hub transition-colors duration-300">
     <app-header-page
-        title="Pilotage & performance"
+        title="Pilotage du processus"
         subtitle="Suivi des processus, objectifs, indicateurs et résultats de performance"
         [breadcrumbs]="breadcrumbs"
     />
@@ -9,10 +9,7 @@
     <div class="audit-tabs-desktop bg-transparent mb-5">
         <p-tabs [value]="activeTab" [scrollable]="true" (valueChange)="onTabChange($event)">
             <p-tablist>
-                <p-tab
-                    *ngFor="let tab of items; trackBy: trackByRouterLink"
-                    [value]="tab.routerLink"
-                    (click)="onTabClick(tab.routerLink)">
+                <p-tab *ngFor="let tab of items; trackBy: trackByRouterLink" [value]="tab.routerLink">
                     <div class="flex items-center gap-2 text-inherit no-underline outline-none px-2 py-1 select-none">
                         <i [class]="tab.icon"></i>
                         <span class="whitespace-nowrap">{{ tab.label }}</span>
@@ -53,7 +50,7 @@
 
     <!-- Zone de Contenu Dynamique -->
     <div class="dark:bg-surface-950/40">
-        <div class="dark:bg-surface-900 rounded-xl !overflow-visible">
+        <div class="dark:bg-surface-900 rounded-[5px] !overflow-visible">
             <router-outlet></router-outlet>
         </div>
     </div>

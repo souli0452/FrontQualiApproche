@@ -127,7 +127,7 @@ export class AppMenu {
 
         const pilotage = [
             {
-                label: 'Tableau de bord pilotage', icon: 'pi pi-fw pi-chart-line', routerLink: ['/pilotage'],
+                label: 'Pilotage du processus', icon: 'pi pi-fw pi-chart-line', routerLink: ['/pilotage'],
                 visible: this.peutVoir(['pilotage-read', 'pilotage-write', 'pilotage-validate'], ModuleAbonnement.PILOTAGE)
             }
         ];
