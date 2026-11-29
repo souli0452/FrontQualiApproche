@@ -16,12 +16,11 @@ import {
 } from '../../models/pilotage.models';
 import { StatutResultat } from '../../models/pilotage.enums';
 import { hasAnyPermission } from '@core/auth/auth-utils';
-import { StatutBadgeComponent } from '../../components/statut-badge/statut-badge.component';
 
 @Component({
     selector: 'app-pilotage-saisie',
     standalone: true,
-    imports: [CommonModule, FormsModule, NgPrimeModule, StatutBadgeComponent],
+    imports: [CommonModule, FormsModule, NgPrimeModule],
     providers: [MessageService],
     templateUrl: './saisie.component.html'
 })

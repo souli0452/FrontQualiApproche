@@ -25,7 +25,7 @@ import { TendanceArrowComponent } from '../../components/tendance-arrow/tendance
 import { ValeurUniteComponent } from '../../components/valeur-unite/valeur-unite.component';
 
 @Component({
-    selector: 'app-pilotage-tableau-de-bord',
+    selector: 'app-pilotage-vue-ensemble',
     standalone: true,
     imports: [
         CommonModule, FormsModule, RouterModule, NgPrimeModule, NgApexchartsModule,
@@ -33,9 +33,9 @@ import { ValeurUniteComponent } from '../../components/valeur-unite/valeur-unite
         TendanceArrowComponent, ValeurUniteComponent
     ],
     providers: [DecimalPipe],
-    templateUrl: './tableau-de-bord.component.html'
+    templateUrl: './vue-ensemble.component.html'
 })
-export class TableauDeBordComponent implements OnInit, OnDestroy {
+export class VueEnsembleComponent implements OnInit, OnDestroy {
 
     private destroy$ = new Subject<void>();
 
@@ -157,7 +157,7 @@ export class TableauDeBordComponent implements OnInit, OnDestroy {
     }
 
     private mettreAJourGraphe(tdb: TableauDeBordDto): void {
-        const pts = tdb.courbeIndice ?? [];
+        const pts = tdb.courbeIndice;
         this.chartSeries = [{
             name: 'Indice de performance',
             data: pts.map(p => p.indice !== null ? parseFloat(p.indice.toFixed(1)) : null) as number[]

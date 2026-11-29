@@ -18,12 +18,11 @@ import {
     ExerciceDto, TypeObjectifDto, UniteMesureDto, ListesPilotageDto
 } from '../../models/pilotage.models';
 import { FrequenceMesure, OrigineDonnee, SensPerformance, StatutExercice } from '../../models/pilotage.enums';
-import { StatutBadgeComponent } from '../../components/statut-badge/statut-badge.component';
 
 @Component({
     selector: 'app-pilotage-objectifs-indicateurs',
     standalone: true,
-    imports: [CommonModule, FormsModule, NgPrimeModule, StatutBadgeComponent],
+    imports: [CommonModule, FormsModule, NgPrimeModule],
     providers: [MessageService],
     templateUrl: './objectifs-indicateurs.component.html'
 })

@@ -6,11 +6,11 @@ export const PILOTAGE_ROUTES: Routes = [
         path: '',
         component: PilotageLayoutComponent,
         children: [
-            { path: '', redirectTo: 'tableau-de-bord', pathMatch: 'full' },
+            { path: '', redirectTo: 'vue-ensemble', pathMatch: 'full' },
             {
-                path: 'tableau-de-bord',
-                loadComponent: () => import('./pages/tableau-de-bord/tableau-de-bord.component').then(m => m.TableauDeBordComponent),
-                title: 'Tableau de bord — Pilotage'
+                path: 'vue-ensemble',
+                loadComponent: () => import('./pages/vue-ensemble/vue-ensemble.component').then(m => m.VueEnsembleComponent),
+                title: "Vue d'ensemble — Pilotage"
             },
             {
                 path: 'objectifs-indicateurs',

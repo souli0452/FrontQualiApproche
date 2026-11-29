@@ -2,6 +2,8 @@ import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Router, NavigationEnd } from '@angular/router';
+import { Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 import { NgPrimeModule } from '@prime-ng';
 import { MenuItem } from 'primeng/api';
 import { HeaderPage } from '@shared/header-page/header-page';
@@ -17,7 +19,7 @@ export class PilotageLayoutComponent implements OnInit, OnDestroy {
     items: MenuItem[] = [];
     activeTab: string = '';
 
-    private routerSubscription: any;
+    private destroy$ = new Subject<void>();
 
     breadcrumbs = [
         { label: 'Tableau de bord', routerLink: '/' },
@@ -25,7 +27,7 @@ export class PilotageLayoutComponent implements OnInit, OnDestroy {
     ];
 
     constructor(private router: Router) {
-        this.routerSubscription = this.router.events.subscribe(event => {
+        this.router.events.pipe(takeUntil(this.destroy$)).subscribe(event => {
             if (event instanceof NavigationEnd) {
                 this.activeTab = this.resolveActiveTab(event.urlAfterRedirects);
             }
@@ -40,9 +42,9 @@ export class PilotageLayoutComponent implements OnInit, OnDestroy {
     buildMenu(): void {
         this.items = [
             {
-                label: 'Tableau de bord',
+                label: "Vue d'ensemble",
                 icon: 'pi pi-chart-bar',
-                routerLink: '/pilotage/tableau-de-bord'
+                routerLink: '/pilotage/vue-ensemble'
             },
             {
                 label: 'Objectifs & indicateurs',
@@ -78,9 +80,9 @@ export class PilotageLayoutComponent implements OnInit, OnDestroy {
         return clean;
     }
 
-    onTabChange(url: any): void {
-        if (url && typeof url === 'string') {
-            this.router.navigate([url]);
+    onTabChange(value: string | number): void {
+        if (typeof value === 'string') {
+            this.router.navigate([value]);
         }
     }
 
@@ -89,8 +91,7 @@ export class PilotageLayoutComponent implements OnInit, OnDestroy {
     }
 
     ngOnDestroy(): void {
-        if (this.routerSubscription) {
-            this.routerSubscription.unsubscribe();
-        }
+        this.destroy$.next();
+        this.destroy$.complete();
     }
 }
