@@ -1,0 +1,394 @@
+<p-toast />
+
+<!-- En-tête -->
+<div class="mb-6">
+    <h2 class="text-xl font-bold text-surface-900 dark:text-surface-0 mb-1">Historique & Alertes</h2>
+    <p class="text-sm text-surface-500">Journal d'activité, rapports d'export et alertes de pilotage</p>
+</div>
+
+<!-- Sélecteur processus -->
+<div class="bg-white dark:bg-surface-900 rounded-xl border border-surface-200 dark:border-surface-700 p-4 mb-6 flex flex-wrap items-center gap-4">
+    <span class="text-sm font-medium text-surface-600 dark:text-surface-400">Processus</span>
+    <p-select
+        [options]="processus"
+        [(ngModel)]="selectedProcessus"
+        optionLabel="libelleCourt"
+        [loading]="loadingProcessus"
+        (onChange)="onProcessusChange()"
+        placeholder="Sélectionner un processus"
+        styleClass="min-w-56">
+    </p-select>
+</div>
+
+<!-- Onglets principaux -->
+<p-tabs [(value)]="activeTab">
+    <p-tablist>
+        <p-tab value="journal">
+            <i class="pi pi-list mr-2"></i>Journal
+        </p-tab>
+        <p-tab value="exports">
+            <i class="pi pi-file-export mr-2"></i>Exports
+        </p-tab>
+        <p-tab value="alertes">
+            <i class="pi pi-bell mr-2"></i>Alertes
+            <span *ngIf="alertesFiltrees.length > 0"
+                class="ml-2 inline-flex items-center justify-center w-5 h-5 rounded-full bg-orange-500 text-white text-[10px] font-bold">
+                {{ alertesFiltrees.length }}
+            </span>
+        </p-tab>
+    </p-tablist>
+
+    <p-tabpanels>
+
+        <!-- ══════════════════ JOURNAL ══════════════════ -->
+        <p-tabpanel value="journal">
+
+            <!-- Filtre type d'action -->
+            <div class="flex flex-wrap items-center gap-3 mb-5">
+                <span class="text-sm text-surface-600 dark:text-surface-400">Filtrer par type :</span>
+                <p-select
+                    [options]="actionTypeOptions"
+                    [(ngModel)]="journalFiltreType"
+                    optionLabel="label"
+                    optionValue="value"
+                    (onChange)="onJournalFiltreChange()"
+                    styleClass="min-w-52">
+                </p-select>
+            </div>
+
+            <!-- Skeletons -->
+            <div *ngIf="loadingJournal" class="space-y-3">
+                <div *ngFor="let n of skeletonRange" class="flex gap-3 items-start p-3">
+                    <p-skeleton shape="circle" size="2.5rem" />
+                    <div class="flex-1 space-y-2">
+                        <p-skeleton height="1rem" width="55%" />
+                        <p-skeleton height="0.75rem" width="35%" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vide -->
+            <div *ngIf="!loadingJournal && journalEntries.length === 0"
+                class="text-center py-16 text-surface-400">
+                <i class="pi pi-list text-5xl mb-3 block"></i>
+                <p class="text-sm">Aucune entrée dans le journal pour ce processus</p>
+            </div>
+
+            <!-- Entrées -->
+            <div *ngIf="!loadingJournal && journalEntries.length > 0" class="space-y-1">
+                <div *ngFor="let entry of journalEntries"
+                    class="flex gap-3 items-start p-3 rounded-lg hover:bg-surface-50 dark:hover:bg-surface-800 transition-colors">
+
+                    <!-- Icône -->
+                    <div class="flex-none w-10 h-10 rounded-full bg-surface-100 dark:bg-surface-800 flex items-center justify-center">
+                        <i class="pi {{ actionIcon(entry.action) }} {{ actionColor(entry.action) }}"></i>
+                    </div>
+
+                    <!-- Contenu -->
+                    <div class="flex-1 min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-sm font-semibold text-surface-800 dark:text-surface-200">
+                                {{ entry.auteurNom }}
+                            </span>
+                            <span class="text-xs text-surface-400">—</span>
+                            <span class="text-xs text-surface-500">{{ entry.action | lowercase }}</span>
+                            <span class="text-xs font-mono bg-surface-100 dark:bg-surface-800 px-1.5 py-0.5 rounded text-primary-600 dark:text-primary-400">
+                                {{ entry.entiteCode }}
+                            </span>
+                        </div>
+                        <div *ngIf="entry.champ" class="mt-1 text-xs text-surface-500">
+                            <span class="font-medium">{{ entry.champ }}</span>
+                            <ng-container *ngIf="entry.ancienneValeur">
+                                :
+                                <span class="line-through text-red-400 mx-1">{{ entry.ancienneValeur }}</span>
+                                <i class="pi pi-arrow-right text-[9px] text-surface-400"></i>
+                                <span class="text-green-600 ml-1">{{ entry.nouvelleValeur }}</span>
+                            </ng-container>
+                        </div>
+                        <div class="mt-1 text-xs text-surface-400">
+                            {{ entry.date | date: 'dd/MM/yyyy à HH:mm' }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Paginator -->
+            <p-paginator
+                *ngIf="journalTotal > journalSize"
+                [first]="journalPage * journalSize"
+                [rows]="journalSize"
+                [totalRecords]="journalTotal"
+                [rowsPerPageOptions]="[10, 20, 50]"
+                (onPageChange)="onJournalPage($event)"
+                styleClass="mt-4 border-t border-surface-200 dark:border-surface-700">
+            </p-paginator>
+        </p-tabpanel>
+
+        <!-- ══════════════════ EXPORTS ══════════════════ -->
+        <p-tabpanel value="exports">
+
+            <!-- Bouton générer -->
+            <div class="flex justify-between items-center mb-5">
+                <span class="text-sm text-surface-500">Rapports générés pour ce processus</span>
+                <p-button
+                    label="Générer un rapport"
+                    icon="pi pi-plus"
+                    [disabled]="!selectedProcessus"
+                    (onClick)="ouvrirFormulaireExport()">
+                </p-button>
+            </div>
+
+            <!-- Skeletons -->
+            <div *ngIf="loadingExports" class="space-y-3">
+                <p-skeleton *ngFor="let n of skeletonRange" height="4.5rem" styleClass="rounded-xl" />
+            </div>
+
+            <!-- Vide -->
+            <div *ngIf="!loadingExports && exports.length === 0"
+                class="text-center py-16 text-surface-400">
+                <i class="pi pi-file text-5xl mb-3 block"></i>
+                <p class="text-sm">Aucun export pour ce processus</p>
+                <p class="text-xs mt-1">Cliquez sur « Générer un rapport » pour en créer un</p>
+            </div>
+
+            <!-- Liste exports -->
+            <div *ngIf="!loadingExports && exports.length > 0" class="space-y-3">
+                <div *ngFor="let exp of exports"
+                    class="bg-white dark:bg-surface-900 rounded-xl border border-surface-200 dark:border-surface-700 p-4 flex flex-wrap items-center gap-4">
+
+                    <!-- Statut -->
+                    <div class="flex-none">
+                        <p-tag *ngIf="exp.statut === StatutExport.EN_COURS"
+                            value="En cours" severity="warn" icon="pi pi-spin pi-spinner" />
+                        <p-tag *ngIf="exp.statut === StatutExport.PRET"
+                            value="Prêt" severity="success" icon="pi pi-check" />
+                        <p-tag *ngIf="exp.statut === StatutExport.ECHEC"
+                            value="Échec" severity="danger" icon="pi pi-times" />
+                    </div>
+
+                    <!-- Infos -->
+                    <div class="flex-1 min-w-0">
+                        <div class="text-sm font-medium text-surface-800 dark:text-surface-200">
+                            {{ exp.modeleLibelle }} — {{ exp.format }}
+                        </div>
+                        <div class="text-xs text-surface-500 mt-0.5">
+                            {{ exp.fenetre }} &bull; Demandé par {{ exp.demandeParNom }}
+                            &bull; {{ exp.demandeLe | date: 'dd/MM/yyyy' }}
+                        </div>
+                        <div *ngIf="exp.statut === StatutExport.ECHEC && exp.erreur"
+                            class="text-xs text-red-500 mt-1 flex items-center gap-1">
+                            <i class="pi pi-exclamation-circle text-[11px]"></i>
+                            {{ exp.erreur }}
+                        </div>
+                    </div>
+
+                    <!-- Taille -->
+                    <div *ngIf="exp.statut === StatutExport.PRET && exp.tailleOctets"
+                        class="text-xs text-surface-400 flex-none">
+                        {{ exportTaille(exp.tailleOctets) }}
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="flex gap-2 flex-none">
+                        <p-button
+                            *ngIf="exp.statut === StatutExport.PRET"
+                            icon="pi pi-download"
+                            label="Télécharger"
+                            size="small"
+                            (onClick)="telecharger(exp)">
+                        </p-button>
+                        <p-button
+                            *ngIf="exp.statut === StatutExport.ECHEC"
+                            icon="pi pi-refresh"
+                            label="Relancer"
+                            size="small"
+                            severity="secondary"
+                            (onClick)="relancer(exp)">
+                        </p-button>
+                    </div>
+                </div>
+            </div>
+        </p-tabpanel>
+
+        <!-- ══════════════════ ALERTES ══════════════════ -->
+        <p-tabpanel value="alertes">
+
+            <!-- Toggle affichage -->
+            <div class="flex justify-end mb-5">
+                <p-button
+                    [label]="afficherToutesAlertes ? 'Alertes actives seulement' : 'Toutes les alertes'"
+                    [icon]="afficherToutesAlertes ? 'pi pi-eye-slash' : 'pi pi-eye'"
+                    severity="secondary"
+                    size="small"
+                    (onClick)="afficherToutesAlertes = !afficherToutesAlertes">
+                </p-button>
+            </div>
+
+            <!-- Skeletons -->
+            <div *ngIf="loadingAlertes" class="space-y-3">
+                <p-skeleton *ngFor="let n of skeletonRange" height="5rem" styleClass="rounded-xl" />
+            </div>
+
+            <!-- Vide -->
+            <div *ngIf="!loadingAlertes && alertesFiltrees.length === 0"
+                class="text-center py-16">
+                <i class="pi pi-check-circle text-5xl mb-3 block text-green-400"></i>
+                <p class="text-sm text-green-600 font-medium">Aucune alerte active</p>
+                <p class="text-xs text-surface-400 mt-1">Le processus est dans les seuils de performance</p>
+            </div>
+
+            <!-- Liste alertes -->
+            <div *ngIf="!loadingAlertes && alertesFiltrees.length > 0" class="space-y-3">
+                <div *ngFor="let alerte of alertesFiltrees"
+                    class="bg-white dark:bg-surface-900 rounded-xl border border-surface-200 dark:border-surface-700 border-l-4 p-4"
+                    [style.border-left-color]="alerte.niveauCouleur">
+
+                    <div class="flex flex-wrap items-start gap-3">
+                        <!-- Badge niveau -->
+                        <app-pilotage-alerte-badge
+                            [libelle]="alerte.niveauLibelle"
+                            [couleur]="alerte.niveauCouleur">
+                        </app-pilotage-alerte-badge>
+
+                        <!-- Contenu -->
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-medium text-surface-800 dark:text-surface-200">
+                                {{ alerte.message }}
+                            </p>
+                            <p class="text-xs text-surface-500 mt-1">
+                                {{ alerte.actionRecommandee }}
+                            </p>
+                            <div class="flex flex-wrap items-center gap-3 mt-2">
+                                <span class="text-xs text-surface-400">
+                                    <i class="pi pi-calendar mr-1"></i>
+                                    {{ alerte.dateDetection | date: 'dd/MM/yyyy' }}
+                                </span>
+                                <span *ngIf="alerte.traiteeParNom && alerte.statut !== StatutAlerte.ACTIVE"
+                                    class="text-xs text-surface-400">
+                                    Traité par {{ alerte.traiteeParNom }}
+                                </span>
+                                <a *ngIf="alerte.ncLieeNumero"
+                                    class="text-xs text-primary-600 hover:underline cursor-pointer">
+                                    <i class="pi pi-link mr-1"></i>NC {{ alerte.ncLieeNumero }}
+                                </a>
+                                <p-tag *ngIf="alerte.statut === StatutAlerte.TRAITEE"
+                                    value="Traitée" severity="success" />
+                                <p-tag *ngIf="alerte.statut === StatutAlerte.LEVEE_AUTO"
+                                    value="Levée auto" severity="secondary" />
+                            </div>
+                        </div>
+
+                        <!-- Bouton traiter -->
+                        <p-button
+                            *ngIf="alerte.statut === StatutAlerte.ACTIVE"
+                            label="Traiter"
+                            icon="pi pi-check"
+                            size="small"
+                            severity="secondary"
+                            [loading]="traitantAlerte === alerte.id"
+                            (onClick)="traiterAlerte(alerte)">
+                        </p-button>
+                    </div>
+                </div>
+            </div>
+        </p-tabpanel>
+
+    </p-tabpanels>
+</p-tabs>
+
+<!-- ══════════════════ DIALOG : Générer un export ══════════════════ -->
+<p-dialog
+    [(visible)]="showExportForm"
+    header="Générer un rapport"
+    [modal]="true"
+    [style]="{ width: '32rem' }"
+    [draggable]="false"
+    [resizable]="false">
+
+    <form #exportFormRef="ngForm" class="space-y-4 py-2">
+
+        <!-- Exercice -->
+        <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-surface-700 dark:text-surface-300">
+                Exercice <span class="text-red-500">*</span>
+            </label>
+            <p-select
+                name="exerciceId"
+                [options]="exercices"
+                [(ngModel)]="exportForm.exerciceId"
+                optionLabel="libelle"
+                optionValue="id"
+                required
+                placeholder="Sélectionner un exercice"
+                styleClass="w-full">
+            </p-select>
+        </div>
+
+        <!-- Fenêtre -->
+        <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-surface-700 dark:text-surface-300">
+                Fenêtre de pilotage <span class="text-red-500">*</span>
+            </label>
+            <p-select
+                name="fenetre"
+                [options]="fenetresExport"
+                [(ngModel)]="exportForm.fenetre"
+                optionLabel="libelle"
+                optionValue="cle"
+                [loading]="loadingFenetresExport"
+                required
+                placeholder="Sélectionner une période"
+                styleClass="w-full">
+            </p-select>
+        </div>
+
+        <!-- Modèle -->
+        <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-surface-700 dark:text-surface-300">
+                Modèle de rapport <span class="text-red-500">*</span>
+            </label>
+            <p-select
+                name="modele"
+                [options]="modeleOptions"
+                [(ngModel)]="exportForm.modele"
+                optionLabel="label"
+                optionValue="value"
+                required
+                styleClass="w-full">
+            </p-select>
+        </div>
+
+        <!-- Format -->
+        <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-surface-700 dark:text-surface-300">
+                Format <span class="text-red-500">*</span>
+            </label>
+            <div class="flex gap-4">
+                <label *ngFor="let opt of formatOptions"
+                    class="flex items-center gap-2 cursor-pointer p-3 rounded-lg border border-surface-200 dark:border-surface-700 flex-1 hover:border-primary-400 transition-colors"
+                    [class.border-primary-500]="exportForm.format === opt.value"
+                    [class.bg-primary-50]="exportForm.format === opt.value">
+                    <input type="radio"
+                        [name]="'format'"
+                        [value]="opt.value"
+                        [(ngModel)]="exportForm.format"
+                        required
+                        class="accent-primary-500">
+                    <span class="text-sm font-medium">{{ opt.label }}</span>
+                </label>
+            </div>
+        </div>
+
+    </form>
+
+    <ng-template pTemplate="footer">
+        <p-button label="Annuler" severity="secondary" (onClick)="showExportForm = false" />
+        <p-button
+            label="Générer"
+            icon="pi pi-file-export"
+            [loading]="generatingExport"
+            [disabled]="!exportForm.exerciceId || !exportForm.fenetre || !exportForm.modele || !exportForm.format || generatingExport"
+            (onClick)="genererRapport()">
+        </p-button>
+    </ng-template>
+</p-dialog>

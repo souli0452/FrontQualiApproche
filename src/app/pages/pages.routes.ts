@@ -536,6 +536,34 @@ export default [
     },
 
     {
+        path: 'pilotage',
+        loadChildren: () => import('../features/pilotage/pilotage.routes').then(m => m.PILOTAGE_ROUTES),
+        canActivate: [permissionGuard],
+        data: {
+            breadcrumb: 'Pilotage & performance',
+            permissions: ['pilotage-read', 'pilotage-write', 'pilotage-validate', 'CONFIG_GLOBAL_MANAGE']
+        }
+    },
+
+    {
+        path: 'parametrage-pilotage/reglages',
+        loadComponent: () => import('../features/pilotage/pages/parametrage/reglages/reglages.component').then(m => m.ReglagesComponent),
+        title: 'Réglages du pilotage',
+        canActivate: [permissionGuard],
+        data: {
+            permissions: ['pilotage-config', 'CONFIG_GLOBAL_MANAGE']
+        }
+    },
+    {
+        path: 'parametrage-pilotage/:liste',
+        loadComponent: () => import('../features/pilotage/pages/parametrage/listes/parametrage-pilotage-liste.component').then(m => m.ParametragePilotageListe),
+        canActivate: [permissionGuard],
+        data: {
+            permissions: ['pilotage-config', 'CONFIG_GLOBAL_MANAGE']
+        }
+    },
+
+    {
         path: 'non-conformite',
         component: NonConformiteLayoutComponent,
         canActivate: [permissionGuard],
