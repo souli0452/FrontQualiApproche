@@ -65,105 +65,105 @@ export class ParametragePilotageService extends BaseCrudService<ParametreBaseDto
     // ── Types d'objectif ─────────────────────────────────────────────────────
 
     getTypesObjectif(): Observable<TypeObjectifDto[]> {
-        return this.http.get<unknown>(`${this.param}/types-objectif`)
+        return this.http.get<unknown>(`${this.param}/types-objectif/all`)
             .pipe(map(res => liste<TypeObjectifDto>(res)));
     }
 
     creerTypeObjectif(payload: TypeObjectifDto): Observable<TypeObjectifDto> {
-        return this.http.post<unknown>(`${this.param}/types-objectif`, payload)
+        return this.http.post<unknown>(`${this.param}/types-objectif/create`, payload)
             .pipe(map(res => item<TypeObjectifDto>(res)));
     }
 
     modifierTypeObjectif(id: string, payload: TypeObjectifDto): Observable<TypeObjectifDto> {
-        return this.http.put<unknown>(`${this.param}/types-objectif/${id}`, payload)
+        return this.http.put<unknown>(`${this.param}/types-objectif/update/${id}`, payload)
             .pipe(map(res => item<TypeObjectifDto>(res)));
     }
 
     supprimerTypeObjectif(id: string): Observable<unknown> {
-        return this.http.delete(`${this.param}/types-objectif/${id}`);
+        return this.http.delete(`${this.param}/types-objectif/delete/${id}`);
     }
 
     // ── Unités de mesure ─────────────────────────────────────────────────────
 
     getUnitesMesure(): Observable<UniteMesureDto[]> {
-        return this.http.get<unknown>(`${this.param}/unites-mesure`)
+        return this.http.get<unknown>(`${this.param}/unites-mesure/all`)
             .pipe(map(res => liste<UniteMesureDto>(res)));
     }
 
     creerUniteMesure(payload: UniteMesureDto): Observable<UniteMesureDto> {
-        return this.http.post<unknown>(`${this.param}/unites-mesure`, payload)
+        return this.http.post<unknown>(`${this.param}/unites-mesure/create`, payload)
             .pipe(map(res => item<UniteMesureDto>(res)));
     }
 
     modifierUniteMesure(id: string, payload: UniteMesureDto): Observable<UniteMesureDto> {
-        return this.http.put<unknown>(`${this.param}/unites-mesure/${id}`, payload)
+        return this.http.put<unknown>(`${this.param}/unites-mesure/update/${id}`, payload)
             .pipe(map(res => item<UniteMesureDto>(res)));
     }
 
     supprimerUniteMesure(id: string): Observable<unknown> {
-        return this.http.delete(`${this.param}/unites-mesure/${id}`);
+        return this.http.delete(`${this.param}/unites-mesure/delete/${id}`);
     }
 
     // ── Niveaux de qualification ──────────────────────────────────────────────
 
     getNiveauxQualification(): Observable<NiveauQualificationDto[]> {
-        return this.http.get<unknown>(`${this.param}/niveaux-qualification`)
+        return this.http.get<unknown>(`${this.param}/niveaux-qualification/all`)
             .pipe(map(res => liste<NiveauQualificationDto>(res)));
     }
 
     creerNiveauQualification(payload: NiveauQualificationDto): Observable<NiveauQualificationDto> {
-        return this.http.post<unknown>(`${this.param}/niveaux-qualification`, payload)
+        return this.http.post<unknown>(`${this.param}/niveaux-qualification/create`, payload)
             .pipe(map(res => item<NiveauQualificationDto>(res)));
     }
 
     modifierNiveauQualification(id: string, payload: NiveauQualificationDto): Observable<NiveauQualificationDto> {
-        return this.http.put<unknown>(`${this.param}/niveaux-qualification/${id}`, payload)
+        return this.http.put<unknown>(`${this.param}/niveaux-qualification/update/${id}`, payload)
             .pipe(map(res => item<NiveauQualificationDto>(res)));
     }
 
     supprimerNiveauQualification(id: string): Observable<unknown> {
-        return this.http.delete(`${this.param}/niveaux-qualification/${id}`);
+        return this.http.delete(`${this.param}/niveaux-qualification/delete/${id}`);
     }
 
     // ── Types d'alerte ───────────────────────────────────────────────────────
 
     getTypesAlerte(): Observable<TypeAlerteDto[]> {
-        return this.http.get<unknown>(`${this.param}/types-alerte`)
+        return this.http.get<unknown>(`${this.param}/types-alerte/all`)
             .pipe(map(res => liste<TypeAlerteDto>(res)));
     }
 
     creerTypeAlerte(payload: TypeAlerteDto): Observable<TypeAlerteDto> {
-        return this.http.post<unknown>(`${this.param}/types-alerte`, payload)
+        return this.http.post<unknown>(`${this.param}/types-alerte/create`, payload)
             .pipe(map(res => item<TypeAlerteDto>(res)));
     }
 
     modifierTypeAlerte(id: string, payload: TypeAlerteDto): Observable<TypeAlerteDto> {
-        return this.http.put<unknown>(`${this.param}/types-alerte/${id}`, payload)
+        return this.http.put<unknown>(`${this.param}/types-alerte/update/${id}`, payload)
             .pipe(map(res => item<TypeAlerteDto>(res)));
     }
 
     supprimerTypeAlerte(id: string): Observable<unknown> {
-        return this.http.delete(`${this.param}/types-alerte/${id}`);
+        return this.http.delete(`${this.param}/types-alerte/delete/${id}`);
     }
 
     // ── Niveaux d'alerte ─────────────────────────────────────────────────────
 
     getNiveauxAlerte(): Observable<NiveauAlerteDto[]> {
-        return this.http.get<unknown>(`${this.param}/niveaux-alerte`)
+        return this.http.get<unknown>(`${this.param}/niveaux-alerte/all`)
             .pipe(map(res => liste<NiveauAlerteDto>(res)));
     }
 
     creerNiveauAlerte(payload: NiveauAlerteDto): Observable<NiveauAlerteDto> {
-        return this.http.post<unknown>(`${this.param}/niveaux-alerte`, payload)
+        return this.http.post<unknown>(`${this.param}/niveaux-alerte/create`, payload)
             .pipe(map(res => item<NiveauAlerteDto>(res)));
     }
 
     modifierNiveauAlerte(id: string, payload: NiveauAlerteDto): Observable<NiveauAlerteDto> {
-        return this.http.put<unknown>(`${this.param}/niveaux-alerte/${id}`, payload)
+        return this.http.put<unknown>(`${this.param}/niveaux-alerte/update/${id}`, payload)
             .pipe(map(res => item<NiveauAlerteDto>(res)));
     }
 
     supprimerNiveauAlerte(id: string): Observable<unknown> {
-        return this.http.delete(`${this.param}/niveaux-alerte/${id}`);
+        return this.http.delete(`${this.param}/niveaux-alerte/delete/${id}`);
     }
 }
