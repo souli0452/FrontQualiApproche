@@ -1,0 +1,543 @@
+<div class="p-4 md:p-6 space-y-5">
+
+    <!-- ══════════════════════════════════════════════════════════
+         Zone sélecteurs
+         ══════════════════════════════════════════════════════════ -->
+    <div class="flex flex-wrap items-center gap-3">
+
+        <div class="flex flex-col gap-1">
+            <label class="text-xs font-medium text-surface-500">Processus</label>
+            <p-select
+                [(ngModel)]="selectedProcessus"
+                [options]="processus"
+                optionLabel="libelleLong"
+                placeholder="Sélectionner un processus…"
+                [loading]="loadingProcessus"
+                (ngModelChange)="onProcessusChange()"
+                styleClass="min-w-[260px]">
+                <ng-template pTemplate="item" let-p>
+                    <div class="flex flex-col py-0.5">
+                        <span class="font-medium text-sm">{{ p.libelleLong }}</span>
+                        <span class="text-xs text-surface-400">{{ p.typeProcessusLibelle }}</span>
+                    </div>
+                </ng-template>
+            </p-select>
+        </div>
+
+        <div class="flex flex-col gap-1">
+            <label class="text-xs font-medium text-surface-500">Période</label>
+            <p-select
+                [(ngModel)]="selectedFenetreCle"
+                [options]="fenetres"
+                optionLabel="libelle"
+                optionValue="cle"
+                placeholder="Toute la période"
+                [disabled]="!tdb && !loadingTdb"
+                [loading]="loadingFenetres"
+                (ngModelChange)="onFenetreChange()"
+                styleClass="min-w-[200px]" />
+        </div>
+
+        <div *ngIf="tdb" class="ml-auto flex items-center gap-2 text-sm text-surface-500">
+            <i class="pi pi-calendar text-xs"></i>
+            <span>{{ tdb.exerciceLibelle }}</span>
+            <span *ngIf="tdb.mesurePartielle" class="px-2 py-0.5 bg-orange-100 text-orange-600 rounded-full text-xs font-medium">mesure partielle</span>
+        </div>
+
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════
+         Skeleton de chargement
+         ══════════════════════════════════════════════════════════ -->
+    <ng-container *ngIf="loadingTdb">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <p-skeleton *ngFor="let i of skeletonRange" height="6rem" borderRadius="12px" />
+        </div>
+        <p-skeleton height="14rem" borderRadius="12px" />
+    </ng-container>
+
+    <!-- ══════════════════════════════════════════════════════════
+         État vide — aucun processus accessible
+         ══════════════════════════════════════════════════════════ -->
+    <div *ngIf="!loadingProcessus && !loadingTdb && processus.length === 0"
+         class="flex flex-col items-center justify-center py-20 text-surface-400">
+        <i class="pi pi-chart-line text-5xl mb-4"></i>
+        <p class="text-lg font-medium">Aucun processus accessible</p>
+        <p class="text-sm mt-1">Contactez votre administrateur pour être associé à un processus.</p>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════
+         Contenu principal
+         ══════════════════════════════════════════════════════════ -->
+    <ng-container *ngIf="tdb && !loadingTdb">
+
+        <!-- ─── KPI Row ───────────────────────────────────────────── -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+
+            <!-- Indice de performance -->
+            <div class="bg-white dark:bg-surface-800 rounded-xl p-4 shadow-sm border border-surface-200 dark:border-surface-700">
+                <div class="text-xs font-semibold text-surface-500 uppercase tracking-wide mb-3">Indice de performance</div>
+                <app-pilotage-indice-gauge
+                    [indice]="tdb.indice"
+                    [couleur]="tdb.couleurIndice"
+                    (gaugeClick)="voirDetailIndice()" />
+                <div class="mt-2 flex items-center justify-between text-xs">
+                    <span [class]="couvertureClass(tdb.couverturePct)">
+                        Couverture {{ tdb.couverturePct | number:'1.0-0' }}%
+                    </span>
+                    <span class="text-surface-400 cursor-pointer hover:text-primary-500 transition-colors"
+                          (click)="voirDetailIndice()">
+                        <i class="pi pi-info-circle"></i> détail
+                    </span>
+                </div>
+            </div>
+
+            <!-- Objectifs atteints -->
+            <div class="bg-white dark:bg-surface-800 rounded-xl p-4 shadow-sm border border-surface-200 dark:border-surface-700">
+                <div class="text-xs font-semibold text-surface-500 uppercase tracking-wide mb-3">Objectifs</div>
+                <div class="text-3xl font-bold text-surface-800 dark:text-surface-100">
+                    {{ tdb.synthese.nbObjectifsAtteints }}
+                    <span class="text-sm font-normal text-surface-400 ml-1">/ {{ tdb.synthese.nbObjectifs }}</span>
+                </div>
+                <div class="mt-2 h-1.5 bg-surface-100 dark:bg-surface-700 rounded-full overflow-hidden">
+                    <div class="h-full bg-green-500 rounded-full transition-all duration-500"
+                         [style.width.%]="pourcentageAtteinte(tdb.synthese.nbObjectifsAtteints, tdb.synthese.nbObjectifs)"></div>
+                </div>
+                <div class="mt-1 text-xs text-surface-400">atteints</div>
+            </div>
+
+            <!-- Indicateurs atteints -->
+            <div class="bg-white dark:bg-surface-800 rounded-xl p-4 shadow-sm border border-surface-200 dark:border-surface-700">
+                <div class="text-xs font-semibold text-surface-500 uppercase tracking-wide mb-3">Indicateurs</div>
+                <div class="text-3xl font-bold text-surface-800 dark:text-surface-100">
+                    {{ tdb.synthese.nbIndicateursAtteints }}
+                    <span class="text-sm font-normal text-surface-400 ml-1">/ {{ tdb.synthese.nbIndicateurs }}</span>
+                </div>
+                <div class="mt-2 h-1.5 bg-surface-100 dark:bg-surface-700 rounded-full overflow-hidden">
+                    <div class="h-full bg-blue-500 rounded-full transition-all duration-500"
+                         [style.width.%]="pourcentageAtteinte(tdb.synthese.nbIndicateursAtteints, tdb.synthese.nbIndicateurs)"></div>
+                </div>
+                <div class="mt-1 text-xs text-surface-400">atteints</div>
+            </div>
+
+            <!-- Mesures en retard -->
+            <div class="bg-white dark:bg-surface-800 rounded-xl p-4 shadow-sm border transition-colors duration-300"
+                 [class.border-orange-300]="tdb.synthese.nbMesuresEnRetard > 0"
+                 [class.border-surface-200]="tdb.synthese.nbMesuresEnRetard === 0"
+                 [class.dark:border-orange-700]="tdb.synthese.nbMesuresEnRetard > 0"
+                 [class.dark:border-surface-700]="tdb.synthese.nbMesuresEnRetard === 0">
+                <div class="text-xs font-semibold text-surface-500 uppercase tracking-wide mb-3">En retard</div>
+                <div class="text-3xl font-bold"
+                     [class.text-orange-500]="tdb.synthese.nbMesuresEnRetard > 0"
+                     [class.text-surface-300]="tdb.synthese.nbMesuresEnRetard === 0">
+                    {{ tdb.synthese.nbMesuresEnRetard }}
+                </div>
+                <div class="mt-1 text-xs text-surface-400">saisies non effectuées</div>
+            </div>
+
+        </div>
+
+        <!-- ─── Alertes actives ───────────────────────────────────── -->
+        <div *ngIf="alertesActives.length > 0"
+             class="bg-white dark:bg-surface-800 rounded-xl border border-surface-200 dark:border-surface-700 shadow-sm overflow-hidden">
+            <div class="flex items-center gap-2 px-4 py-3 border-b border-surface-100 dark:border-surface-700">
+                <i class="pi pi-bell text-orange-500"></i>
+                <span class="font-semibold text-sm">Alertes actives</span>
+                <span class="ml-auto bg-orange-100 text-orange-600 text-xs font-bold px-2 py-0.5 rounded-full">{{ alertesActives.length }}</span>
+            </div>
+            <div class="divide-y divide-surface-100 dark:divide-surface-700">
+                <div *ngFor="let alerte of alertesActives"
+                     class="flex items-start gap-3 px-4 py-3 hover:bg-surface-50 dark:hover:bg-surface-750 transition-colors">
+                    <app-pilotage-alerte-badge
+                        [libelle]="alerte.niveauLibelle"
+                        [couleur]="alerte.niveauCouleur" />
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-medium text-surface-700 dark:text-surface-200">{{ alerte.message }}</p>
+                        <p class="text-xs text-surface-400 mt-0.5">{{ alerte.actionRecommandee }}</p>
+                    </div>
+                    <span class="text-xs text-surface-400 whitespace-nowrap">{{ alerte.dateDetection | date:'dd/MM' }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ─── Onglets principaux ────────────────────────────────── -->
+        <div class="bg-white dark:bg-surface-800 rounded-xl border border-surface-200 dark:border-surface-700 shadow-sm">
+            <p-tabs [value]="activeMainTab" (valueChange)="onMainTabChange($event)">
+                <p-tablist>
+                    <p-tab value="objectifs">
+                        <span class="flex items-center gap-1.5">
+                            <i class="pi pi-bullseye text-xs"></i>
+                            Objectifs
+                            <span class="text-xs bg-surface-100 dark:bg-surface-700 px-1.5 py-0.5 rounded-full">{{ tdb.objectifs.length }}</span>
+                        </span>
+                    </p-tab>
+                    <p-tab value="indicateurs">
+                        <span class="flex items-center gap-1.5">
+                            <i class="pi pi-chart-line text-xs"></i>
+                            Indicateurs
+                            <span class="text-xs bg-surface-100 dark:bg-surface-700 px-1.5 py-0.5 rounded-full">{{ tdb.indicateurs.length }}</span>
+                        </span>
+                    </p-tab>
+                    <p-tab value="evolution">
+                        <span class="flex items-center gap-1.5">
+                            <i class="pi pi-history text-xs"></i>
+                            Évolution
+                        </span>
+                    </p-tab>
+                    <p-tab value="maitrise">
+                        <span class="flex items-center gap-1.5">
+                            <i class="pi pi-shield text-xs"></i>
+                            Maîtrise
+                        </span>
+                    </p-tab>
+                </p-tablist>
+
+                <p-tabpanels>
+
+                    <!-- ═══ Panel Objectifs ═══ -->
+                    <p-tabpanel value="objectifs">
+                        <div class="p-4">
+                            <div *ngIf="tdb.objectifs.length === 0" class="text-center py-10 text-surface-400">
+                                <i class="pi pi-bullseye text-3xl mb-2"></i>
+                                <p class="text-sm">Aucun objectif pour cette période</p>
+                            </div>
+
+                            <div *ngFor="let obj of tdb.objectifs"
+                                 class="mb-3 rounded-lg border border-surface-100 dark:border-surface-700 overflow-hidden">
+                                <div class="flex items-center gap-3 p-4 bg-surface-50 dark:bg-surface-850">
+                                    <div class="text-xs font-mono font-bold text-surface-400 w-16 shrink-0">{{ obj.code }}</div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="font-medium text-sm text-surface-800 dark:text-surface-100 truncate">{{ obj.intitule }}</p>
+                                        <p class="text-xs text-surface-400 mt-0.5">
+                                            {{ obj.nbIndicateursMesures }} / {{ obj.nbIndicateurs }} indicateurs mesurés
+                                            <span *ngIf="obj.mesurePartielle" class="ml-2 text-orange-400 italic">partiel</span>
+                                        </p>
+                                    </div>
+                                    <div class="w-28 shrink-0">
+                                        <app-pilotage-indice-gauge [indice]="obj.score" [couleur]="obj.statut.couleur ?? '#6B7280'" />
+                                    </div>
+                                    <div class="shrink-0">
+                                        <app-pilotage-statut-badge [statut]="obj.statut" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </p-tabpanel>
+
+                    <!-- ═══ Panel Indicateurs ═══ -->
+                    <p-tabpanel value="indicateurs">
+                        <div class="overflow-x-auto">
+                            <table *ngIf="tdb.indicateurs.length > 0"
+                                   class="w-full text-sm border-collapse">
+                                <thead>
+                                    <tr class="text-xs font-semibold text-surface-500 uppercase tracking-wide border-b border-surface-100 dark:border-surface-700">
+                                        <th class="text-left px-4 py-3">Code / Indicateur</th>
+                                        <th class="text-left px-4 py-3 hidden md:table-cell">Objectif</th>
+                                        <th class="text-right px-4 py-3">Cible</th>
+                                        <th class="text-right px-4 py-3">Valeur</th>
+                                        <th class="text-right px-4 py-3 hidden lg:table-cell">Taux</th>
+                                        <th class="text-center px-4 py-3 hidden lg:table-cell">Tendance</th>
+                                        <th class="text-left px-4 py-3">Statut</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-surface-50 dark:divide-surface-800">
+                                    <tr *ngFor="let ind of tdb.indicateurs"
+                                        class="hover:bg-surface-50 dark:hover:bg-surface-850 transition-colors">
+                                        <td class="px-4 py-3">
+                                            <div class="font-mono text-xs text-surface-400">{{ ind.code }}</div>
+                                            <div class="font-medium text-surface-800 dark:text-surface-100 text-sm max-w-[200px] truncate">{{ ind.intitule }}</div>
+                                        </td>
+                                        <td class="px-4 py-3 hidden md:table-cell">
+                                            <span class="text-xs text-surface-400 font-mono">{{ ind.objectifCode }}</span>
+                                        </td>
+                                        <td class="px-4 py-3 text-right">
+                                            <app-pilotage-valeur-unite [valeur]="ind.cible" [symbole]="ind.uniteSymbole" [nbDecimales]="1" />
+                                        </td>
+                                        <td class="px-4 py-3 text-right font-semibold">
+                                            <app-pilotage-valeur-unite [valeur]="ind.valeur" [symbole]="ind.uniteSymbole" [nbDecimales]="1" />
+                                        </td>
+                                        <td class="px-4 py-3 text-right hidden lg:table-cell">
+                                            <span *ngIf="ind.tauxAtteinte !== null"
+                                                  [class.text-green-600]="ind.tauxAtteinte >= 100"
+                                                  [class.text-orange-500]="ind.tauxAtteinte >= 70 && ind.tauxAtteinte < 100"
+                                                  [class.text-red-500]="ind.tauxAtteinte < 70"
+                                                  class="font-semibold">
+                                                {{ ind.tauxAtteinte | number:'1.0-1' }}%
+                                            </span>
+                                            <span *ngIf="ind.tauxAtteinte === null" class="text-surface-300 text-xs italic">—</span>
+                                        </td>
+                                        <td class="px-4 py-3 text-center hidden lg:table-cell">
+                                            <app-pilotage-tendance-arrow [tendance]="ind.tendance" [progression]="ind.progression" />
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <app-pilotage-statut-badge [statut]="ind.statut" />
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <div *ngIf="tdb.indicateurs.length === 0" class="text-center py-10 text-surface-400">
+                                <i class="pi pi-chart-line text-3xl mb-2"></i>
+                                <p class="text-sm">Aucun indicateur pour cette période</p>
+                            </div>
+                        </div>
+                    </p-tabpanel>
+
+                    <!-- ═══ Panel Évolution ═══ -->
+                    <p-tabpanel value="evolution">
+                        <div class="p-4">
+                            <div *ngIf="(tdb.courbeIndice?.length ?? 0) === 0" class="text-center py-10 text-surface-400">
+                                <i class="pi pi-history text-3xl mb-2"></i>
+                                <p class="text-sm">Pas encore de données d'évolution</p>
+                            </div>
+
+                            <div *ngIf="(tdb.courbeIndice?.length ?? 0) > 0">
+                                <div class="mb-3 flex items-center gap-2">
+                                    <span class="text-sm font-medium text-surface-600 dark:text-surface-300">Évolution de l'indice de performance</span>
+                                    <span class="text-xs text-surface-400">{{ tdb.fenetre.libelle }}</span>
+                                </div>
+                                <apx-chart
+                                    [series]="chartSeries"
+                                    [chart]="chartChart"
+                                    [xaxis]="chartXAxis"
+                                    [yaxis]="chartYAxis"
+                                    [stroke]="chartStroke"
+                                    [markers]="chartMarkers"
+                                    [grid]="chartGrid"
+                                    [tooltip]="chartTooltip"
+                                    [dataLabels]="chartDataLabels"
+                                    [colors]="chartColors">
+                                </apx-chart>
+
+                                <!-- Couverture par période -->
+                                <div *ngIf="tdb.courbeIndice.length > 0"
+                                     class="mt-4 grid grid-cols-3 md:grid-cols-6 gap-2">
+                                    <div *ngFor="let pt of tdb.courbeIndice"
+                                         class="flex flex-col items-center bg-surface-50 dark:bg-surface-850 rounded-lg p-2 text-center">
+                                        <span class="text-xs text-surface-400 truncate w-full">{{ pt.libelle }}</span>
+                                        <span class="text-sm font-bold mt-1"
+                                              [style.color]="tdb.couleurIndice">
+                                            {{ pt.indice !== null ? (pt.indice | number:'1.0-1') : '—' }}
+                                        </span>
+                                        <span class="text-[10px] text-surface-300">
+                                            {{ pt.couverturePct !== null ? (pt.couverturePct | number:'1.0-0') + '%' : '' }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </p-tabpanel>
+
+                    <!-- ═══ Panel Maîtrise ═══ -->
+                    <p-tabpanel value="maitrise">
+                        <div class="p-4">
+
+                            <div *ngIf="loadingMaitrise" class="space-y-3">
+                                <p-skeleton height="4rem" borderRadius="8px" *ngFor="let i of [1,2,3]" />
+                            </div>
+
+                            <div *ngIf="!loadingMaitrise && maitrise">
+                                <p-tabs value="nc">
+                                    <p-tablist>
+                                        <p-tab value="nc">
+                                            Non-Conformités
+                                            <span *ngIf="maitrise.nonConformites.enCours > 0"
+                                                  class="ml-1 text-xs bg-red-100 text-red-600 px-1.5 py-0.5 rounded-full font-semibold">
+                                                {{ maitrise.nonConformites.enCours }}
+                                            </span>
+                                        </p-tab>
+                                        <p-tab value="plans">
+                                            Plans d'action
+                                            <span *ngIf="maitrise.plansAction.enCours > 0"
+                                                  class="ml-1 text-xs bg-orange-100 text-orange-600 px-1.5 py-0.5 rounded-full font-semibold">
+                                                {{ maitrise.plansAction.enCours }}
+                                            </span>
+                                        </p-tab>
+                                        <p-tab value="audits">Audits</p-tab>
+                                        <p-tab value="documents">Documents</p-tab>
+                                    </p-tablist>
+
+                                    <p-tabpanels>
+
+                                        <!-- Non-Conformités -->
+                                        <p-tabpanel value="nc">
+                                            <div *ngIf="!maitrise.nonConformites.disponible"
+                                                 class="text-center py-8 text-surface-400 text-sm italic">
+                                                {{ maitrise.nonConformites.message }}
+                                            </div>
+                                            <div *ngIf="maitrise.nonConformites.disponible">
+                                                <div *ngIf="maitrise.nonConformites.elements.length === 0"
+                                                     class="text-center py-8 text-surface-400 text-sm">
+                                                    Aucune non-conformité liée à ce processus
+                                                </div>
+                                                <div *ngFor="let nc of maitrise.nonConformites.elements"
+                                                     class="flex items-start gap-3 py-3 border-b border-surface-50 dark:border-surface-800 last:border-0">
+                                                    <span class="font-mono text-xs text-surface-400 w-20 shrink-0">{{ nc.numeroReference }}</span>
+                                                    <div class="flex-1 min-w-0">
+                                                        <p class="text-sm font-medium text-surface-700 dark:text-surface-200 truncate">{{ nc.resume }}</p>
+                                                        <div class="flex items-center gap-2 mt-1">
+                                                            <span class="text-xs text-surface-400">{{ nc.typeLibelle }}</span>
+                                                            <span class="text-xs px-1.5 py-0.5 rounded-full bg-surface-100 text-surface-500">{{ nc.etape }}</span>
+                                                        </div>
+                                                    </div>
+                                                    <span class="text-xs text-surface-400 whitespace-nowrap">{{ nc.dateDeclaration | date:'dd/MM/yy' }}</span>
+                                                </div>
+                                            </div>
+                                        </p-tabpanel>
+
+                                        <!-- Plans d'action -->
+                                        <p-tabpanel value="plans">
+                                            <div *ngIf="!maitrise.plansAction.disponible"
+                                                 class="text-center py-8 text-surface-400 text-sm italic">
+                                                {{ maitrise.plansAction.message }}
+                                            </div>
+                                            <div *ngIf="maitrise.plansAction.disponible">
+                                                <div *ngIf="maitrise.plansAction.elements.length === 0"
+                                                     class="text-center py-8 text-surface-400 text-sm">
+                                                    Aucun plan d'action lié à ce processus
+                                                </div>
+                                                <div *ngFor="let plan of maitrise.plansAction.elements"
+                                                     class="flex items-start gap-3 py-3 border-b border-surface-50 dark:border-surface-800 last:border-0">
+                                                    <span class="font-mono text-xs text-surface-400 w-20 shrink-0">{{ plan.numeroNc }}</span>
+                                                    <div class="flex-1 min-w-0">
+                                                        <p class="text-sm font-medium text-surface-700 dark:text-surface-200 truncate">{{ plan.action }}</p>
+                                                        <p class="text-xs text-surface-400 mt-0.5">{{ plan.responsableNom }}</p>
+                                                    </div>
+                                                    <div class="text-right shrink-0">
+                                                        <span class="text-xs px-1.5 py-0.5 rounded-full bg-surface-100 text-surface-600">{{ plan.statut }}</span>
+                                                        <div class="text-xs text-surface-400 mt-1">{{ plan.dateEcheance | date:'dd/MM/yy' }}</div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </p-tabpanel>
+
+                                        <!-- Audits -->
+                                        <p-tabpanel value="audits">
+                                            <div *ngIf="!maitrise.audits.disponible"
+                                                 class="text-center py-8 text-surface-400 text-sm italic">
+                                                {{ maitrise.audits.message }}
+                                            </div>
+                                            <div *ngIf="maitrise.audits.disponible">
+                                                <div *ngIf="maitrise.audits.elements.length === 0"
+                                                     class="text-center py-8 text-surface-400 text-sm">
+                                                    Aucun audit lié à ce processus
+                                                </div>
+                                                <div *ngFor="let audit of maitrise.audits.elements"
+                                                     class="flex items-center gap-3 py-3 border-b border-surface-50 dark:border-surface-800 last:border-0">
+                                                    <div class="flex-1 min-w-0">
+                                                        <p class="text-sm font-medium text-surface-700 dark:text-surface-200">{{ audit.reference }}</p>
+                                                        <p class="text-xs text-surface-400 mt-0.5">{{ audit.typeLibelle }}</p>
+                                                    </div>
+                                                    <span *ngIf="audit.enRetard"
+                                                          class="text-xs bg-red-100 text-red-600 px-1.5 py-0.5 rounded-full font-medium">
+                                                        {{ audit.joursDeRetard }}j retard
+                                                    </span>
+                                                    <span class="text-xs px-1.5 py-0.5 rounded-full bg-surface-100 text-surface-600">{{ audit.statut }}</span>
+                                                    <div class="text-xs text-surface-400 whitespace-nowrap">
+                                                        {{ audit.dateDebutPrevue | date:'dd/MM/yy' }}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </p-tabpanel>
+
+                                        <!-- Documents -->
+                                        <p-tabpanel value="documents">
+                                            <div *ngIf="!maitrise.documents.disponible"
+                                                 class="text-center py-8 text-surface-400 text-sm italic">
+                                                {{ maitrise.documents.message }}
+                                            </div>
+                                            <div *ngIf="maitrise.documents.disponible">
+                                                <div *ngIf="maitrise.documents.elements.length === 0"
+                                                     class="text-center py-8 text-surface-400 text-sm">
+                                                    Aucune demande documentaire liée à ce processus
+                                                </div>
+                                                <div *ngFor="let doc of maitrise.documents.elements"
+                                                     class="flex items-start gap-3 py-3 border-b border-surface-50 dark:border-surface-800 last:border-0">
+                                                    <div class="flex-1 min-w-0">
+                                                        <p class="text-sm font-medium text-surface-700 dark:text-surface-200 truncate">{{ doc.documentTitre }}</p>
+                                                        <p class="text-xs text-surface-400 mt-0.5">{{ doc.type }} · {{ doc.objectif }}</p>
+                                                    </div>
+                                                    <div class="text-right shrink-0">
+                                                        <span class="text-xs px-1.5 py-0.5 rounded-full bg-surface-100 text-surface-600">{{ doc.etat }}</span>
+                                                        <div class="text-xs text-surface-400 mt-1">{{ doc.demandeurNom }}</div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </p-tabpanel>
+
+                                    </p-tabpanels>
+                                </p-tabs>
+                            </div>
+
+                        </div>
+                    </p-tabpanel>
+
+                </p-tabpanels>
+            </p-tabs>
+        </div>
+
+    </ng-container>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     Dialog — Détail du calcul de l'indice
+     ══════════════════════════════════════════════════════════ -->
+<p-dialog
+    header="Détail du calcul de l'indice"
+    [(visible)]="showDetailIndice"
+    [modal]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '640px', maxWidth: '95vw' }">
+
+    <div *ngIf="loadingDetailIndice" class="space-y-2 p-4">
+        <p-skeleton *ngFor="let i of [1,2,3]" height="2.5rem" borderRadius="6px" />
+    </div>
+
+    <div *ngIf="!loadingDetailIndice && detailIndice">
+        <!-- En-tête indice global -->
+        <div class="flex items-center gap-4 p-4 bg-surface-50 dark:bg-surface-850 rounded-lg mb-4">
+            <div class="flex-1">
+                <div class="text-xs text-surface-500 font-semibold uppercase tracking-wide mb-1">Indice calculé</div>
+                <app-pilotage-indice-gauge [indice]="detailIndice.indice" />
+            </div>
+            <div class="text-sm text-surface-500">
+                <div>Couverture : <strong>{{ detailIndice.couverturePct | number:'1.0-0' }}%</strong></div>
+                <div class="mt-1 text-xs font-mono text-surface-400">{{ detailIndice.formule }}</div>
+            </div>
+        </div>
+
+        <!-- Lignes de calcul -->
+        <table class="w-full text-sm border-collapse">
+            <thead>
+                <tr class="text-xs font-semibold text-surface-500 uppercase tracking-wide border-b border-surface-100 dark:border-surface-700">
+                    <th class="text-left py-2 px-3">Code</th>
+                    <th class="text-left py-2 px-3">Indicateur</th>
+                    <th class="text-right py-2 px-3">Poids</th>
+                    <th class="text-right py-2 px-3">Points</th>
+                    <th class="text-left py-2 px-3">Statut</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-surface-50 dark:divide-surface-800">
+                <tr *ngFor="let ligne of detailIndice.lignes"
+                    class="hover:bg-surface-50 dark:hover:bg-surface-850"
+                    [class.opacity-50]="ligne.exclu">
+                    <td class="py-2 px-3 font-mono text-xs text-surface-400">{{ ligne.code }}</td>
+                    <td class="py-2 px-3">
+                        {{ ligne.intitule }}
+                        <span *ngIf="ligne.exclu" class="ml-1 text-xs text-surface-400 italic">(exclu)</span>
+                    </td>
+                    <td class="py-2 px-3 text-right font-mono">{{ ligne.poids }}</td>
+                    <td class="py-2 px-3 text-right font-semibold">
+                        {{ ligne.points !== null ? (ligne.points | number:'1.0-1') : '—' }}
+                    </td>
+                    <td class="py-2 px-3">
+                        <app-pilotage-statut-badge [statut]="ligne.statut" />
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+</p-dialog>

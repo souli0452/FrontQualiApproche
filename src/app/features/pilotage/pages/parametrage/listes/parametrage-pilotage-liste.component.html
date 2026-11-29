@@ -1,0 +1,433 @@
+<p-toast />
+
+<!-- En-tête -->
+<div class="mb-6">
+    <h2 class="text-xl font-bold text-surface-900 dark:text-surface-0 mb-1">{{ titre }}</h2>
+    <p class="text-sm text-surface-500">{{ description }}</p>
+</div>
+
+<!-- Toolbar -->
+<div class="flex justify-between items-center mb-5">
+    <span class="text-sm text-surface-500">
+        {{ elements.length }} élément{{ elements.length !== 1 ? 's' : '' }}
+    </span>
+    <p-button label="Ajouter" icon="pi pi-plus" (onClick)="ouvrir()"></p-button>
+</div>
+
+<!-- Skeletons -->
+<div *ngIf="loading" class="space-y-2">
+    <div *ngFor="let n of skeletonRange"
+        class="flex items-center gap-4 p-4 rounded-xl border border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-900">
+        <p-skeleton height="1.5rem" width="4rem" />
+        <div class="flex-1">
+            <p-skeleton height="1rem" width="50%" styleClass="mb-1" />
+            <p-skeleton height="0.75rem" width="30%" />
+        </div>
+        <p-skeleton height="1.5rem" width="4rem" />
+        <p-skeleton height="2rem" width="4rem" />
+        <p-skeleton height="2rem" width="4rem" />
+    </div>
+</div>
+
+<!-- Vide -->
+<div *ngIf="!loading && elements.length === 0"
+    class="text-center py-16 text-surface-400">
+    <i class="pi pi-list text-5xl mb-3 block"></i>
+    <p class="text-sm">Aucun élément défini</p>
+    <p class="text-xs mt-1">Cliquez sur « Ajouter » pour créer le premier</p>
+</div>
+
+<!-- Liste -->
+<div *ngIf="!loading && elements.length > 0" class="space-y-2">
+    <div *ngFor="let el of elements"
+        class="bg-white dark:bg-surface-900 rounded-xl border border-surface-200 dark:border-surface-700 p-4 flex flex-wrap items-center gap-4">
+
+        <!-- Code -->
+        <span class="flex-none font-mono text-xs bg-surface-100 dark:bg-surface-800 px-2 py-1 rounded text-surface-600 dark:text-surface-400 min-w-14 text-center">
+            {{ el.code }}
+        </span>
+
+        <!-- Couleur (si applicable) -->
+        <span *ngIf="el.couleur"
+            class="flex-none w-5 h-5 rounded-full border border-surface-300 dark:border-surface-600"
+            [style.background-color]="el.couleur">
+        </span>
+
+        <!-- Libellé + description -->
+        <div class="flex-1 min-w-0">
+            <div class="text-sm font-medium text-surface-800 dark:text-surface-200">{{ el.libelle }}</div>
+            <div *ngIf="el.description" class="text-xs text-surface-500 mt-0.5 truncate">{{ el.description }}</div>
+
+            <!-- Extras selon type -->
+            <div class="flex flex-wrap gap-2 mt-1">
+                <!-- Unité de mesure -->
+                <span *ngIf="listeType === 'unites-mesure' && el.symbole"
+                    class="text-xs text-surface-400">
+                    Symbole : <strong>{{ el.symbole }}</strong> &bull; {{ el.nbDecimales }} décimale{{ el.nbDecimales !== 1 ? 's' : '' }}
+                </span>
+                <!-- Niveau qualification -->
+                <span *ngIf="listeType === 'niveaux-qualification'"
+                    class="text-xs text-surface-400">
+                    {{ el.points }} pt{{ (el.points ?? 0) > 1 ? 's' : '' }}
+                    <span *ngIf="el.inclusDansIndice" class="ml-1 text-green-500">&bull; inclus dans indice</span>
+                </span>
+                <!-- Type alerte -->
+                <span *ngIf="listeType === 'types-alerte'"
+                    class="text-xs text-surface-400">
+                    Seuil : {{ el.seuil }} {{ el.uniteSeuil === 'PERIODES' ? 'période(s)' : 'jour(s)' }}
+                </span>
+                <!-- Niveau alerte -->
+                <span *ngIf="listeType === 'niveaux-alerte'"
+                    class="text-xs text-surface-400">
+                    Rang {{ el.rang }}
+                    <span *ngIf="el.notifierCloche" class="ml-1"><i class="pi pi-bell text-[10px]"></i></span>
+                    <span *ngIf="el.notifierEmail" class="ml-1"><i class="pi pi-envelope text-[10px]"></i></span>
+                </span>
+            </div>
+        </div>
+
+        <!-- Ordre -->
+        <span class="flex-none text-xs text-surface-400">ord. {{ el.ordre }}</span>
+
+        <!-- Actif -->
+        <p-tag
+            [value]="el.actif ? 'Actif' : 'Inactif'"
+            [severity]="el.actif ? 'success' : 'secondary'" />
+
+        <!-- Système -->
+        <p-tag *ngIf="el.systeme" value="Système" severity="info" />
+
+        <!-- Actions -->
+        <div class="flex gap-2 flex-none">
+            <p-button
+                icon="pi pi-pencil"
+                size="small"
+                severity="secondary"
+                title="Modifier"
+                (onClick)="ouvrirEditer(el)">
+            </p-button>
+            <p-button
+                *ngIf="!el.systeme"
+                icon="pi pi-trash"
+                size="small"
+                severity="danger"
+                title="Supprimer"
+                (onClick)="ouvrirSupprimer(el)">
+            </p-button>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════ DIALOG : Formulaire CRUD ══════════════════ -->
+<p-dialog
+    [(visible)]="showDialog"
+    [header]="dialogueTitre"
+    [modal]="true"
+    [style]="{ width: listeType === 'types-alerte' ? '36rem' : '30rem' }"
+    [draggable]="false"
+    [resizable]="false">
+
+    <form #formRef="ngForm" class="space-y-4 py-2">
+
+        <!-- ── Champs communs ── -->
+        <div class="grid grid-cols-2 gap-4">
+            <div class="flex flex-col gap-1.5">
+                <label class="text-sm font-medium text-surface-700 dark:text-surface-300">
+                    Code <span class="text-red-500">*</span>
+                </label>
+                <input pInputText
+                    name="code"
+                    [(ngModel)]="form.code"
+                    required
+                    placeholder="CODE"
+                    class="w-full uppercase">
+            </div>
+            <div class="flex flex-col gap-1.5">
+                <label class="text-sm font-medium text-surface-700 dark:text-surface-300">
+                    Ordre
+                </label>
+                <p-inputnumber
+                    name="ordre"
+                    [(ngModel)]="form.ordre"
+                    [min]="0"
+                    styleClass="w-full">
+                </p-inputnumber>
+            </div>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-surface-700 dark:text-surface-300">
+                Libellé <span class="text-red-500">*</span>
+            </label>
+            <input pInputText
+                name="libelle"
+                [(ngModel)]="form.libelle"
+                required
+                placeholder="Libellé de l'élément"
+                class="w-full">
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-surface-700 dark:text-surface-300">Description</label>
+            <textarea
+                name="description"
+                [(ngModel)]="form.description"
+                rows="2"
+                placeholder="Description optionnelle…"
+                class="w-full px-3 py-2 rounded-lg border border-surface-300 dark:border-surface-600 bg-white dark:bg-surface-900 text-sm text-surface-800 dark:text-surface-200 placeholder:text-surface-400 resize-none focus:outline-none focus:ring-2 focus:ring-primary-400">
+            </textarea>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <p-checkbox
+                name="actif"
+                [(ngModel)]="form.actif"
+                [binary]="true"
+                inputId="actif">
+            </p-checkbox>
+            <label for="actif" class="text-sm text-surface-700 dark:text-surface-300 cursor-pointer">Actif</label>
+        </div>
+
+        <!-- ── Extras : Unité de mesure ── -->
+        <ng-container *ngIf="listeType === 'unites-mesure'">
+            <hr class="border-surface-200 dark:border-surface-700">
+            <div class="grid grid-cols-2 gap-4">
+                <div class="flex flex-col gap-1.5">
+                    <label class="text-sm font-medium text-surface-700 dark:text-surface-300">
+                        Symbole <span class="text-red-500">*</span>
+                    </label>
+                    <input pInputText
+                        name="symbole"
+                        [(ngModel)]="form.symbole"
+                        required
+                        placeholder="%, kg, h…"
+                        class="w-full">
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <label class="text-sm font-medium text-surface-700 dark:text-surface-300">Décimales</label>
+                    <p-inputnumber
+                        name="nbDecimales"
+                        [(ngModel)]="form.nbDecimales"
+                        [min]="0" [max]="6"
+                        styleClass="w-full">
+                    </p-inputnumber>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <label class="text-sm font-medium text-surface-700 dark:text-surface-300">Valeur min</label>
+                    <p-inputnumber
+                        name="valeurMin"
+                        [(ngModel)]="form.valeurMin"
+                        styleClass="w-full">
+                    </p-inputnumber>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <label class="text-sm font-medium text-surface-700 dark:text-surface-300">Valeur max</label>
+                    <p-inputnumber
+                        name="valeurMax"
+                        [(ngModel)]="form.valeurMax"
+                        styleClass="w-full">
+                    </p-inputnumber>
+                </div>
+            </div>
+        </ng-container>
+
+        <!-- ── Extras : Niveau de qualification ── -->
+        <ng-container *ngIf="listeType === 'niveaux-qualification'">
+            <hr class="border-surface-200 dark:border-surface-700">
+            <div class="grid grid-cols-2 gap-4">
+                <div class="flex flex-col gap-1.5">
+                    <label class="text-sm font-medium text-surface-700 dark:text-surface-300">
+                        Couleur <span class="text-red-500">*</span>
+                    </label>
+                    <div class="flex items-center gap-2">
+                        <input type="color"
+                            name="couleur"
+                            [(ngModel)]="form.couleur"
+                            class="w-10 h-10 rounded cursor-pointer border border-surface-300">
+                        <input pInputText
+                            [(ngModel)]="form.couleur"
+                            name="couleurHex"
+                            placeholder="#6b7280"
+                            class="flex-1">
+                    </div>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <label class="text-sm font-medium text-surface-700 dark:text-surface-300">Points</label>
+                    <p-inputnumber
+                        name="points"
+                        [(ngModel)]="form.points"
+                        [min]="0"
+                        styleClass="w-full">
+                    </p-inputnumber>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <label class="text-sm font-medium text-surface-700 dark:text-surface-300">Rang de gravité</label>
+                    <p-inputnumber
+                        name="rangGravite"
+                        [(ngModel)]="form.rangGravite"
+                        [min]="1"
+                        styleClass="w-full">
+                    </p-inputnumber>
+                </div>
+                <div class="flex items-center gap-2 mt-5">
+                    <p-checkbox
+                        name="inclusDansIndice"
+                        [(ngModel)]="form.inclusDansIndice"
+                        [binary]="true"
+                        inputId="inclusDansIndice">
+                    </p-checkbox>
+                    <label for="inclusDansIndice" class="text-sm text-surface-700 dark:text-surface-300 cursor-pointer">
+                        Inclus dans le calcul de l'indice
+                    </label>
+                </div>
+            </div>
+        </ng-container>
+
+        <!-- ── Extras : Type d'alerte ── -->
+        <ng-container *ngIf="listeType === 'types-alerte'">
+            <hr class="border-surface-200 dark:border-surface-700">
+            <div class="grid grid-cols-2 gap-4">
+                <div class="flex flex-col gap-1.5">
+                    <label class="text-sm font-medium text-surface-700 dark:text-surface-300">
+                        Niveau d'alerte <span class="text-red-500">*</span>
+                    </label>
+                    <p-select
+                        name="niveauAlerteId"
+                        [options]="niveauxAlerte"
+                        [(ngModel)]="form.niveauAlerteId"
+                        optionLabel="libelle"
+                        optionValue="id"
+                        required
+                        placeholder="Sélectionner"
+                        styleClass="w-full">
+                    </p-select>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <label class="text-sm font-medium text-surface-700 dark:text-surface-300">Seuil</label>
+                    <p-inputnumber
+                        name="seuil"
+                        [(ngModel)]="form.seuil"
+                        [min]="1"
+                        styleClass="w-full">
+                    </p-inputnumber>
+                </div>
+                <div class="col-span-2 flex flex-col gap-1.5">
+                    <label class="text-sm font-medium text-surface-700 dark:text-surface-300">Unité du seuil</label>
+                    <p-select
+                        name="uniteSeuil"
+                        [options]="uniteSSeuilOptions"
+                        [(ngModel)]="form.uniteSeuil"
+                        optionLabel="label"
+                        optionValue="value"
+                        styleClass="w-full">
+                    </p-select>
+                </div>
+                <div class="col-span-2 flex flex-col gap-1.5">
+                    <label class="text-sm font-medium text-surface-700 dark:text-surface-300">Action recommandée</label>
+                    <input pInputText
+                        name="actionRecommandee"
+                        [(ngModel)]="form.actionRecommandee"
+                        placeholder="Action à entreprendre lorsque l'alerte se déclenche"
+                        class="w-full">
+                </div>
+            </div>
+        </ng-container>
+
+        <!-- ── Extras : Niveau d'alerte ── -->
+        <ng-container *ngIf="listeType === 'niveaux-alerte'">
+            <hr class="border-surface-200 dark:border-surface-700">
+            <div class="grid grid-cols-2 gap-4">
+                <div class="flex flex-col gap-1.5">
+                    <label class="text-sm font-medium text-surface-700 dark:text-surface-300">
+                        Couleur <span class="text-red-500">*</span>
+                    </label>
+                    <div class="flex items-center gap-2">
+                        <input type="color"
+                            name="couleurNiv"
+                            [(ngModel)]="form.couleur"
+                            class="w-10 h-10 rounded cursor-pointer border border-surface-300">
+                        <input pInputText
+                            [(ngModel)]="form.couleur"
+                            name="couleurNivHex"
+                            placeholder="#6b7280"
+                            class="flex-1">
+                    </div>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <label class="text-sm font-medium text-surface-700 dark:text-surface-300">Rang</label>
+                    <p-inputnumber
+                        name="rang"
+                        [(ngModel)]="form.rang"
+                        [min]="1"
+                        styleClass="w-full">
+                    </p-inputnumber>
+                </div>
+                <div class="flex items-center gap-2">
+                    <p-checkbox
+                        name="notifierCloche"
+                        [(ngModel)]="form.notifierCloche"
+                        [binary]="true"
+                        inputId="notifierCloche">
+                    </p-checkbox>
+                    <label for="notifierCloche" class="text-sm text-surface-700 dark:text-surface-300 cursor-pointer">
+                        <i class="pi pi-bell mr-1"></i>Notification cloche
+                    </label>
+                </div>
+                <div class="flex items-center gap-2">
+                    <p-checkbox
+                        name="notifierEmail"
+                        [(ngModel)]="form.notifierEmail"
+                        [binary]="true"
+                        inputId="notifierEmail">
+                    </p-checkbox>
+                    <label for="notifierEmail" class="text-sm text-surface-700 dark:text-surface-300 cursor-pointer">
+                        <i class="pi pi-envelope mr-1"></i>Notification e-mail
+                    </label>
+                </div>
+            </div>
+        </ng-container>
+
+    </form>
+
+    <ng-template pTemplate="footer">
+        <p-button label="Annuler" severity="secondary" (onClick)="showDialog = false" />
+        <p-button
+            label="Enregistrer"
+            icon="pi pi-save"
+            [loading]="saving"
+            [disabled]="!form.code || !form.libelle || saving"
+            (onClick)="sauvegarder()">
+        </p-button>
+    </ng-template>
+</p-dialog>
+
+<!-- ══════════════════ DIALOG : Confirmer suppression ══════════════════ -->
+<p-dialog
+    [(visible)]="showSupprimerDialog"
+    header="Confirmer la suppression"
+    [modal]="true"
+    [style]="{ width: '24rem' }"
+    [draggable]="false"
+    [resizable]="false">
+
+    <div class="py-2 flex gap-3 items-start">
+        <i class="pi pi-trash text-red-500 text-xl flex-none mt-0.5"></i>
+        <p class="text-sm text-surface-700 dark:text-surface-300">
+            Supprimer l'élément
+            <strong>{{ supprimantElement?.libelle }}</strong>
+            ({{ supprimantElement?.code }}) ?
+            <span class="block mt-1 text-surface-400">Cette action est irréversible.</span>
+        </p>
+    </div>
+
+    <ng-template pTemplate="footer">
+        <p-button label="Annuler" severity="secondary" (onClick)="showSupprimerDialog = false" />
+        <p-button
+            label="Supprimer"
+            icon="pi pi-trash"
+            severity="danger"
+            [loading]="supprimant"
+            (onClick)="confirmerSuppression()">
+        </p-button>
+    </ng-template>
+</p-dialog>

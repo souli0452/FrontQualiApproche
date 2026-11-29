@@ -1,6 +1,7 @@
 import { environment } from '../../../environments/environment';
 
 export const SERVICE_PREFIX = environment.apiUrl;
+export const PLANIFICATION_SERVICE = `${SERVICE_PREFIX}/planification-service/api/v1`;
 
 export const AMELIORATION_SERVICE = `${SERVICE_PREFIX}/amelioration-service/api/v1`;
 export const REFERENTIEL_SERVICE = `${SERVICE_PREFIX}/referentiel-service/api/v1`;
@@ -87,6 +88,9 @@ export class UrlConfig {
     static IA_QUESTION_URL(code: string): string {
         return `${IA_SERVICE}/ia/questions/${code}`;
     }
+
+    // Planification Service — Module Pilotage par processus (M15)
+    static readonly PILOTAGE_BASE_URL = `${PLANIFICATION_SERVICE}/pilotage`;
 
     // Workflow Service
     static readonly WORKFLOW_DEFINITION_URL = `${WORKFLOW_SERVICE}/workflows`;
