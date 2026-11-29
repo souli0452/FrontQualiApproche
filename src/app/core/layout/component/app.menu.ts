@@ -125,17 +125,14 @@ export class AppMenu {
             }
         ];
 
-        const pilotage = [
-            {
-                label: 'Pilotage du processus', icon: 'pi pi-fw pi-chart-line', routerLink: ['/pilotage'],
-                visible: this.peutVoir(['pilotage-read', 'pilotage-write', 'pilotage-validate'], ModuleAbonnement.PILOTAGE)
-            }
-        ];
-
         const qualite = [
             {
                 label: 'Gestion des Audits', icon: 'pi pi-fw pi-clipboard', routerLink: ['/gestion-audit'],
                 visible: this.peutVoir(['audit-read', 'audit-write', 'AUDITE_READ'], ModuleAbonnement.AUDIT)
+            },
+            {
+                label: 'Pilotage du processus', icon: 'pi pi-fw pi-chart-line', routerLink: ['/pilotage'],
+                visible: this.peutVoir(['pilotage-read', 'pilotage-write', 'pilotage-validate'], ModuleAbonnement.PILOTAGE)
             },
             {
                 label: 'Non-Conformités', icon: 'pi pi-fw pi-briefcase', routerLink: ['/non-conformite'],
@@ -341,7 +338,6 @@ export class AppMenu {
             this.rubrique('Accueil', 'pi pi-fw pi-home', 'menu-accueil', accueil),
             this.rubrique('Gestion documentaire', 'pi pi-fw pi-briefcase', 'menu-gestion-documentaire', documentaire),
             this.rubrique('Qualité & Conformité', 'pi pi-fw pi-verified', 'menu-qualite', qualite),
-            this.rubrique('Pilotage & performance', 'pi pi-fw pi-chart-line', 'menu-pilotage', pilotage),
             this.rubrique('Gestion des Ressources', 'pi pi-fw pi-database', 'menu-ressources', ressources),
             this.rubrique('Gestion des Actions', 'pi pi-fw pi-list-check', 'menu-actions', actions),
             this.rubrique('Comptes utilisateurs', 'pi pi-fw pi-user', 'menu-configuration', comptes),
