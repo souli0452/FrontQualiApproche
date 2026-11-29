@@ -132,7 +132,7 @@ export class AppMenu {
             },
             {
                 label: 'Pilotage du processus', icon: 'pi pi-fw pi-chart-line', routerLink: ['/pilotage'],
-                visible: this.peutVoir(['pilotage-read', 'pilotage-write', 'pilotage-validate'], ModuleAbonnement.PILOTAGE)
+                visible: this.peutVoir(['pilotage-read', 'pilotage-write', 'pilotage-validate', 'CONFIG_GLOBAL_MANAGE'])
             },
             {
                 label: 'Non-Conformités', icon: 'pi pi-fw pi-briefcase', routerLink: ['/non-conformite'],
@@ -261,27 +261,27 @@ export class AppMenu {
             this.sousGroupe('Pilotage', 'pi pi-fw pi-chart-line', [
                 {
                     label: 'Réglages', routerLink: ['/parametrage-pilotage/reglages'],
-                    visible: this.peutVoir(['pilotage-config', 'CONFIG_GLOBAL_MANAGE'], ModuleAbonnement.PILOTAGE)
+                    visible: this.peutVoir(['pilotage-config', 'CONFIG_GLOBAL_MANAGE'])
                 },
                 {
                     label: "Types d'objectif", routerLink: ['/parametrage-pilotage/types-objectif'],
-                    visible: this.peutVoir(['pilotage-config', 'CONFIG_GLOBAL_MANAGE'], ModuleAbonnement.PILOTAGE)
+                    visible: this.peutVoir(['pilotage-config', 'CONFIG_GLOBAL_MANAGE'])
                 },
                 {
                     label: "Unités de mesure", routerLink: ['/parametrage-pilotage/unites-mesure'],
-                    visible: this.peutVoir(['pilotage-config', 'CONFIG_GLOBAL_MANAGE'], ModuleAbonnement.PILOTAGE)
+                    visible: this.peutVoir(['pilotage-config', 'CONFIG_GLOBAL_MANAGE'])
                 },
                 {
                     label: "Niveaux de qualification", routerLink: ['/parametrage-pilotage/niveaux-qualification'],
-                    visible: this.peutVoir(['pilotage-config', 'CONFIG_GLOBAL_MANAGE'], ModuleAbonnement.PILOTAGE)
+                    visible: this.peutVoir(['pilotage-config', 'CONFIG_GLOBAL_MANAGE'])
                 },
                 {
                     label: "Types d'alerte", routerLink: ['/parametrage-pilotage/types-alerte'],
-                    visible: this.peutVoir(['pilotage-config', 'CONFIG_GLOBAL_MANAGE'], ModuleAbonnement.PILOTAGE)
+                    visible: this.peutVoir(['pilotage-config', 'CONFIG_GLOBAL_MANAGE'])
                 },
                 {
                     label: "Niveaux d'alerte", routerLink: ['/parametrage-pilotage/niveaux-alerte'],
-                    visible: this.peutVoir(['pilotage-config', 'CONFIG_GLOBAL_MANAGE'], ModuleAbonnement.PILOTAGE)
+                    visible: this.peutVoir(['pilotage-config', 'CONFIG_GLOBAL_MANAGE'])
                 }
             ]),
             // Le paramétrage du module Audit : ce que ses écrans proposent en liste.

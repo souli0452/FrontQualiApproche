@@ -541,8 +541,7 @@ export default [
         canActivate: [permissionGuard],
         data: {
             breadcrumb: 'Pilotage & performance',
-            permissions: ['pilotage-read', 'pilotage-write', 'pilotage-validate'],
-            module: ModuleAbonnement.PILOTAGE
+            permissions: ['pilotage-read', 'pilotage-write', 'pilotage-validate', 'CONFIG_GLOBAL_MANAGE']
         }
     },
 
@@ -552,8 +551,7 @@ export default [
         title: 'Réglages du pilotage',
         canActivate: [permissionGuard],
         data: {
-            permissions: ['pilotage-config'],
-            module: ModuleAbonnement.PILOTAGE
+            permissions: ['pilotage-config', 'CONFIG_GLOBAL_MANAGE']
         }
     },
     {
@@ -561,8 +559,7 @@ export default [
         loadComponent: () => import('../features/pilotage/pages/parametrage/listes/parametrage-pilotage-liste.component').then(m => m.ParametragePilotageListe),
         canActivate: [permissionGuard],
         data: {
-            permissions: ['pilotage-config'],
-            module: ModuleAbonnement.PILOTAGE
+            permissions: ['pilotage-config', 'CONFIG_GLOBAL_MANAGE']
         }
     },
 
