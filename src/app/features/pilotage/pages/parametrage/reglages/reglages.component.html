@@ -1,252 +1,253 @@
-<p-toast />
+<div class="card-first overflow-x-clip border-none transition-colors duration-300">
+    <app-header-page
+        title="Réglages du pilotage"
+        subtitle="Paramètres généraux de calcul de performance et gestion des exercices de suivi"
+        [breadcrumbs]="breadcrumbs"
+    />
 
-<!-- En-tête -->
-<div class="mb-6">
-    <h2 class="text-xl font-bold text-surface-900 dark:text-surface-0 mb-1">Réglages du pilotage</h2>
-    <p class="text-sm text-surface-500">Paramètres généraux et exercices de suivi</p>
-</div>
-
-<p-tabs [(value)]="activeTab">
-    <p-tablist>
-        <p-tab value="reglages">
-            <i class="pi pi-sliders-h mr-2"></i>Réglages généraux
-        </p-tab>
-        <p-tab value="exercices">
-            <i class="pi pi-calendar mr-2"></i>Exercices
-        </p-tab>
-    </p-tablist>
-
-    <p-tabpanels>
-
-        <!-- ══════════════════ RÉGLAGES GÉNÉRAUX ══════════════════ -->
-        <p-tabpanel value="reglages">
-
-            <!-- Skeleton -->
-            <div *ngIf="loadingReglages" class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl">
-                <p-skeleton *ngFor="let n of skeletonRange" height="4rem" styleClass="rounded-xl" />
-                <p-skeleton height="4rem" styleClass="rounded-xl" />
-                <p-skeleton height="4rem" styleClass="rounded-xl" />
-                <p-skeleton height="4rem" styleClass="rounded-xl" />
-                <p-skeleton height="4rem" styleClass="rounded-xl" />
-            </div>
-
-            <!-- Formulaire -->
-            <div *ngIf="!loadingReglages" class="max-w-2xl">
-                <div class="bg-white dark:bg-surface-900 rounded-xl border border-surface-200 dark:border-surface-700 p-6">
-
-                    <h3 class="text-sm font-semibold text-surface-700 dark:text-surface-300 mb-5 flex items-center gap-2">
-                        <i class="pi pi-chart-line text-primary-500"></i>
-                        Seuils de l'indice de performance
-                    </h3>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
-                        <!-- Seuil vert -->
-                        <div class="flex flex-col gap-1.5">
-                            <label class="text-sm font-medium text-surface-700 dark:text-surface-300">
-                                Seuil indice vert (%)
-                            </label>
-                            <p-inputnumber
-                                [(ngModel)]="reglages.seuilIndiceVert"
-                                [min]="0" [max]="100"
-                                suffix=" %"
-                                styleClass="w-full">
-                            </p-inputnumber>
-                            <span class="text-xs text-surface-400">Score ≥ cette valeur → vert</span>
-                        </div>
-
-                        <!-- Seuil orange -->
-                        <div class="flex flex-col gap-1.5">
-                            <label class="text-sm font-medium text-surface-700 dark:text-surface-300">
-                                Seuil indice orange (%)
-                            </label>
-                            <p-inputnumber
-                                [(ngModel)]="reglages.seuilIndiceOrange"
-                                [min]="0" [max]="100"
-                                suffix=" %"
-                                styleClass="w-full">
-                            </p-inputnumber>
-                            <span class="text-xs text-surface-400">Score ≥ cette valeur → orange</span>
-                        </div>
-                    </div>
-
-                    <h3 class="text-sm font-semibold text-surface-700 dark:text-surface-300 mb-5 flex items-center gap-2">
-                        <i class="pi pi-calculator text-primary-500"></i>
-                        Calcul & couverture
-                    </h3>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
-                        <!-- Couverture minimale -->
-                        <div class="flex flex-col gap-1.5">
-                            <label class="text-sm font-medium text-surface-700 dark:text-surface-300">
-                                Couverture minimale (%)
-                            </label>
-                            <p-inputnumber
-                                [(ngModel)]="reglages.couvertureMinimalePct"
-                                [min]="0" [max]="100"
-                                suffix=" %"
-                                styleClass="w-full">
-                            </p-inputnumber>
-                            <span class="text-xs text-surface-400">% d'indicateurs mesurés minimum pour calcul</span>
-                        </div>
-
-                        <!-- Seuil tendance -->
-                        <div class="flex flex-col gap-1.5">
-                            <label class="text-sm font-medium text-surface-700 dark:text-surface-300">
-                                Seuil de tendance (%)
-                            </label>
-                            <p-inputnumber
-                                [(ngModel)]="reglages.seuilTendancePct"
-                                [min]="0" [max]="100"
-                                suffix=" %"
-                                styleClass="w-full">
-                            </p-inputnumber>
-                            <span class="text-xs text-surface-400">Variation minimale pour détecter une tendance</span>
-                        </div>
-                    </div>
-
-                    <h3 class="text-sm font-semibold text-surface-700 dark:text-surface-300 mb-5 flex items-center gap-2">
-                        <i class="pi pi-clock text-primary-500"></i>
-                        Saisie & alertes
-                    </h3>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                        <!-- Délai saisie -->
-                        <div class="flex flex-col gap-1.5">
-                            <label class="text-sm font-medium text-surface-700 dark:text-surface-300">
-                                Délai de saisie par défaut (jours)
-                            </label>
-                            <p-inputnumber
-                                [(ngModel)]="reglages.delaiSaisieDefautJours"
-                                [min]="1" [max]="365"
-                                suffix=" j"
-                                styleClass="w-full">
-                            </p-inputnumber>
-                            <span class="text-xs text-surface-400">Appliqué si l'indicateur n'en définit pas</span>
-                        </div>
-
-                        <!-- Nb alertes max -->
-                        <div class="flex flex-col gap-1.5">
-                            <label class="text-sm font-medium text-surface-700 dark:text-surface-300">
-                                Nombre d'alertes maximum
-                            </label>
-                            <p-inputnumber
-                                [(ngModel)]="reglages.nbAlertesMax"
-                                [min]="1" [max]="200"
-                                styleClass="w-full">
-                            </p-inputnumber>
-                            <span class="text-xs text-surface-400">Alertes affichées sur le tableau de bord</span>
-                        </div>
-                    </div>
-
+    <p-tabs [(value)]="activeTab">
+        <p-tablist>
+            <p-tab value="reglages">
+                <div class="flex items-center gap-2 px-2 py-1">
+                    <i class="pi pi-sliders-h"></i>
+                    <span>Réglages généraux</span>
                 </div>
-
-                <!-- Bouton sauvegarder -->
-                <div class="flex justify-end mt-5">
-                    <p-button
-                        label="Enregistrer les réglages"
-                        icon="pi pi-save"
-                        [loading]="savingReglages"
-                        (onClick)="sauvegarderReglages()">
-                    </p-button>
+            </p-tab>
+            <p-tab value="exercices">
+                <div class="flex items-center gap-2 px-2 py-1">
+                    <i class="pi pi-calendar"></i>
+                    <span>Exercices</span>
                 </div>
-            </div>
-        </p-tabpanel>
+            </p-tab>
+        </p-tablist>
 
-        <!-- ══════════════════ EXERCICES ══════════════════ -->
-        <p-tabpanel value="exercices">
+        <p-tabpanels>
 
-            <!-- Toolbar -->
-            <div class="flex justify-between items-center mb-5">
-                <span class="text-sm text-surface-500">
-                    {{ exercices.length }} exercice{{ exercices.length !== 1 ? 's' : '' }}
-                </span>
-                <p-button
-                    label="Nouvel exercice"
-                    icon="pi pi-plus"
-                    (onClick)="ouvrirCreerExercice()">
-                </p-button>
-            </div>
+            <!-- ══════════════════ RÉGLAGES GÉNÉRAUX ══════════════════ -->
+            <p-tabpanel value="reglages">
+                <div class="pt-4">
+                    <div *ngIf="loadingReglages" class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-3xl">
+                        <p-skeleton *ngFor="let n of skeletonRange" height="4rem" borderRadius="5px" />
+                        <p-skeleton height="4rem" borderRadius="5px" />
+                        <p-skeleton height="4rem" borderRadius="5px" />
+                        <p-skeleton height="4rem" borderRadius="5px" />
+                    </div>
 
-            <!-- Skeletons -->
-            <div *ngIf="loadingExercices" class="space-y-3">
-                <p-skeleton *ngFor="let n of skeletonRange" height="4.5rem" styleClass="rounded-xl" />
-            </div>
+                    <div *ngIf="!loadingReglages" class="max-w-3xl">
+                        <div class="bg-[var(--surface-card)] rounded-[5px] border border-[#dddddd] dark:border-surface-700 shadow-card p-5 space-y-6">
 
-            <!-- Vide -->
-            <div *ngIf="!loadingExercices && exercices.length === 0"
-                class="text-center py-16 text-surface-400">
-                <i class="pi pi-calendar text-5xl mb-3 block"></i>
-                <p class="text-sm">Aucun exercice défini</p>
-            </div>
+                            <div>
+                                <h3 class="text-[12px] font-bold text-[var(--heading-color)] m-0 mb-4 flex items-center gap-2">
+                                    <span class="w-7 h-7 rounded-[5px] bg-[#0ea5e9]/10 text-[#0084ca] dark:text-sky-400 flex items-center justify-center shrink-0">
+                                        <i class="pi pi-chart-line !text-xs"></i>
+                                    </span>
+                                    <span>Seuils de l'indice de performance</span>
+                                </h3>
 
-            <!-- Liste exercices -->
-            <div *ngIf="!loadingExercices && exercices.length > 0" class="space-y-3">
-                <div *ngFor="let ex of exercices"
-                    class="bg-white dark:bg-surface-900 rounded-xl border border-surface-200 dark:border-surface-700 p-4 flex flex-wrap items-center gap-4">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div class="flex flex-col gap-1.5">
+                                        <label class="text-xs font-semibold text-[var(--heading-color)]">
+                                            Seuil indice vert (%)
+                                        </label>
+                                        <p-inputnumber
+                                            [(ngModel)]="reglages.seuilIndiceVert"
+                                            [min]="0" [max]="100"
+                                            suffix=" %"
+                                            styleClass="w-full" />
+                                        <span class="text-[11px] text-[var(--text-color-secondary)]">Score ≥ cette valeur → vert</span>
+                                    </div>
 
-                    <!-- Année badge -->
-                    <div class="flex-none w-14 h-14 rounded-xl bg-primary-50 dark:bg-primary-900/20 flex flex-col items-center justify-center">
-                        <span class="text-xl font-bold text-primary-600 dark:text-primary-400">
-                            {{ ex.annee }}
+                                    <div class="flex flex-col gap-1.5">
+                                        <label class="text-xs font-semibold text-[var(--heading-color)]">
+                                            Seuil indice orange (%)
+                                        </label>
+                                        <p-inputnumber
+                                            [(ngModel)]="reglages.seuilIndiceOrange"
+                                            [min]="0" [max]="100"
+                                            suffix=" %"
+                                            styleClass="w-full" />
+                                        <span class="text-[11px] text-[var(--text-color-secondary)]">Score ≥ cette valeur → orange</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="pt-5 border-t border-[#dddddd]/70 dark:border-surface-700">
+                                <h3 class="text-[12px] font-bold text-[var(--heading-color)] m-0 mb-4 flex items-center gap-2">
+                                    <span class="w-7 h-7 rounded-[5px] bg-[#0ea5e9]/10 text-[#0084ca] dark:text-sky-400 flex items-center justify-center shrink-0">
+                                        <i class="pi pi-calculator !text-xs"></i>
+                                    </span>
+                                    <span>Calcul & couverture</span>
+                                </h3>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div class="flex flex-col gap-1.5">
+                                        <label class="text-xs font-semibold text-[var(--heading-color)]">
+                                            Couverture minimale (%)
+                                        </label>
+                                        <p-inputnumber
+                                            [(ngModel)]="reglages.couvertureMinimalePct"
+                                            [min]="0" [max]="100"
+                                            suffix=" %"
+                                            styleClass="w-full" />
+                                        <span class="text-[11px] text-[var(--text-color-secondary)]">% d'indicateurs mesurés minimum pour calcul</span>
+                                    </div>
+
+                                    <div class="flex flex-col gap-1.5">
+                                        <label class="text-xs font-semibold text-[var(--heading-color)]">
+                                            Seuil de tendance (%)
+                                        </label>
+                                        <p-inputnumber
+                                            [(ngModel)]="reglages.seuilTendancePct"
+                                            [min]="0" [max]="100"
+                                            suffix=" %"
+                                            styleClass="w-full" />
+                                        <span class="text-[11px] text-[var(--text-color-secondary)]">Variation minimale pour détecter une tendance</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="pt-5 border-t border-[#dddddd]/70 dark:border-surface-700">
+                                <h3 class="text-[12px] font-bold text-[var(--heading-color)] m-0 mb-4 flex items-center gap-2">
+                                    <span class="w-7 h-7 rounded-[5px] bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                                        <i class="pi pi-clock !text-xs"></i>
+                                    </span>
+                                    <span>Saisie & alertes</span>
+                                </h3>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div class="flex flex-col gap-1.5">
+                                        <label class="text-xs font-semibold text-[var(--heading-color)]">
+                                            Délai de saisie par défaut (jours)
+                                        </label>
+                                        <p-inputnumber
+                                            [(ngModel)]="reglages.delaiSaisieDefautJours"
+                                            [min]="1" [max]="365"
+                                            suffix=" j"
+                                            styleClass="w-full" />
+                                        <span class="text-[11px] text-[var(--text-color-secondary)]">Appliqué si l'indicateur n'en définit pas</span>
+                                    </div>
+
+                                    <div class="flex flex-col gap-1.5">
+                                        <label class="text-xs font-semibold text-[var(--heading-color)]">
+                                            Nombre d'alertes maximum
+                                        </label>
+                                        <p-inputnumber
+                                            [(ngModel)]="reglages.nbAlertesMax"
+                                            [min]="1" [max]="200"
+                                            styleClass="w-full" />
+                                        <span class="text-[11px] text-[var(--text-color-secondary)]">Alertes affichées sur le tableau de bord</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex justify-end pt-4 border-t border-[#dddddd]/70 dark:border-surface-700">
+                                <p-button
+                                    label="Enregistrer les réglages"
+                                    icon="pi pi-save"
+                                    size="small"
+                                    [loading]="savingReglages"
+                                    (onClick)="sauvegarderReglages()" />
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </p-tabpanel>
+
+            <!-- ══════════════════ EXERCICES ══════════════════ -->
+            <p-tabpanel value="exercices">
+                <div class="pt-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-[#dddddd] dark:border-surface-700">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-[#0084ca] dark:bg-sky-950/40 dark:text-sky-300 border border-blue-200 dark:border-sky-800/40">
+                            <i class="pi pi-calendar text-xs"></i>
+                            <span>{{ exercices.length }} exercice{{ exercices.length > 1 ? 's' : '' }}</span>
                         </span>
+                        <p-button
+                            label="Nouvel exercice"
+                            icon="pi pi-plus"
+                            size="small"
+                            (onClick)="ouvrirCreerExercice()" />
                     </div>
 
-                    <!-- Infos -->
-                    <div class="flex-1 min-w-0">
-                        <div class="font-medium text-surface-800 dark:text-surface-200">{{ ex.libelle }}</div>
-                        <div class="text-xs text-surface-500 mt-0.5">
-                            {{ ex.dateDebut | date: 'dd/MM/yyyy' }} → {{ ex.dateFin | date: 'dd/MM/yyyy' }}
+                    <div *ngIf="loadingExercices" class="space-y-3">
+                        <p-skeleton *ngFor="let n of skeletonRange" height="4.5rem" borderRadius="5px" />
+                    </div>
+
+                    <div *ngIf="!loadingExercices && exercices.length === 0"
+                         class="bg-[var(--surface-card)] border border-[#dddddd] dark:border-surface-700 rounded-[5px] shadow-card flex flex-col items-center justify-center py-14 px-4 text-center">
+                        <div class="w-12 h-12 rounded-[5px] bg-[#0ea5e9]/10 text-[#0084ca] dark:text-sky-400 flex items-center justify-center mb-3">
+                            <i class="pi pi-calendar !text-2xl"></i>
+                        </div>
+                        <p class="text-sm font-bold text-[var(--heading-color)] m-0">Aucun exercice défini</p>
+                        <p class="text-xs text-[var(--text-color-secondary)] m-0 mt-1">
+                            Créez un exercice pour ouvrir la collecte des indicateurs.
+                        </p>
+                    </div>
+
+                    <div *ngIf="!loadingExercices && exercices.length > 0" class="space-y-2.5">
+                        <div *ngFor="let ex of exercices"
+                             class="bg-[var(--surface-card)] rounded-[5px] border border-[#dddddd] dark:border-surface-700 shadow-card p-4 flex flex-wrap items-center gap-4">
+
+                            <div class="flex-none w-14 h-12 rounded-[5px] bg-[#0ea5e9]/10 border border-[#0ea5e9]/25 flex items-center justify-center">
+                                <span class="text-base font-bold text-[#0084ca] dark:text-sky-400 tabular-nums">
+                                    {{ ex.annee }}
+                                </span>
+                            </div>
+
+                            <div class="flex-1 min-w-0">
+                                <div class="text-xs font-bold text-[var(--heading-color)]">{{ ex.libelle }}</div>
+                                <div class="text-[11px] text-[var(--text-color-secondary)] mt-0.5 font-mono">
+                                    {{ ex.dateDebut | date: 'dd/MM/yyyy' }} → {{ ex.dateFin | date: 'dd/MM/yyyy' }}
+                                </div>
+                            </div>
+
+                            <p-tag
+                                *ngIf="ex.statut === StatutExercice.OUVERT"
+                                value="En cours" severity="success" icon="pi pi-circle-fill" />
+                            <p-tag
+                                *ngIf="ex.statut === StatutExercice.CLOTURE"
+                                value="Clôturé" severity="secondary" icon="pi pi-lock" />
+
+                            <div class="flex gap-1.5 flex-none">
+                                <p-button
+                                    icon="pi pi-pencil"
+                                    size="small"
+                                    [text]="true"
+                                    severity="secondary"
+                                    pTooltip="Modifier"
+                                    (onClick)="ouvrirEditerExercice(ex)" />
+                                <p-button
+                                    *ngIf="ex.statut === StatutExercice.OUVERT"
+                                    icon="pi pi-lock"
+                                    size="small"
+                                    [outlined]="true"
+                                    severity="warn"
+                                    label="Clôturer"
+                                    (onClick)="ouvrirCloturer(ex)" />
+                            </div>
                         </div>
                     </div>
-
-                    <!-- Statut -->
-                    <p-tag
-                        *ngIf="ex.statut === StatutExercice.OUVERT"
-                        value="En cours" severity="success" icon="pi pi-circle-fill" />
-                    <p-tag
-                        *ngIf="ex.statut === StatutExercice.CLOTURE"
-                        value="Clôturé" severity="secondary" icon="pi pi-lock" />
-
-                    <!-- Actions -->
-                    <div class="flex gap-2 flex-none">
-                        <p-button
-                            icon="pi pi-pencil"
-                            size="small"
-                            severity="secondary"
-                            [title]="'Modifier'"
-                            (onClick)="ouvrirEditerExercice(ex)">
-                        </p-button>
-                        <p-button
-                            *ngIf="ex.statut === StatutExercice.OUVERT"
-                            icon="pi pi-lock"
-                            size="small"
-                            severity="warn"
-                            [title]="'Clôturer'"
-                            (onClick)="ouvrirCloturer(ex)">
-                        </p-button>
-                    </div>
                 </div>
-            </div>
-        </p-tabpanel>
+            </p-tabpanel>
 
-    </p-tabpanels>
-</p-tabs>
+        </p-tabpanels>
+    </p-tabs>
+</div>
 
 <!-- ══════════════════ DIALOG : Exercice ══════════════════ -->
 <p-dialog
     [(visible)]="showExerciceDialog"
     [header]="exerciceDialogueTitre"
     [modal]="true"
-    [style]="{ width: '28rem' }"
+    [style]="{ width: '28rem', maxWidth: '95vw' }"
     [draggable]="false"
     [resizable]="false">
 
-    <form #exFormRef="ngForm" class="space-y-4 py-2">
+    <form #exFormRef="ngForm" class="space-y-4 py-1">
 
-        <!-- Année -->
         <div class="flex flex-col gap-1.5">
-            <label class="text-sm font-medium text-surface-700 dark:text-surface-300">
-                Année <span class="text-red-500">*</span>
+            <label class="text-xs font-semibold text-[var(--heading-color)]">
+                Année <span class="text-rose-500">*</span>
             </label>
             <p-inputnumber
                 name="annee"
@@ -254,62 +255,62 @@
                 [min]="2000" [max]="2100"
                 required
                 [useGrouping]="false"
-                styleClass="w-full">
-            </p-inputnumber>
+                styleClass="w-full" />
         </div>
 
-        <!-- Libellé -->
         <div class="flex flex-col gap-1.5">
-            <label class="text-sm font-medium text-surface-700 dark:text-surface-300">
-                Libellé <span class="text-red-500">*</span>
+            <label class="text-xs font-semibold text-[var(--heading-color)]">
+                Libellé <span class="text-rose-500">*</span>
             </label>
             <input pInputText
                 name="libelle"
                 [(ngModel)]="exerciceForm.libelle"
                 required
-                placeholder="Ex : Exercice 2025"
+                placeholder="Ex : Exercice 2026"
                 class="w-full">
         </div>
 
-        <!-- Dates -->
         <div class="grid grid-cols-2 gap-4">
             <div class="flex flex-col gap-1.5">
-                <label class="text-sm font-medium text-surface-700 dark:text-surface-300">
-                    Début <span class="text-red-500">*</span>
+                <label class="text-xs font-semibold text-[var(--heading-color)]">
+                    Début <span class="text-rose-500">*</span>
                 </label>
                 <p-datepicker
                     name="dateDebut"
                     [(ngModel)]="exerciceDateDebut"
                     required
                     dateFormat="dd/mm/yy"
-                    styleClass="w-full">
-                </p-datepicker>
+                    [showIcon]="true"
+                    styleClass="w-full" />
             </div>
             <div class="flex flex-col gap-1.5">
-                <label class="text-sm font-medium text-surface-700 dark:text-surface-300">
-                    Fin <span class="text-red-500">*</span>
+                <label class="text-xs font-semibold text-[var(--heading-color)]">
+                    Fin <span class="text-rose-500">*</span>
                 </label>
                 <p-datepicker
                     name="dateFin"
                     [(ngModel)]="exerciceDateFin"
                     required
                     dateFormat="dd/mm/yy"
-                    styleClass="w-full">
-                </p-datepicker>
+                    [showIcon]="true"
+                    styleClass="w-full" />
             </div>
         </div>
 
     </form>
 
     <ng-template pTemplate="footer">
-        <p-button label="Annuler" severity="secondary" (onClick)="showExerciceDialog = false" />
-        <p-button
-            label="Enregistrer"
-            icon="pi pi-save"
-            [loading]="savingExercice"
-            [disabled]="!exerciceForm.libelle || !exerciceDateDebut || !exerciceDateFin || savingExercice"
-            (onClick)="sauvegarderExercice()">
-        </p-button>
+        <div class="flex justify-end gap-2 pt-2">
+            <p-button label="Annuler" severity="secondary" [outlined]="true" size="small"
+                      (onClick)="showExerciceDialog = false" />
+            <p-button
+                label="Enregistrer"
+                icon="pi pi-save"
+                size="small"
+                [loading]="savingExercice"
+                [disabled]="!exerciceForm.libelle || !exerciceDateDebut || !exerciceDateFin || savingExercice"
+                (onClick)="sauvegarderExercice()" />
+        </div>
     </ng-template>
 </p-dialog>
 
@@ -318,32 +319,35 @@
     [(visible)]="showCloturerDialog"
     header="Clôturer l'exercice"
     [modal]="true"
-    [style]="{ width: '26rem' }"
+    [style]="{ width: '26rem', maxWidth: '95vw' }"
     [draggable]="false"
     [resizable]="false">
 
-    <div class="py-2">
-        <div class="flex gap-3 items-start p-4 rounded-lg bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 mb-4">
-            <i class="pi pi-exclamation-triangle text-orange-500 text-xl flex-none mt-0.5"></i>
-            <div class="text-sm text-orange-800 dark:text-orange-200">
-                <p class="font-medium">Cette action est irréversible.</p>
-                <p class="mt-1">L'exercice <strong>{{ cloturantExercice?.libelle }}</strong> sera clôturé
+    <div class="py-1">
+        <div class="flex gap-3 items-start p-3.5 rounded-[5px] bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 mb-4">
+            <i class="pi pi-exclamation-triangle text-amber-600 dark:text-amber-400 text-lg flex-none mt-0.5"></i>
+            <div class="text-xs text-amber-900 dark:text-amber-200">
+                <p class="font-bold m-0">Cette action est irréversible.</p>
+                <p class="m-0 mt-1">L'exercice <strong>{{ cloturantExercice?.libelle }}</strong> sera clôturé
                     et aucune nouvelle saisie ne sera possible.</p>
             </div>
         </div>
-        <p class="text-sm text-surface-600 dark:text-surface-400">
+        <p class="text-xs text-[var(--text-color-secondary)] m-0">
             Confirmez-vous la clôture de cet exercice ?
         </p>
     </div>
 
     <ng-template pTemplate="footer">
-        <p-button label="Annuler" severity="secondary" (onClick)="showCloturerDialog = false" />
-        <p-button
-            label="Clôturer"
-            icon="pi pi-lock"
-            severity="warn"
-            [loading]="cloturant"
-            (onClick)="confirmerCloture()">
-        </p-button>
+        <div class="flex justify-end gap-2 pt-2">
+            <p-button label="Annuler" severity="secondary" [outlined]="true" size="small"
+                      (onClick)="showCloturerDialog = false" />
+            <p-button
+                label="Clôturer"
+                icon="pi pi-lock"
+                severity="warn"
+                size="small"
+                [loading]="cloturant"
+                (onClick)="confirmerCloture()" />
+        </div>
     </ng-template>
 </p-dialog>

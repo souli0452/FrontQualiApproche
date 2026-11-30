@@ -7,6 +7,7 @@ import { takeUntil } from 'rxjs/operators';
 import { NgPrimeModule } from '@prime-ng';
 import { MenuItem } from 'primeng/api';
 import { HeaderPage } from '@shared/header-page/header-page';
+import { hasAnyPermission } from '@core/auth/auth-utils';
 
 @Component({
     selector: 'app-pilotage-layout',
@@ -25,6 +26,10 @@ export class PilotageLayoutComponent implements OnInit, OnDestroy {
         { label: 'Tableau de bord', routerLink: '/' },
         { label: 'Pilotage du processus', routerLink: '/pilotage' }
     ];
+
+    get peutSaisir(): boolean {
+        return hasAnyPermission(['pilotage-write', 'CONFIG_GLOBAL_MANAGE']);
+    }
 
     constructor(private router: Router) {
         this.router.events.pipe(takeUntil(this.destroy$)).subscribe(event => {

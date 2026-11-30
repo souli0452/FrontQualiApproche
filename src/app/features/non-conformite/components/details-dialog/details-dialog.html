@@ -37,10 +37,6 @@
     <div class="grid">
         <div class="field mt-5 mb-4"
             *ngIf="(demande.etatTraitement===EtapeTraitement.VALIDATION||demande.etatTraitement===EtapeTraitement.SUIVI_RQ)&&demande.btnActions!==EtapeTraitement.CLOTURE">
-            <!-- <label for="justification" class="block font-bold  mb-2">Action préventive (facultative)</label>
-            <textarea pInputTextarea id="justification" [(ngModel)]="demande.actionPreventive" name="justification"
-                rows="5" [autoResize]="true" placeholder="Décrivez les actions préventives..."
-                class="w-full"></textarea> -->
             <div class="flex mb-2 gap-2">
                 <label for="desAction" class="font-normal m-0 font-semibold">Action préventive (facultative)</label>
                 <i class="pi pi-question-circle text-500 cursor-pointer hover:text-primary transition-colors" (click)="actionsPreventivesPopover.toggle($event)"></i>
@@ -52,19 +48,6 @@
             </p-popover>
             <textarea class="w-full" rows="5"cols="30" pTextarea [(ngModel)]="demande.actionPreventive" [autoResize]="true" placeholder="Décrivez les actions préventives..."></textarea>
 
-            <!-- <p-editor [formats]="[]" id="actionsPreventives" name="justification" placeholder="Saisissez des actions à mener pour agir en amont" [(ngModel)]="demande.actionPreventive" [style]="{ height: '70px' }">
-                <ng-template pTemplate="header">
-                    <span class="ql-formats">
-                        <select class="ql-size"></select>
-                        <select class="ql-font"></select>
-                    </span>
-                    <span class="ql-formats">
-                        <button class="ql-bold" aria-label="Bold"></button>
-                        <button class="ql-italic" aria-label="Italic"></button>
-                        <button class="ql-underline" aria-label="Underline"></button>
-                    </span>
-                </ng-template>
-            </p-editor> -->
 
         </div>
         <!-- Colonne Gauche -->
@@ -219,11 +202,6 @@
                             </div>
                         </div>
                         <div class="flex items-center gap-2">
-                            <!-- <button *ngIf="isViewable(fichier)" pButton pRipple type="button" icon="pi pi-eye" class="p-button-text p-button-rounded p-button-info" (click)="openLightbox(fichier)" pTooltip="Visualiser" tooltipPosition="top"></button>
-                            
-                            <p-button [rounded]="true" [text]="true" size="small" icon="pi pi-download"
-                                (click)="downloadAttachment(fichier)" pTooltip="Télécharger" [tooltipPosition]="'left'">
-                            </p-button> -->
                             <p-button icon="pi pi-search" size="small" severity="secondary" *ngIf="isViewable(fichier)" pRipple (click)="openLightbox(fichier)" pTooltip="Visualiser" tooltipPosition="top" />
                             <p-button severity="info" size="small" [text]="true" icon="pi pi-cloud-download"
                                 (click)="downloadAttachment(fichier)" pTooltip="Télécharger" tooltipPosition="left" >
@@ -432,11 +410,6 @@
                                             *ngIf="(demande.etatTraitement===EtapeTraitement.VALIDATION||demande.etatTraitement===EtapeTraitement.TRAITEMENT)&&(plan.status==='NON_TRAITER'&&demande.btnActions!==EtapeTraitement.CLOTURE)"
                                             (onClick)="edit(plan)"
                                             pTooltip="Modifier" tooltipPosition="top" />
-                                        <!-- <button 
-                                            pButton pRipple type="button" icon="pi pi-search"
-                                            class="p-button-rounded p-button-text p-button-secondary p-button-sm" (click)="affich(plan)"
-                                            pTooltip="Détails" tooltipPosition="top">
-                                        </button> -->
                                         <p-button [text]="true" [rounded]="true" severity="secondary" size="small"
                                             icon="pi pi-search" (onClick)="affich(plan)"
                                             pTooltip="Visualiser" tooltipPosition="top" />
@@ -445,12 +418,6 @@
                                             *ngIf="demande.etatTraitement===EtapeTraitement.VALIDATION&&(plan.status==='TRAITER'&&demande.btnActions!==EtapeTraitement.CLOTURE)"
                                             (onClick)="displayRejet(plan)"
                                             pTooltip="Rejeter" tooltipPosition="top" />
-                                        <!-- <button pButton pRipple type="button"
-                                            *ngIf="demande.etatTraitement===EtapeTraitement.VALIDATION&&(plan.status==='TRAITER'&&demande.btnActions!==EtapeTraitement.CLOTURE)"
-                                            icon="pi pi-arrow-up" (click)="displayRejet(plan)"
-                                            class="p-button-rounded p-button-text p-button-danger p-button-sm" pTooltip="Rejeter"
-                                            tooltipPosition="top">
-                                        </button> -->
                                     </div>
                                 </td>
                             </tr>
@@ -727,7 +694,6 @@
                             </div>
                         </div>
                         <div class="flex items-center gap-2">
-                            <!-- <button *ngIf="isViewable(fichier)" pButton pRipple type="button" icon="pi pi-eye" class="p-button-text p-button-rounded p-button-info" (click)="openLightbox(fichier)" pTooltip="Visualiser" tooltipPosition="top"></button> -->
                             <p-button icon="pi pi-search" size="small" severity="secondary" *ngIf="isViewable(fichier)" pRipple (click)="openLightbox(fichier)" pTooltip="Visualiser" tooltipPosition="top" />
                             <p-button severity="info" size="small" [text]="true" icon="pi pi-cloud-download"
                                 (click)="downloadFile(fichier)" pTooltip="Télécharger" tooltipPosition="left" >
@@ -751,10 +717,6 @@
 <p-dialog (onHide)="displayDialog = false" [modal]="true" [(visible)]="displayDialog" [style]="{width: '50rem'}"
     [draggable]="false" [resizable]="false" [maximizable]="true" class="p-fluid" styleClass="ng-dialog">
     <ng-template pTemplate="header">
-        <!-- <div class="inline-flex align-items-center justify-content-center gap-2">
-            <span class="font-bold white-space-nowrap uppercase">Réjet du plan d'action n° {{planAction.numeroOdre}} de
-                la demande N° {{planAction.numeroNc}}</span>
-        </div> -->
         <div class="flex items-center gap-3 w-full">
             <div class="w-12 h-12 bg-red-50 dark:bg-red-500/20 rounded-full flex items-center justify-center">
                 <i class="pi pi-times-circle text-2xl text-red-600 dark:text-red-400"></i>
@@ -769,20 +731,6 @@
         </div>
     </ng-template>
     <ng-template pTemplate="content">
-        <!-- <div class="grid p-fluid">
-            <div class="field mt-5 mb-4">
-                <label for="observation" class="block font-bold  mb-2">Observertions pour le réjet <span
-                        class="p-error"> *</span></label>
-                <textarea pInputTextarea id="observation" [(ngModel)]="planAction.observationRejet" name="observation"
-                    rows="5" [autoResize]="true" placeholder="Entrer une observation " class="w-full"></textarea>
-
-            </div>
-            <div class="field mt-5 mb-4">
-                <label class="block font-bold  mb-2">Joindre un document</label>
-                <app-file-upload (fileUploaded)="handleFileUpload($event)"></app-file-upload>
-            </div>
-
-        </div> -->
 
         <div class="grid grid-cols-1 md:grid-cols-12 gap-6 mt-4">
             <!-- Colonne Gauche : Pièces Jointes -->

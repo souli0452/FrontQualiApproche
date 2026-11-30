@@ -1,6 +1,7 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
+import { ChartModule } from 'primeng/chart';
 import { NgPrimeModule } from '@prime-ng';
 import { Subject, forkJoin, takeUntil } from 'rxjs';
 import { MessageService } from 'primeng/api';
@@ -33,7 +34,7 @@ const COULEUR_NIVEAU: Record<NiveauNotationRQAPBF, string> = {
 @Component({
     selector: 'app-resultats-rqapbf',
     standalone: true,
-    imports: [CommonModule, RouterModule, NgPrimeModule, MentionRqapbfComponent],
+    imports: [CommonModule, RouterModule, NgPrimeModule, ChartModule, MentionRqapbfComponent],
     templateUrl: './resultats-rqapbf.component.html'
 })
 export class ResultatsRQAPBFComponent implements OnInit, OnDestroy {

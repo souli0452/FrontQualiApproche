@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy, TemplateRef, ViewChild } from '@angular/c
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { ChartModule } from 'primeng/chart';
 import { NgPrimeModule } from '@prime-ng';
 import { Subject, map, takeUntil } from 'rxjs';
 import { MessageService } from 'primeng/api';
@@ -38,7 +39,7 @@ interface Indicateur {
 @Component({
     selector: 'app-audit-vue-ensemble',
     standalone: true,
-    imports: [CommonModule, SmartAlertBannerComponent, RouterModule, FormsModule, NgPrimeModule, SelectInputComponent, KpiCardComponent, TableauAffichageComponent],
+    imports: [CommonModule, SmartAlertBannerComponent, RouterModule, FormsModule, NgPrimeModule, ChartModule, SelectInputComponent, KpiCardComponent, TableauAffichageComponent],
     templateUrl: './vue-ensemble.component.html'
 })
 export class AuditVueEnsembleComponent implements OnInit, OnDestroy {

@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy, TemplateRef, ViewChild } from '@angular/c
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { ChartModule } from 'primeng/chart';
 import { NgPrimeModule } from '@prime-ng';
 import { Subject, takeUntil } from 'rxjs';
 import { MenuItem, MessageService } from 'primeng/api';
@@ -56,7 +57,7 @@ interface IndicateurSuivi {
 @Component({
     selector: 'app-suivi-programme',
     standalone: true,
-    imports: [CommonModule, FormsModule, RouterModule, NgPrimeModule, SelectInputComponent, KpiCardComponent, AuditLibelleComponent, TableauAffichageComponent],
+    imports: [CommonModule, FormsModule, RouterModule, NgPrimeModule, ChartModule, SelectInputComponent, KpiCardComponent, AuditLibelleComponent, TableauAffichageComponent],
     templateUrl: './suivi-programme.component.html'
 })
 export class SuiviProgrammeComponent implements OnInit, OnDestroy {

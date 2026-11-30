@@ -1,337 +1,117 @@
 import { NgModule } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { AccordionModule } from 'primeng/accordion';
 import { AutoCompleteModule } from 'primeng/autocomplete';
 import { AvatarModule } from 'primeng/avatar';
-import { AvatarGroupModule } from 'primeng/avatargroup';
 import { BadgeModule } from 'primeng/badge';
-import { BreadcrumbModule } from 'primeng/breadcrumb';
 import { ButtonModule } from 'primeng/button';
-import { CalendarModule } from 'primeng/calendar';
 import { CardModule } from 'primeng/card';
-import { CarouselModule } from 'primeng/carousel';
-import { CascadeSelectModule } from 'primeng/cascadeselect';
-import { ChartModule } from 'primeng/chart';
 import { CheckboxModule } from 'primeng/checkbox';
 import { ChipModule } from 'primeng/chip';
+import { ColorPickerModule } from 'primeng/colorpicker';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmPopupModule } from 'primeng/confirmpopup';
-import { ColorPickerModule } from 'primeng/colorpicker';
-import { ContextMenuModule } from 'primeng/contextmenu';
 import { DataViewModule } from 'primeng/dataview';
 import { DatePickerModule } from 'primeng/datepicker';
 import { DialogModule } from 'primeng/dialog';
 import { DividerModule } from 'primeng/divider';
-import { SelectModule } from 'primeng/select';
+import { DrawerModule } from 'primeng/drawer';
+import { DynamicDialogModule } from 'primeng/dynamicdialog';
 import { FieldsetModule } from 'primeng/fieldset';
 import { FileUploadModule } from 'primeng/fileupload';
-import { FullCalendarModule } from '@fullcalendar/angular';
-import { GalleriaModule } from 'primeng/galleria';
-import { ImageModule } from 'primeng/image';
-import { InplaceModule } from 'primeng/inplace';
+import { FloatLabelModule } from 'primeng/floatlabel';
+import { FluidModule } from 'primeng/fluid';
+import { IconFieldModule } from 'primeng/iconfield';
+import { InputIconModule } from 'primeng/inputicon';
 import { InputNumberModule } from 'primeng/inputnumber';
-import { InputMaskModule } from 'primeng/inputmask';
 import { InputSwitchModule } from 'primeng/inputswitch';
 import { InputTextModule } from 'primeng/inputtext';
-import { TextareaModule } from 'primeng/textarea';
-import { KnobModule } from 'primeng/knob';
-import { ListboxModule } from 'primeng/listbox';
-import { MegaMenuModule } from 'primeng/megamenu';
 import { MenuModule } from 'primeng/menu';
-import { MenubarModule } from 'primeng/menubar';
 import { MessageModule } from 'primeng/message';
-import { MessagesModule } from 'primeng/messages';
 import { MultiSelectModule } from 'primeng/multiselect';
-import { OrderListModule } from 'primeng/orderlist';
-import { OrganizationChartModule } from 'primeng/organizationchart';
-import { OverlayPanelModule } from 'primeng/overlaypanel';
+import { OverlayBadgeModule } from 'primeng/overlaybadge';
 import { PaginatorModule } from 'primeng/paginator';
 import { PanelModule } from 'primeng/panel';
-import { PanelMenuModule } from 'primeng/panelmenu';
 import { PasswordModule } from 'primeng/password';
-import { PickListModule } from 'primeng/picklist';
-import { ProgressBarModule } from 'primeng/progressbar';
-import { RadioButtonModule } from 'primeng/radiobutton';
-import { RatingModule } from 'primeng/rating';
-import { RippleModule } from 'primeng/ripple';
-import { ScrollPanelModule } from 'primeng/scrollpanel';
-import { ScrollTopModule } from 'primeng/scrolltop';
-import { SelectButtonModule } from 'primeng/selectbutton';
-import { SidebarModule } from 'primeng/sidebar';
-import { SkeletonModule } from 'primeng/skeleton';
-import { DrawerModule } from 'primeng/drawer';
-import { SliderModule } from 'primeng/slider';
-import { SplitButtonModule } from 'primeng/splitbutton';
-import { SplitterModule } from 'primeng/splitter';
-import { StepsModule } from 'primeng/steps';
-import { TableModule } from 'primeng/table';
-import { TabMenuModule } from 'primeng/tabmenu';
-import { TagModule } from 'primeng/tag';
-import { TerminalModule } from 'primeng/terminal';
-import { TimelineModule } from 'primeng/timeline';
-import { TieredMenuModule } from 'primeng/tieredmenu';
-import { ToastModule } from 'primeng/toast';
-import { ToggleButtonModule } from 'primeng/togglebutton';
-// Interrupteur de PrimeNG 19, qui succède à InputSwitch (conservé ci-dessus le temps que les
-// écrans qui l'emploient encore migrent). Sans lui, <p-toggleswitch> reste un élément inconnu :
-// formControlName n'y trouve aucun ControlValueAccessor et l'écran échoue au rendu (NG01203).
-import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { ToolbarModule } from 'primeng/toolbar';
-import { TooltipModule } from 'primeng/tooltip';
-import { TreeModule } from 'primeng/tree';
-import { TreeTableModule } from 'primeng/treetable';
-import { ScrollerModule } from 'primeng/scroller';
-import { ReactiveFormsModule } from '@angular/forms';
-import { KeyFilterModule } from 'primeng/keyfilter';
-import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
-import { InputGroupModule } from 'primeng/inputgroup';
-import {DynamicDialogModule} from "primeng/dynamicdialog";
-import { FloatLabelModule } from "primeng/floatlabel"
-import { IftaLabelModule } from 'primeng/iftalabel';
-import { InputIconModule } from 'primeng/inputicon';
-import { IconFieldModule } from 'primeng/iconfield';
-import { FocusTrapModule } from 'primeng/focustrap';
-import { AutoFocusModule } from 'primeng/autofocus';
-import { FormsModule } from '@angular/forms';
-import { StepperModule } from 'primeng/stepper';
-import { EditorModule, Editor } from 'primeng/editor';
-import { OverlayBadgeModule } from 'primeng/overlaybadge';
-import { Select } from 'primeng/select';
-import { TabsModule } from 'primeng/tabs';
-import { Toolbar } from 'primeng/toolbar';
-import { SpeedDialModule } from 'primeng/speeddial';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
-import { QuillModule } from 'ngx-quill';
-import { FluidModule } from 'primeng/fluid';
-import { MessageService } from 'primeng/api';
 import { PopoverModule } from 'primeng/popover';
-import { Popover } from 'primeng/popover';
+import { ProgressBarModule } from 'primeng/progressbar';
+import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { RippleModule } from 'primeng/ripple';
+import { SelectModule } from 'primeng/select';
+import { SkeletonModule } from 'primeng/skeleton';
+import { StepperModule } from 'primeng/stepper';
+import { TableModule } from 'primeng/table';
+import { TabsModule } from 'primeng/tabs';
+import { TagModule } from 'primeng/tag';
+import { TextareaModule } from 'primeng/textarea';
+import { TimelineModule } from 'primeng/timeline';
+import { ToastModule } from 'primeng/toast';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { TooltipModule } from 'primeng/tooltip';
+
+/**
+ * Modules PrimeNG partagés réellement utilisés dans l'application.
+ * Les modules lourds (ChartModule / chart.js, EditorModule / quill) sont importés
+ * localement dans les seuls composants qui en ont besoin afin d'alléger le bundle initial.
+ */
+const PRIMENG_MODULES = [
+    CommonModule,
+    DatePipe,
+    FormsModule,
+    ReactiveFormsModule,
+    AccordionModule,
+    AutoCompleteModule,
+    AvatarModule,
+    BadgeModule,
+    ButtonModule,
+    CardModule,
+    CheckboxModule,
+    ChipModule,
+    ColorPickerModule,
+    ConfirmDialogModule,
+    ConfirmPopupModule,
+    DataViewModule,
+    DatePickerModule,
+    DialogModule,
+    DividerModule,
+    DrawerModule,
+    DynamicDialogModule,
+    FieldsetModule,
+    FileUploadModule,
+    FloatLabelModule,
+    FluidModule,
+    IconFieldModule,
+    InputIconModule,
+    InputNumberModule,
+    InputSwitchModule,
+    InputTextModule,
+    MenuModule,
+    MessageModule,
+    MultiSelectModule,
+    OverlayBadgeModule,
+    PaginatorModule,
+    PanelModule,
+    PasswordModule,
+    PopoverModule,
+    ProgressBarModule,
+    ProgressSpinnerModule,
+    RippleModule,
+    SelectModule,
+    SkeletonModule,
+    StepperModule,
+    TableModule,
+    TabsModule,
+    TagModule,
+    TextareaModule,
+    TimelineModule,
+    ToastModule,
+    ToggleSwitchModule,
+    TooltipModule
+];
 
 @NgModule({
-    providers: [],
-    declarations: [
-    ],
-    imports: [
-        FluidModule,
-        QuillModule.forRoot(),
-        ProgressSpinnerModule,
-        SpeedDialModule,
-        Toolbar,
-        TabsModule,
-        Select,
-        OverlayBadgeModule,
-        Editor,
-        EditorModule,
-        FormsModule,
-        AutoFocusModule,
-        FocusTrapModule,
-        InputIconModule,
-        IconFieldModule,
-        IftaLabelModule,
-        FloatLabelModule,
-        CommonModule,
-        DatePipe,
-        AccordionModule,
-        AutoCompleteModule,
-        AvatarModule,
-        AvatarGroupModule,
-        BadgeModule,
-        BreadcrumbModule,
-        ButtonModule,
-        CalendarModule,
-        CardModule,
-        CarouselModule,
-        CascadeSelectModule,
-        ChartModule,
-        CheckboxModule,
-        ChipModule,
-        ConfirmDialogModule,
-        ConfirmPopupModule,
-        ColorPickerModule,
-        ContextMenuModule,
-        DataViewModule,
-        DialogModule,
-        DividerModule,
-        SelectModule,
-        FieldsetModule,
-        FileUploadModule,
-        FullCalendarModule,
-        GalleriaModule,
-        ImageModule,
-        InplaceModule,
-        InputNumberModule,
-        InputMaskModule,
-        InputSwitchModule,
-        InputTextModule,
-        TextareaModule,
-        KnobModule,
-        ListboxModule,
-        MegaMenuModule,
-        MenuModule,
-        MenubarModule,
-        MessageModule,
-        MessagesModule,
-        MultiSelectModule,
-        OrderListModule,
-        OrganizationChartModule,
-        OverlayPanelModule,
-        PaginatorModule,
-        PanelModule,
-        PanelMenuModule,
-        PasswordModule,
-        PickListModule,
-        ProgressBarModule,
-        RadioButtonModule,
-        RatingModule,
-        RippleModule,
-        ScrollPanelModule,
-        ScrollTopModule,
-        SelectButtonModule,
-        SidebarModule,
-        SkeletonModule,
-        DrawerModule,
-        SliderModule,
-        SplitButtonModule,
-        SplitterModule,
-        StepsModule,
-        TableModule,
-        TabMenuModule,
-        TagModule,
-        TerminalModule,
-        TimelineModule,
-        TieredMenuModule,
-        ToastModule,
-        ToggleButtonModule,
-        ToggleSwitchModule,
-        ToolbarModule,
-        TooltipModule,
-        TreeModule,
-        TreeTableModule,
-        ScrollerModule,
-        ReactiveFormsModule,
-        KeyFilterModule,
-        DynamicDialogModule,
-        MessagesModule,
-        InputGroupModule,
-        InputGroupAddonModule,
-        DatePickerModule,
-        StepperModule,
-        BadgeModule,
-        PopoverModule,
-        Popover
-    ],
-    exports: [
-        FluidModule,
-
-        ProgressSpinnerModule,
-        SpeedDialModule,
-        Toolbar,
-        TabsModule,
-        Select,
-        OverlayBadgeModule,
-        Editor,
-        EditorModule,
-        StepperModule,
-        FormsModule,
-        AutoFocusModule,
-        FocusTrapModule,
-        InputIconModule,
-        IconFieldModule,
-        IftaLabelModule,
-        FloatLabelModule,
-        CommonModule,
-        DatePipe,
-        AccordionModule,
-        AutoCompleteModule,
-        AvatarModule,
-        AvatarGroupModule,
-        BadgeModule,
-        BreadcrumbModule,
-        ButtonModule,
-        CalendarModule,
-        CardModule,
-        CarouselModule,
-        CascadeSelectModule,
-        ChartModule,
-        CheckboxModule,
-        ChipModule,
-        ConfirmDialogModule,
-        ConfirmPopupModule,
-        ColorPickerModule,
-        ContextMenuModule,
-        DataViewModule,
-        DialogModule,
-        DividerModule,
-        SelectModule,
-        FieldsetModule,
-        FileUploadModule,
-        FullCalendarModule,
-        GalleriaModule,
-        ImageModule,
-        InplaceModule,
-        InputNumberModule,
-        InputMaskModule,
-        InputSwitchModule,
-        InputTextModule,
-        TextareaModule,
-        KnobModule,
-        ListboxModule,
-        MegaMenuModule,
-        MenuModule,
-        MenubarModule,
-        MessageModule,
-        MessagesModule,
-        MultiSelectModule,
-        OrderListModule,
-        OrganizationChartModule,
-        OverlayPanelModule,
-        PaginatorModule,
-        PanelModule,
-        PanelMenuModule,
-        PasswordModule,
-        PickListModule,
-        ProgressBarModule,
-        RadioButtonModule,
-        RatingModule,
-        RippleModule,
-        ScrollPanelModule,
-        ScrollTopModule,
-        SelectButtonModule,
-        SidebarModule,
-        SkeletonModule,
-        DrawerModule,
-        SliderModule,
-        SplitButtonModule,
-        SplitterModule,
-        StepsModule,
-        StepperModule,
-        TableModule,
-        TabMenuModule,
-        TabsModule,
-        TagModule,
-        TerminalModule,
-        TimelineModule,
-        TieredMenuModule,
-        ToastModule,
-        ToggleButtonModule,
-        ToggleSwitchModule,
-        ToolbarModule,
-        TooltipModule,
-        TreeModule,
-        TreeTableModule,
-        ScrollerModule,
-        ReactiveFormsModule,
-        KeyFilterModule,
-        DynamicDialogModule,
-        MessagesModule,
-        InputGroupModule,
-        InputGroupAddonModule,
-        DatePickerModule,
-        BadgeModule,
-        OverlayBadgeModule,
-        PopoverModule,
-        Popover
-    ]
+    imports: PRIMENG_MODULES,
+    exports: PRIMENG_MODULES
 })
-export class NgPrimeModule {
-}
+export class NgPrimeModule {}

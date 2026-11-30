@@ -21,7 +21,6 @@ import { hasAnyPermission } from '@core/auth/auth-utils';
     selector: 'app-pilotage-saisie',
     standalone: true,
     imports: [CommonModule, FormsModule, NgPrimeModule],
-    providers: [MessageService],
     templateUrl: './saisie.component.html'
 })
 export class SaisieComponent implements OnInit, OnDestroy {

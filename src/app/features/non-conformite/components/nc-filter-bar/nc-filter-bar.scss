@@ -71,17 +71,6 @@
     background: transparent !important;
 }
 
-/* Personnalisation de la couleur de sélection (Rouge/Orange selon votre thème) */
-::ng-deep .p-datepicker-day-cell.p-datepicker-day-selected .p-datepicker-day {
-    background: var(--secondary-color) !important;
-    color: white !important;
-}
-
-::ng-deep .p-datepicker-day-cell.p-highlight:not(.p-datepicker-day-selected) .p-datepicker-day {
-    background: rgba(var(--secondary-color), 0.1) !important;
-    color: var(--text-color) !important;
-}
-
 /* Couleur du bouton actif */
 .active-preset {
     background-color: var(--secondary-color) !important;

@@ -19,7 +19,6 @@ import { AlertService } from '@shared/alert-message/alert-message.service';
 @Component({
     selector: 'app-nc-traitement',
     templateUrl: './traitement.component.html',
-    styleUrl: './traitement.component.scss',
     standalone: true,
     imports:[
         CommonModule,

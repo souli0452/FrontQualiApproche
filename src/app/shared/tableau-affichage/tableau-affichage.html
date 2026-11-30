@@ -17,7 +17,7 @@
                         {{ subtitle }}
                     </p>
                 </div>
-                <!-- Search Input on Left (when searchPosition === 'left') -->
+                <!-- Champ de recherche positionné à gauche -->
                 <div class="search-container relative flex align-items-center" *ngIf="showSearch && searchPosition === 'left'" style="width: 280px;">
                     <i class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-surface-400 text-xs"></i>
                     <input 
@@ -35,7 +35,7 @@
 
             <!-- Right Side: Search & Actions -->
             <div class="actions-right flex items-center gap-2.5 shrink-0">
-                <!-- Search Input on Right (when searchPosition === 'right') -->
+                <!-- Champ de recherche positionné à droite -->
                 <div class="search-container relative flex align-items-center" *ngIf="showSearch && searchPosition === 'right'" style="width: 260px;">
                     <i class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-surface-400 text-xs"></i>
                     <input 

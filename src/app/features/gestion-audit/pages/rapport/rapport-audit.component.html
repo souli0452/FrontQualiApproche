@@ -385,6 +385,7 @@
             <p *ngIf="!rapport.constats?.length" class="m-0 text-xs text-surface-500">Aucun constat publié : les brouillons et la compilation d'équipe n'entrent pas au rapport.</p>
             <div *ngIf="rapport.constats?.length" class="border border-surface-200 dark:border-surface-700 rounded-md overflow-x-auto">
                 <table class="w-full border-collapse text-xs">
+                    <caption class="sr-only">Constats publiés au rapport d'audit</caption>
                     <thead>
                         <tr class="bg-surface-50 dark:bg-surface-800 text-surface-500 uppercase">
                             <th scope="col" class="text-left px-3 py-2.5 font-semibold">Point / critère</th>
@@ -494,6 +495,7 @@
             <p *ngIf="!rapport.ecarts?.length" class="m-0 text-xs text-surface-500">Aucun écart transmis pour le moment.</p>
             <div *ngIf="rapport.ecarts?.length" class="border border-surface-200 dark:border-surface-700 rounded-md overflow-x-auto">
                 <table class="w-full border-collapse text-xs">
+                    <caption class="sr-only">Écarts transmis en non-conformité</caption>
                     <thead>
                         <tr class="bg-surface-50 dark:bg-surface-800 text-surface-500 uppercase">
                             <th scope="col" class="text-left px-3 py-2.5 font-semibold">Origine</th>

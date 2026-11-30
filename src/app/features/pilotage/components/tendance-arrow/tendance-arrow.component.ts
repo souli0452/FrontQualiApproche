@@ -33,9 +33,8 @@ export class TendanceArrowComponent {
     }
 
     get cssClass(): string {
-        if (this.progression === true) return 'text-green-600';
-        if (this.progression === false) return 'text-red-600';
-        if (this.tendance === Tendance.STABLE) return 'text-surface-400';
-        return 'text-surface-500';
+        if (this.progression === true) return 'text-emerald-600 dark:text-emerald-400';
+        if (this.progression === false) return 'text-rose-600 dark:text-rose-400';
+        return 'text-[var(--text-color-secondary)]';
     }
 }

@@ -37,13 +37,6 @@
 
         <!-- Actions -->
         <div class="flex items-center justify-end gap-3 pt-6 border-t border-surface-100 dark:border-surface-800">
-            <!-- <button 
-                type="button" 
-                pButton 
-                [label]="cancelLabel" 
-                (click)="handleCancel()" 
-                class="p-button-text p-button-secondary !text-surface-600 dark:!text-surface-400 !font-semibold">
-            </button> -->
             <p-button 
             [label]="cancelLabel"
             (click)="handleCancel()" 
@@ -54,17 +47,6 @@
                 [disabled]="isSubmitting || isSubmitDisabled"
                 [loading]="isSubmitting"
                 severity="info" />
-            <!-- <button 
-                type="button" 
-                pButton
-
-                [label]="submitLabel"
-                (click)="handleSubmit()" 
-                [disabled]="isSubmitting || isSubmitDisabled"
-                [loading]="isSubmitting"
-                class="!px-6 !py-2.5 !font-semibold !rounded-lg transition-colors border-none"
-                [ngClass]="submitColorClass">
-            </button> -->
         </div>
     </div>
 </p-dialog>

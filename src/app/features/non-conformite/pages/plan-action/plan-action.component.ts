@@ -16,7 +16,6 @@ import { BasePaginationComponent } from '@shared/pagination/pagination';
 @Component({
     selector: 'app-plan-action',
     templateUrl: './plan-action.component.html',
-    styleUrl: './plan-action.component.scss',
     standalone: true,
     imports: [
         CommonModule,

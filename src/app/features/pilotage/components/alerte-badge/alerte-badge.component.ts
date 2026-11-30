@@ -6,14 +6,14 @@ import { CommonModule } from '@angular/common';
     standalone: true,
     imports: [CommonModule],
     template: `
-        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold text-white"
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] text-[11px] font-semibold text-white whitespace-nowrap"
               [style.background-color]="couleur">
-            <i class="pi pi-bell text-[10px]"></i>
+            <i class="pi pi-bell !text-[10px]"></i>
             {{ libelle }}
         </span>
     `
 })
 export class AlerteBadgeComponent {
     @Input() libelle = '';
-    @Input() couleur = '#6B7280';
+    @Input() couleur = '#64748b';
 }

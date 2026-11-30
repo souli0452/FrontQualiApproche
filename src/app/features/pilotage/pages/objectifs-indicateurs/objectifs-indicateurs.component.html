@@ -1,206 +1,200 @@
-<p-toast />
-
-<div class="p-4 md:p-6 space-y-5">
-
-    <!-- ══════════════════════════════════════════════════════════
-         Barre de navigation / sélecteurs
-         ══════════════════════════════════════════════════════════ -->
-    <div class="flex flex-wrap items-end gap-3">
-
-        <div class="flex flex-col gap-1">
-            <label class="text-xs font-medium text-surface-500">Processus</label>
-            <p-select
-                [(ngModel)]="selectedProcessus"
-                [options]="processus"
-                optionLabel="libelleLong"
-                placeholder="Sélectionner un processus…"
-                [loading]="loadingData"
-                (ngModelChange)="onProcessusChange()"
-                styleClass="min-w-[260px]" />
-        </div>
-
-        <div class="flex flex-col gap-1">
-            <label class="text-xs font-medium text-surface-500">Exercice</label>
-            <p-select
-                [(ngModel)]="selectedExerciceId"
-                [options]="exercices"
-                optionLabel="libelle"
-                optionValue="id"
-                placeholder="Tous les exercices"
-                (ngModelChange)="onExerciceChange()"
-                styleClass="min-w-[200px]" />
-        </div>
-
-        <div class="ml-auto">
-            <p-button
-                label="Nouvel objectif"
-                icon="pi pi-plus"
-                severity="primary"
-                size="small"
-                [disabled]="!selectedProcessus"
-                (onClick)="ouvrirCreerObjectif()" />
-        </div>
-
+<!-- 1. Barre de contexte & sélecteurs -->
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-[#dddddd] dark:border-surface-700">
+    <div class="flex flex-wrap items-center gap-2.5">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-[#0084ca] dark:bg-sky-950/40 dark:text-sky-300 border border-blue-200 dark:border-sky-800/40">
+            <i class="pi pi-bullseye text-xs"></i>
+            <span>{{ objectifs.length }} objectif{{ objectifs.length > 1 ? 's' : '' }}</span>
+        </span>
+        <span class="text-xs text-[var(--text-color-secondary)]">
+            Objectifs stratégiques et indicateurs de performance rattachés au processus.
+        </span>
     </div>
 
-    <!-- ══════════════════════════════════════════════════════════
-         Skeleton
-         ══════════════════════════════════════════════════════════ -->
-    <ng-container *ngIf="loadingData || loadingObjInd">
-        <div *ngFor="let i of skeletonRange" class="mb-3">
-            <p-skeleton height="3.5rem" borderRadius="12px" />
-        </div>
-    </ng-container>
+    <div class="flex flex-wrap items-center gap-2.5">
+        <p-select
+            [(ngModel)]="selectedProcessus"
+            [options]="processus"
+            optionLabel="libelleLong"
+            placeholder="Sélectionner un processus…"
+            [loading]="loadingData"
+            (ngModelChange)="onProcessusChange()"
+            styleClass="min-w-[230px]" />
 
-    <!-- ══════════════════════════════════════════════════════════
-         État vide
-         ══════════════════════════════════════════════════════════ -->
-    <div *ngIf="!loadingData && !loadingObjInd && objectifs.length === 0 && selectedProcessus"
-         class="flex flex-col items-center justify-center py-20 text-surface-400">
-        <i class="pi pi-bullseye text-5xl mb-4"></i>
-        <p class="text-lg font-medium">Aucun objectif pour cet exercice</p>
-        <p class="text-sm mt-1 mb-5">Commencez par créer un objectif pour ce processus.</p>
-        <p-button label="Créer le premier objectif" icon="pi pi-plus" (onClick)="ouvrirCreerObjectif()" />
+        <p-select
+            [(ngModel)]="selectedExerciceId"
+            [options]="exercices"
+            optionLabel="libelle"
+            optionValue="id"
+            placeholder="Tous les exercices"
+            (ngModelChange)="onExerciceChange()"
+            styleClass="min-w-[175px]" />
+
+        <p-button
+            label="Nouvel objectif"
+            icon="pi pi-plus"
+            severity="primary"
+            size="small"
+            [disabled]="!selectedProcessus"
+            (onClick)="ouvrirCreerObjectif()" />
     </div>
+</div>
 
-    <!-- ══════════════════════════════════════════════════════════
-         Liste des objectifs
-         ══════════════════════════════════════════════════════════ -->
-    <ng-container *ngIf="!loadingData && !loadingObjInd">
-        <div *ngFor="let obj of objectifs"
-             class="rounded-xl border border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-800 shadow-sm overflow-hidden mb-3">
+<!-- 2. Skeleton -->
+<ng-container *ngIf="loadingData || loadingObjInd">
+    <div *ngFor="let i of skeletonRange" class="mb-3">
+        <p-skeleton height="3.5rem" borderRadius="5px" />
+    </div>
+</ng-container>
 
-            <!-- ─── En-tête objectif ────────────────────────────────── -->
-            <div class="flex items-center gap-3 px-4 py-3 cursor-pointer select-none
-                        hover:bg-surface-50 dark:hover:bg-surface-750 transition-colors"
-                 (click)="toggleObjectif(obj.id)">
+<!-- 3. État vide -->
+<div *ngIf="!loadingData && !loadingObjInd && objectifs.length === 0 && selectedProcessus"
+     class="bg-[var(--surface-card)] border border-[#dddddd] dark:border-surface-700 rounded-[5px] shadow-card flex flex-col items-center justify-center py-16 px-4 text-center">
+    <div class="w-12 h-12 rounded-[5px] bg-[#0ea5e9]/10 text-[#0084ca] dark:text-sky-400 flex items-center justify-center mb-3">
+        <i class="pi pi-bullseye !text-2xl"></i>
+    </div>
+    <div class="text-sm font-bold text-[var(--heading-color)]">Aucun objectif pour cet exercice</div>
+    <p class="text-xs text-[var(--text-color-secondary)] mt-1 mb-4 max-w-sm">
+        Commencez par créer un objectif pour structurer les indicateurs de ce processus.
+    </p>
+    <p-button label="Créer le premier objectif" icon="pi pi-plus" size="small" (onClick)="ouvrirCreerObjectif()" />
+</div>
 
-                <span class="font-mono text-xs font-bold text-surface-400 w-16 shrink-0">{{ obj.code }}</span>
+<!-- 4. Liste des objectifs -->
+<ng-container *ngIf="!loadingData && !loadingObjInd && objectifs.length > 0">
+    <div *ngFor="let obj of objectifs"
+         class="rounded-[5px] border border-[#dddddd] dark:border-surface-700 bg-[var(--surface-card)] shadow-card overflow-hidden mb-3">
 
-                <div class="flex-1 min-w-0">
-                    <span class="font-semibold text-sm text-surface-800 dark:text-surface-100">{{ obj.intitule }}</span>
-                    <div class="flex items-center gap-2 mt-0.5">
-                        <span class="text-xs text-surface-400">{{ obj.typeObjectifLibelle }}</span>
-                        <span class="text-surface-200 dark:text-surface-600 text-xs">·</span>
-                        <span class="text-xs text-surface-400">{{ obj.exerciceLibelle }}</span>
-                        <span *ngIf="obj.objectifParentCode" class="text-xs text-surface-400 italic">
-                            (sous {{ obj.objectifParentCode }})
-                        </span>
-                    </div>
+        <!-- En-tête objectif -->
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-3 px-4 py-3 cursor-pointer select-none
+                    hover:bg-surface-50 dark:hover:bg-surface-800/60 transition-colors"
+             (click)="toggleObjectif(obj.id)">
+
+            <span class="font-mono text-xs font-bold text-[#0084ca] dark:text-sky-400 bg-[#0ea5e9]/10 border border-[#0ea5e9]/25 px-2 py-0.5 rounded-[4px] shrink-0">
+                {{ obj.code }}
+            </span>
+
+            <div class="flex-1 min-w-0">
+                <span class="font-bold text-[12px] text-[var(--heading-color)] block truncate">{{ obj.intitule }}</span>
+                <div class="flex flex-wrap items-center gap-2 mt-0.5 text-[11px] text-[var(--text-color-secondary)]">
+                    <span>{{ obj.typeObjectifLibelle }}</span>
+                    <span>·</span>
+                    <span>{{ obj.exerciceLibelle }}</span>
+                    <span *ngIf="obj.objectifParentCode" class="italic">
+                        (sous {{ obj.objectifParentCode }})
+                    </span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+                <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-surface-100 dark:bg-surface-800 text-[var(--heading-color)] border border-[#dddddd] dark:border-surface-700 mr-1">
+                    <i class="pi pi-chart-line !text-[10px] text-[#0084ca] dark:text-sky-400"></i>
+                    {{ obj.nbIndicateurs }} indicateur{{ obj.nbIndicateurs > 1 ? 's' : '' }}
+                </span>
+
+                <p-button
+                    icon="pi pi-pencil"
+                    size="small"
+                    [text]="true"
+                    severity="secondary"
+                    pTooltip="Modifier l'objectif"
+                    tooltipPosition="top"
+                    (onClick)="ouvrirEditerObjectif(obj); $event.stopPropagation()" />
+
+                <p-button
+                    icon="pi pi-plus"
+                    size="small"
+                    [text]="true"
+                    severity="info"
+                    pTooltip="Ajouter un indicateur"
+                    tooltipPosition="top"
+                    (onClick)="ouvrirCreerIndicateur(obj.id); $event.stopPropagation()" />
+
+                <i class="pi text-xs text-[var(--text-color-secondary)] transition-transform duration-200 ml-1"
+                   [class.pi-chevron-down]="!expandedObjectifs.has(obj.id)"
+                   [class.pi-chevron-up]="expandedObjectifs.has(obj.id)"></i>
+            </div>
+
+        </div>
+
+        <!-- Indicateurs (expandable) -->
+        <div *ngIf="expandedObjectifs.has(obj.id)"
+             class="border-t border-[#dddddd]/70 dark:border-surface-700 bg-surface-50/40 dark:bg-surface-900/40">
+
+            <ng-container *ngIf="indicateursParObjectif(obj.id) as inds">
+
+                <div *ngIf="inds.length === 0"
+                     class="flex items-center justify-between gap-2 px-5 py-3.5 text-xs text-[var(--text-color-secondary)]">
+                    <span class="flex items-center gap-2 italic">
+                        <i class="pi pi-info-circle text-xs"></i>
+                        Aucun indicateur rattaché à cet objectif.
+                    </span>
+                    <p-button label="Ajouter un indicateur" icon="pi pi-plus" size="small" [text]="true"
+                              (onClick)="ouvrirCreerIndicateur(obj.id)" />
                 </div>
 
-                <div class="flex items-center gap-2 shrink-0">
-                    <span class="text-xs text-surface-400 hidden sm:block">
-                        <i class="pi pi-chart-line mr-1 text-[10px]"></i>
-                        {{ obj.nbIndicateurs }} indicateur{{ obj.nbIndicateurs > 1 ? 's' : '' }}
+                <div *ngFor="let ind of inds; let last = last"
+                     class="flex flex-wrap sm:flex-nowrap items-center gap-3 px-4 py-2.5 hover:bg-surface-50 dark:hover:bg-surface-800/50 transition-colors border-b border-[#dddddd]/60 dark:border-surface-700/60 last:border-b-0">
+
+                    <span class="font-mono text-xs font-semibold text-[var(--text-color-secondary)] w-16 shrink-0">{{ ind.code }}</span>
+
+                    <div class="flex-1 min-w-0">
+                        <span class="text-xs font-semibold text-[var(--heading-color)] block truncate">{{ ind.intitule }}</span>
+                        <div class="flex items-center flex-wrap gap-x-3 gap-y-0.5 mt-0.5 text-[11px] text-[var(--text-color-secondary)]">
+                            <span>{{ ind.frequence | lowercase }}</span>
+                            <span>poids&nbsp;{{ ind.poids }}</span>
+                            <span>{{ ind.sens === 'MAXIMISER' ? '↑ maximiser' : '↓ minimiser' }}</span>
+                            <span>{{ ind.origine | lowercase }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Cible / seuil -->
+                    <div class="text-right hidden md:block shrink-0 tabular-nums">
+                        <div class="text-xs font-bold text-[var(--heading-color)]">
+                            {{ ind.cible | number:'1.0-2' }} {{ ind.uniteSymbole }}
+                        </div>
+                        <div class="text-[11px] text-amber-600 dark:text-amber-400">
+                            seuil {{ ind.seuilCritique | number:'1.0-2' }} {{ ind.uniteSymbole }}
+                        </div>
+                    </div>
+
+                    <!-- Badge actif / inactif -->
+                    <span class="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-[4px] border"
+                          [ngClass]="ind.actif
+                              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
+                              : 'bg-surface-100 dark:bg-surface-800 text-[var(--text-color-secondary)] border-[#dddddd] dark:border-surface-700'">
+                        {{ ind.actif ? 'Actif' : 'Inactif' }}
                     </span>
 
-                    <p-button
-                        icon="pi pi-pencil"
-                        size="small"
-                        [text]="true"
-                        severity="secondary"
-                        pTooltip="Modifier l'objectif"
-                        tooltipPosition="top"
-                        (onClick)="ouvrirEditerObjectif(obj); $event.stopPropagation()" />
+                    <!-- Actions indicateur -->
+                    <div class="flex items-center gap-1 shrink-0">
+                        <p-button
+                            *ngIf="ind.actif"
+                            icon="pi pi-pencil"
+                            size="small"
+                            [text]="true"
+                            severity="secondary"
+                            pTooltip="Modifier"
+                            tooltipPosition="top"
+                            (onClick)="ouvrirEditerIndicateur(ind)" />
+                        <p-button
+                            *ngIf="ind.actif"
+                            icon="pi pi-ban"
+                            size="small"
+                            [text]="true"
+                            severity="danger"
+                            pTooltip="Désactiver"
+                            tooltipPosition="top"
+                            (onClick)="ouvrirDesactiver(ind)" />
+                    </div>
 
-                    <p-button
-                        icon="pi pi-plus"
-                        size="small"
-                        [text]="true"
-                        severity="info"
-                        pTooltip="Ajouter un indicateur"
-                        tooltipPosition="top"
-                        (onClick)="ouvrirCreerIndicateur(obj.id); $event.stopPropagation()" />
-
-                    <i class="pi text-surface-400 transition-transform duration-200"
-                       [class.pi-chevron-down]="!expandedObjectifs.has(obj.id)"
-                       [class.pi-chevron-up]="expandedObjectifs.has(obj.id)"></i>
                 </div>
 
-            </div>
-
-            <!-- ─── Indicateurs (expandable) ───────────────────────── -->
-            <div *ngIf="expandedObjectifs.has(obj.id)"
-                 class="border-t border-surface-100 dark:border-surface-700">
-
-                <ng-container *ngIf="indicateursParObjectif(obj.id) as inds">
-
-                    <div *ngIf="inds.length === 0"
-                         class="flex items-center gap-2 px-6 py-4 text-sm text-surface-400 italic">
-                        <i class="pi pi-info-circle text-xs"></i>
-                        Aucun indicateur — cliquez « + » pour en créer un.
-                    </div>
-
-                    <div *ngFor="let ind of inds; let last = last"
-                         class="flex items-center gap-3 px-4 py-2.5 hover:bg-surface-50 dark:hover:bg-surface-850 transition-colors"
-                         [class.border-b]="!last"
-                         [class.border-surface-50]="!last"
-                         [class.dark:border-surface-800]="!last">
-
-                        <span class="font-mono text-xs text-surface-400 w-16 shrink-0">{{ ind.code }}</span>
-
-                        <div class="flex-1 min-w-0">
-                            <span class="text-sm font-medium text-surface-700 dark:text-surface-200">{{ ind.intitule }}</span>
-                            <div class="flex items-center flex-wrap gap-x-3 gap-y-0.5 mt-0.5 text-xs text-surface-400">
-                                <span>{{ ind.frequence | lowercase }}</span>
-                                <span>poids&nbsp;{{ ind.poids }}</span>
-                                <span>{{ ind.sens === 'MAXIMISER' ? '↑ maximiser' : '↓ minimiser' }}</span>
-                                <span>{{ ind.origine | lowercase }}</span>
-                            </div>
-                        </div>
-
-                        <!-- Cible / seuil -->
-                        <div class="text-right hidden md:block shrink-0">
-                            <div class="text-sm font-semibold text-surface-700 dark:text-surface-200">
-                                {{ ind.cible | number:'1.0-2' }} {{ ind.uniteSymbole }}
-                            </div>
-                            <div class="text-xs text-orange-500">
-                                seuil {{ ind.seuilCritique | number:'1.0-2' }} {{ ind.uniteSymbole }}
-                            </div>
-                        </div>
-
-                        <!-- Badge actif / inactif -->
-                        <span class="shrink-0 text-xs font-semibold px-2 py-0.5 rounded-full"
-                              [class.bg-green-100]="ind.actif"
-                              [class.text-green-700]="ind.actif"
-                              [class.bg-surface-100]="!ind.actif"
-                              [class.text-surface-500]="!ind.actif">
-                            {{ ind.actif ? 'actif' : 'inactif' }}
-                        </span>
-
-                        <!-- Actions indicateur -->
-                        <div class="flex items-center gap-1 shrink-0">
-                            <p-button
-                                *ngIf="ind.actif"
-                                icon="pi pi-pencil"
-                                size="small"
-                                [text]="true"
-                                severity="secondary"
-                                pTooltip="Modifier"
-                                tooltipPosition="top"
-                                (onClick)="ouvrirEditerIndicateur(ind)" />
-                            <p-button
-                                *ngIf="ind.actif"
-                                icon="pi pi-ban"
-                                size="small"
-                                [text]="true"
-                                severity="danger"
-                                pTooltip="Désactiver"
-                                tooltipPosition="top"
-                                (onClick)="ouvrirDesactiver(ind)" />
-                        </div>
-
-                    </div>
-
-                </ng-container>
-
-            </div>
+            </ng-container>
 
         </div>
-    </ng-container>
 
-</div>
+    </div>
+</ng-container>
 
 <!-- ══════════════════════════════════════════════════════════════════════
      Dialog — Formulaire Objectif
@@ -215,10 +209,9 @@
 
     <form #objFormRef="ngForm" class="space-y-4 pt-1" (ngSubmit)="sauvegarderObjectif()">
 
-        <!-- Intitulé -->
         <div>
-            <label class="block text-sm font-medium text-surface-700 dark:text-surface-200 mb-1">
-                Intitulé <span class="text-red-500">*</span>
+            <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+                Intitulé <span class="text-rose-500">*</span>
             </label>
             <input pInputText
                    [(ngModel)]="objForm.intitule"
@@ -229,11 +222,9 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-
-            <!-- Type d'objectif -->
             <div>
-                <label class="block text-sm font-medium text-surface-700 dark:text-surface-200 mb-1">
-                    Type d'objectif <span class="text-red-500">*</span>
+                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+                    Type d'objectif <span class="text-rose-500">*</span>
                 </label>
                 <p-select
                     [(ngModel)]="objForm.typeObjectifId"
@@ -246,10 +237,9 @@
                     styleClass="w-full" />
             </div>
 
-            <!-- Exercice -->
             <div>
-                <label class="block text-sm font-medium text-surface-700 dark:text-surface-200 mb-1">
-                    Exercice <span class="text-red-500">*</span>
+                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+                    Exercice <span class="text-rose-500">*</span>
                 </label>
                 <p-select
                     [(ngModel)]="objForm.exerciceId"
@@ -262,9 +252,8 @@
                     styleClass="w-full" />
             </div>
 
-            <!-- Date début -->
             <div>
-                <label class="block text-sm font-medium text-surface-700 dark:text-surface-200 mb-1">Date début</label>
+                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">Date début</label>
                 <p-datepicker
                     [(ngModel)]="objDateDebut"
                     name="dateDebut"
@@ -273,9 +262,8 @@
                     styleClass="w-full" />
             </div>
 
-            <!-- Date fin -->
             <div>
-                <label class="block text-sm font-medium text-surface-700 dark:text-surface-200 mb-1">Date fin</label>
+                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">Date fin</label>
                 <p-datepicker
                     [(ngModel)]="objDateFin"
                     name="dateFin"
@@ -283,12 +271,10 @@
                     [showIcon]="true"
                     styleClass="w-full" />
             </div>
-
         </div>
 
-        <!-- Objectif parent -->
         <div *ngIf="objectifsParents.length > 0">
-            <label class="block text-sm font-medium text-surface-700 dark:text-surface-200 mb-1">Objectif parent</label>
+            <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">Objectif parent</label>
             <p-select
                 [(ngModel)]="objForm.objectifParentId"
                 name="objectifParentId"
@@ -300,9 +286,8 @@
                 styleClass="w-full" />
         </div>
 
-        <!-- Description -->
         <div>
-            <label class="block text-sm font-medium text-surface-700 dark:text-surface-200 mb-1">Description</label>
+            <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">Description</label>
             <textarea
                 pTextarea
                 [(ngModel)]="objForm.description"
@@ -343,10 +328,9 @@
 
     <form #indFormRef="ngForm" class="space-y-4 pt-1">
 
-        <!-- Intitulé -->
         <div>
-            <label class="block text-sm font-medium text-surface-700 dark:text-surface-200 mb-1">
-                Intitulé <span class="text-red-500">*</span>
+            <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+                Intitulé <span class="text-rose-500">*</span>
             </label>
             <input pInputText
                    [(ngModel)]="indForm.intitule"
@@ -357,11 +341,9 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-
-            <!-- Unité de mesure -->
             <div>
-                <label class="block text-sm font-medium text-surface-700 dark:text-surface-200 mb-1">
-                    Unité de mesure <span class="text-red-500">*</span>
+                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+                    Unité de mesure <span class="text-rose-500">*</span>
                 </label>
                 <p-select
                     [(ngModel)]="indForm.uniteMesureId"
@@ -373,15 +355,14 @@
                     placeholder="Choisir une unité"
                     styleClass="w-full">
                     <ng-template pTemplate="item" let-u>
-                        <span>{{ u.libelle }} <span class="text-surface-400 text-xs">({{ u.symbole }})</span></span>
+                        <span>{{ u.libelle }} <span class="text-[var(--text-color-secondary)] text-xs">({{ u.symbole }})</span></span>
                     </ng-template>
                 </p-select>
             </div>
 
-            <!-- Sens de performance -->
             <div>
-                <label class="block text-sm font-medium text-surface-700 dark:text-surface-200 mb-1">
-                    Sens <span class="text-red-500">*</span>
+                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+                    Sens <span class="text-rose-500">*</span>
                 </label>
                 <p-select
                     [(ngModel)]="indForm.sens"
@@ -393,10 +374,9 @@
                     styleClass="w-full" />
             </div>
 
-            <!-- Fréquence -->
             <div>
-                <label class="block text-sm font-medium text-surface-700 dark:text-surface-200 mb-1">
-                    Fréquence <span class="text-red-500">*</span>
+                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+                    Fréquence <span class="text-rose-500">*</span>
                 </label>
                 <p-select
                     [(ngModel)]="indForm.frequence"
@@ -408,10 +388,9 @@
                     styleClass="w-full" />
             </div>
 
-            <!-- Poids -->
             <div>
-                <label class="block text-sm font-medium text-surface-700 dark:text-surface-200 mb-1">
-                    Poids <span class="text-red-500">*</span>
+                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+                    Poids <span class="text-rose-500">*</span>
                 </label>
                 <p-select
                     *ngIf="ponderationsOptions.length > 0; else poidsInput"
@@ -432,10 +411,9 @@
                 </ng-template>
             </div>
 
-            <!-- Cible -->
             <div>
-                <label class="block text-sm font-medium text-surface-700 dark:text-surface-200 mb-1">
-                    Cible <span class="text-red-500">*</span>
+                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+                    Cible <span class="text-rose-500">*</span>
                 </label>
                 <p-inputnumber
                     [(ngModel)]="indForm.cible"
@@ -446,10 +424,9 @@
                     styleClass="w-full" />
             </div>
 
-            <!-- Seuil critique -->
             <div>
-                <label class="block text-sm font-medium text-surface-700 dark:text-surface-200 mb-1">
-                    Seuil critique <span class="text-red-500">*</span>
+                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+                    Seuil critique <span class="text-rose-500">*</span>
                 </label>
                 <p-inputnumber
                     [(ngModel)]="indForm.seuilCritique"
@@ -460,10 +437,9 @@
                     styleClass="w-full" />
             </div>
 
-            <!-- Origine -->
             <div>
-                <label class="block text-sm font-medium text-surface-700 dark:text-surface-200 mb-1">
-                    Origine des données <span class="text-red-500">*</span>
+                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+                    Origine des données <span class="text-rose-500">*</span>
                 </label>
                 <p-select
                     [(ngModel)]="indForm.origine"
@@ -475,9 +451,8 @@
                     styleClass="w-full" />
             </div>
 
-            <!-- Délai de saisie -->
             <div>
-                <label class="block text-sm font-medium text-surface-700 dark:text-surface-200 mb-1">
+                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
                     Délai de saisie (jours)
                 </label>
                 <p-inputnumber
@@ -488,9 +463,8 @@
                     styleClass="w-full" />
             </div>
 
-            <!-- Date d'activation -->
             <div>
-                <label class="block text-sm font-medium text-surface-700 dark:text-surface-200 mb-1">
+                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
                     Date d'activation
                 </label>
                 <p-datepicker
@@ -500,24 +474,21 @@
                     [showIcon]="true"
                     styleClass="w-full" />
             </div>
-
         </div>
 
-        <!-- Preuve obligatoire -->
         <div class="flex items-center gap-3">
             <p-checkbox
                 [(ngModel)]="indForm.preuveObligatoire"
                 name="preuveObligatoire"
                 [binary]="true"
                 inputId="preuveObl" />
-            <label for="preuveObl" class="text-sm text-surface-700 dark:text-surface-200 cursor-pointer">
+            <label for="preuveObl" class="text-xs text-[var(--heading-color)] cursor-pointer">
                 Preuve documentaire obligatoire à la saisie
             </label>
         </div>
 
-        <!-- Mode de calcul -->
         <div>
-            <label class="block text-sm font-medium text-surface-700 dark:text-surface-200 mb-1">Mode de calcul</label>
+            <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">Mode de calcul</label>
             <input pInputText
                    [(ngModel)]="indForm.modeCalcul"
                    name="modeCalcul"
@@ -525,9 +496,8 @@
                    class="w-full" />
         </div>
 
-        <!-- Définition -->
         <div>
-            <label class="block text-sm font-medium text-surface-700 dark:text-surface-200 mb-1">Définition / description</label>
+            <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">Définition / description</label>
             <textarea
                 pTextarea
                 [(ngModel)]="indForm.definition"
@@ -568,14 +538,14 @@
 
     <form #desactFormRef="ngForm" class="space-y-4 pt-1">
 
-        <div class="flex items-start gap-3 p-3 bg-orange-50 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-800/50 rounded-lg text-sm text-orange-700 dark:text-orange-300">
+        <div class="flex items-start gap-2.5 p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 rounded-[5px] text-xs text-amber-800 dark:text-amber-300">
             <i class="pi pi-exclamation-triangle mt-0.5 shrink-0"></i>
-            <p>La désactivation arrête la collecte des mesures pour cet indicateur. L'historique existant est conservé.</p>
+            <p class="m-0">La désactivation arrête la collecte des mesures pour cet indicateur. L'historique existant est conservé.</p>
         </div>
 
         <div>
-            <label class="block text-sm font-medium text-surface-700 dark:text-surface-200 mb-1">
-                Date d'arrêt <span class="text-red-500">*</span>
+            <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+                Date d'arrêt <span class="text-rose-500">*</span>
             </label>
             <p-datepicker
                 [(ngModel)]="desactDate"
@@ -587,8 +557,8 @@
         </div>
 
         <div>
-            <label class="block text-sm font-medium text-surface-700 dark:text-surface-200 mb-1">
-                Motif <span class="text-red-500">*</span>
+            <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+                Motif <span class="text-rose-500">*</span>
             </label>
             <textarea
                 pTextarea

@@ -6,12 +6,13 @@ import { CommonModule } from '@angular/common';
     standalone: true,
     imports: [CommonModule],
     template: `
-        <span *ngIf="valeur !== null && valeur !== undefined; else nonRenseigne" class="font-medium tabular-nums">
+        <span *ngIf="valeur !== null && valeur !== undefined; else nonRenseigne"
+              class="font-medium text-xs text-[var(--heading-color)] tabular-nums">
             {{ valeur | number: format }}
-            <span *ngIf="symbole" class="text-surface-500 text-xs ml-0.5">{{ symbole }}</span>
+            <span *ngIf="symbole" class="text-[var(--text-color-secondary)] text-[11px] ml-0.5">{{ symbole }}</span>
         </span>
         <ng-template #nonRenseigne>
-            <span class="text-surface-400 text-sm italic">—</span>
+            <span class="text-[var(--text-color-secondary)] text-xs italic">—</span>
         </ng-template>
     `
 })

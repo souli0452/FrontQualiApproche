@@ -21,7 +21,6 @@ import { AlerteBadgeComponent } from '../../components/alerte-badge/alerte-badge
     selector: 'app-pilotage-declaration-nc',
     standalone: true,
     imports: [CommonModule, FormsModule, NgPrimeModule, AlerteBadgeComponent],
-    providers: [MessageService],
     templateUrl: './declaration-nc.component.html'
 })
 export class DeclarationNcComponent implements OnInit, OnDestroy {

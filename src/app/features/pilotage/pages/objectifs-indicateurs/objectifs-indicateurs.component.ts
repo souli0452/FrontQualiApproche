@@ -23,7 +23,6 @@ import { FrequenceMesure, OrigineDonnee, SensPerformance, StatutExercice } from 
     selector: 'app-pilotage-objectifs-indicateurs',
     standalone: true,
     imports: [CommonModule, FormsModule, NgPrimeModule],
-    providers: [MessageService],
     templateUrl: './objectifs-indicateurs.component.html'
 })
 export class ObjectifsIndicateursComponent implements OnInit, OnDestroy {

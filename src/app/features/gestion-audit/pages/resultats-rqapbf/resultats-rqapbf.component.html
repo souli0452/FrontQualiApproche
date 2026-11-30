@@ -66,6 +66,7 @@
                 <div *ngIf="ouverts.has(d.id!)" class="px-4 pb-3">
                     <p *ngIf="!lignes(d).length" class="text-sm text-surface-400 m-0 py-2">Ce domaine n'a pas de section.</p>
                     <table *ngIf="lignes(d).length" class="w-full border-collapse text-sm">
+                        <caption class="sr-only">Résultats RQAP-BF par section du domaine</caption>
                         <thead>
                             <tr class="text-xs text-surface-500">
                                 <th scope="col" class="text-left py-2">Section / sous-section</th>

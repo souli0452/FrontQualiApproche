@@ -8,7 +8,6 @@ import { AuthService } from '@core/auth/auth.service';
 @Component({
     selector: 'app-search-agent',
     templateUrl: './search-agent.component.html',
-    styleUrl: './search-agent.component.scss',
     standalone: true,
     imports: [NgPrimeModule]
 })

@@ -13,6 +13,7 @@ import {
     NiveauQualificationDto, TypeAlerteDto, NiveauAlerteDto
 } from '../../../models/pilotage.models';
 import { UniteSeuil } from '../../../models/pilotage.enums';
+import { HeaderPage } from '@shared/header-page/header-page';
 
 type ListeType = 'types-objectif' | 'unites-mesure' | 'niveaux-qualification' | 'types-alerte' | 'niveaux-alerte';
 
@@ -48,13 +49,20 @@ interface FormElement {
 @Component({
     selector: 'app-parametrage-pilotage-liste',
     standalone: true,
-    imports: [CommonModule, FormsModule, NgPrimeModule],
-    providers: [MessageService],
+    imports: [CommonModule, FormsModule, NgPrimeModule, HeaderPage],
     templateUrl: './parametrage-pilotage-liste.component.html'
 })
 export class ParametragePilotageListe implements OnInit, OnDestroy {
 
     private destroy$ = new Subject<void>();
+
+    get breadcrumbs() {
+        return [
+            { label: 'Tableau de bord', routerLink: '/' },
+            { label: 'Pilotage du processus', routerLink: '/pilotage' },
+            { label: this.titre || 'Paramétrage' }
+        ];
+    }
 
     // ─── Config selon le type ─────────────────────────────────────────────────
     listeType: ListeType | null = null;

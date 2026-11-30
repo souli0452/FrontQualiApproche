@@ -134,13 +134,17 @@
         }
     }
 }
-.detail-li{
+.detail-li {
     font-size: 16px;
     font-weight: bold;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid #eee;
 }
-.title{
-    font-weight:bold;
-    font-size: 20px;
+
+.title {
+    font-weight: bold;
+    font-size: 1.1rem;
+    color: var(--primary-color);
 }
 
 .participant-badge {
@@ -151,21 +155,11 @@
     align-items: center;
     font-size: 0.875rem;
 }
-.titleMotif{
-    font-weight:bold;
+
+.titleMotif {
+    font-weight: bold;
     font-size: 20px;
-    color:red
-}
-
-/* Ajoutez à votre fichier CSS */
-.detail-li {
-    padding: 0.5rem 0;
-    border-bottom: 1px solid #eee;
-}
-
-.title {
-    font-size: 1.1rem;
-    color: var(--primary-color);
+    color: red;
 }
 
 .w-6rem {

@@ -214,90 +214,6 @@
                             <!-- ========================================================================= -->
                             <!-- ANCIENNE VUE TABLEAU (COMMENTÉE POUR REVENIR RAPIDEMENT SI BESOIN)       -->
                             <!-- ========================================================================= -->
-                            <!--
-                            <p-table [value]="demande.planActions" [rowHover]="true" styleClass="p-datatable-sm w-full"
-                                responsiveLayout="scroll" [scrollable]="true" [paginator]="true" [rows]="10"
-                                [showCurrentPageReport]="true"
-                                currentPageReportTemplate="Affichage de {first} à {last} sur {totalRecords} actions">
-                                
-                                <ng-template pTemplate="header">
-                                    <tr>
-                                        <th scope="col" pFrozenColumn alignFrozen="left" class="first:rounded-l-lg !py-3 text-center !bg-slate-100 dark:!bg-surface-800 text-slate-700 dark:text-surface-200 font-bold border-b border-slate-200 dark:border-surface-700" style="min-width: 70px; z-index: 10;">N°</th>
-                                        <th scope="col" *ngIf="causeDemandee" class="!py-3 text-left !bg-slate-100 dark:!bg-surface-800 text-slate-700 dark:text-surface-200 font-bold border-b border-slate-200 dark:border-surface-700" style="min-width: 240px">Cause</th>
-                                        <th scope="col" class="!py-3 text-left !bg-slate-100 dark:!bg-surface-800 text-slate-700 dark:text-surface-200 font-bold border-b border-slate-200 dark:border-surface-700" style="min-width: 240px">Solution retenue</th>
-                                        <th scope="col" class="!py-3 text-left !bg-slate-100 dark:!bg-surface-800 text-slate-700 dark:text-surface-200 font-bold border-b border-slate-200 dark:border-surface-700" style="min-width: 200px">Responsable</th>
-                                        <th scope="col" class="!py-3 text-center !bg-slate-100 dark:!bg-surface-800 text-slate-700 dark:text-surface-200 font-bold border-b border-slate-200 dark:border-surface-700" style="min-width: 150px">Échéance</th>
-                                        <th scope="col" class="!py-3 text-left !bg-slate-100 dark:!bg-surface-800 text-slate-700 dark:text-surface-200 font-bold border-b border-slate-200 dark:border-surface-700" style="min-width: 240px">Critère d'efficacité</th>
-                                        <th scope="col" class="!py-3 text-center !bg-slate-100 dark:!bg-surface-800 text-slate-700 dark:text-surface-200 font-bold border-b border-slate-200 dark:border-surface-700" style="min-width: 140px">Étape</th>
-                                        <th scope="col" pFrozenColumn alignFrozen="right" class="last:rounded-r-lg !py-3 text-center !bg-slate-100 dark:!bg-surface-800 text-slate-700 dark:text-surface-200 font-bold border-b border-slate-200 dark:border-surface-700" style="min-width: 80px; z-index: 10;">Actions</th>
-                                    </tr>
-                                </ng-template>
-                                <ng-template pTemplate="body" let-plan>
-                                    <tr class="hover:bg-slate-50 dark:hover:bg-surface-800/40 transition-colors">
-                                        <td pFrozenColumn alignFrozen="left" class="font-bold text-slate-600 dark:text-surface-200 text-center bg-white dark:bg-surface-900 border-b border-slate-100 dark:border-surface-800" style="z-index: 1;">{{plan.numeroOdre}}</td>
-                                        <td *ngIf="causeDemandee" class="border-b border-slate-100 dark:border-surface-800">
-                                            <div class="line-height-3 text-slate-700 dark:text-surface-200 m-0 p-0" style="min-width: 240px; white-space: normal; word-break: break-word;">
-                                                <span *ngIf="plan.causeIdentifiees; else causeAbsente">{{plan.causeIdentifiees}}</span>
-                                                <ng-template #causeAbsente><span class="italic text-slate-400">À renseigner</span></ng-template>
-                                            </div>
-                                        </td>
-                                        <td class="border-b border-slate-100 dark:border-surface-800">
-                                            <div class="line-height-3 text-slate-700 dark:text-surface-200 m-0 p-0" style="min-width: 240px; white-space: normal; word-break: break-word;">
-                                                <span *ngIf="plan.solutionRetenues; else solutionAbsente">{{plan.solutionRetenues}}</span>
-                                                <ng-template #solutionAbsente><span class="italic text-slate-400">À renseigner</span></ng-template>
-                                            </div>
-                                        </td>
-                                        <td class="border-b border-slate-100 dark:border-surface-800">
-                                            <div class="flex items-center gap-2" style="min-width: 200px">
-                                                <div class="w-8 h-8 rounded-full bg-slate-100 dark:bg-surface-800 text-slate-600 dark:text-surface-200 font-bold flex items-center justify-center text-xs border border-slate-200 dark:border-surface-700 flex-shrink-0">
-                                                    {{ getResponsableInitials(plan) }}
-                                                </div>
-                                                <div class="flex flex-col gap-0.5">
-                                                    <span class="font-semibold text-slate-900 dark:text-surface-0">{{ getResponsableName(plan) }}</span>
-                                                    <span class="text-xs text-slate-500 dark:text-surface-400">{{ plan.responsable?.email || plan.responsableEmail }}</span>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td class="border-b border-slate-100 dark:border-surface-800">
-                                            <div class="flex items-center justify-center gap-2" style="min-width: 150px">
-                                                <i class="pi pi-calendar text-slate-400"></i>
-                                                <span class="text-slate-700 dark:text-surface-200 font-medium">{{plan.dateEcheance}}</span>
-                                            </div>
-                                        </td>
-                                        <td class="border-b border-slate-100 dark:border-surface-800">
-                                            <div class="line-height-3 text-slate-700 dark:text-surface-200 m-0 p-0" style="min-width: 240px; white-space: normal; word-break: break-word;">
-                                                <span *ngIf="plan.critereEfficacite; else critereAbsent">{{plan.critereEfficacite}}</span>
-                                                <ng-template #critereAbsent><span class="italic text-slate-400">À renseigner</span></ng-template>
-                                            </div>
-                                        </td>
-                                        <td class="text-center border-b border-slate-100 dark:border-surface-800">
-                                            <div style="min-width: 140px">
-                                                <p-tag [severity]="couleurEtapeDuPlan(plan)"
-                                                       [value]="etapeDuPlan(plan)"
-                                                       [rounded]="true"></p-tag>
-                                            </div>
-                                        </td>
-                                        <td pFrozenColumn alignFrozen="right" class="text-center bg-white dark:bg-surface-900 border-b border-slate-100 dark:border-surface-800" style="z-index: 1;">
-                                            <div style="min-width: 80px" class="flex items-center justify-center">
-                                                <p-button [text]="true" [rounded]="true" icon="pi pi-ellipsis-v"
-                                                    (click)="menu.toggle($event); $event.stopPropagation(); buildRowMenu(plan)"
-                                                    severity="secondary" />
-                                            </div>
-                                        </td>
-                                    </tr>
-                                </ng-template>
-                                <ng-template pTemplate="emptymessage">
-                                    <tr>
-                                        <td [attr.colspan]="causeDemandee ? 8 : 7" class="text-center p-5">
-                                            <div class="flex flex-col items-center justify-center text-500">
-                                                <i class="pi pi-inbox text-4xl mb-3 text-300"></i>
-                                                <span class="font-medium text-lg">Aucun plan d'action défini.</span>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                </ng-template>
-                            </p-table>
-                            -->
                         </div>
                     </div>
                 </div>
@@ -339,19 +255,12 @@
         }
 
         <div *ngIf="designationSeule" class="col-span-12 mb-3 p-3 rounded-lg bg-surface-50 border border-surface-200">
-            <!-- <span class="text-500 text-sm block mb-2">Action corrective proposée par l'agent</span>
-            <div [innerHTML]="planAction.actionCorrective || '<span class=\'italic text-500\'>Action non décrite</span>'" class="line-height-3 text-700 m-0"></div> -->
             <span class="text-500 text-sm block mb-2">Solutions proposées par l'agent</span>
             <div [innerHTML]="planAction.solutionRetenues || '<span class=\'italic text-500\'>Action non décrite</span>'" class="line-height-3 text-700 m-0"></div>
         </div>
 
         <!-- Le rang de l'action parmi celles du dossier. Laissé vide, le serveur le place à la
              suite : c'est un repère de lecture, non une clé. -->
-        <!-- <div class="col-span-12 md:col-span-4" *ngIf="!designationSeule">
-            <label for="numeroOdre" class="font-normal m-0 font-semibold block mb-2">Ordre</label>
-            <p-inputnumber inputId="numeroOdre" [(ngModel)]="ordreSaisi" [min]="1" [useGrouping]="false"
-                           placeholder="À la suite" styleClass="w-full"></p-inputnumber>
-        </div> -->
 
         <!-- La cause, que la personne imputée recherche. Absente du circuit « Correction » : on y
              remet en conformité ce qui ne l'était pas, sans avoir à remonter à ce qui l'a produit,
@@ -384,18 +293,6 @@
         </div>
 
         <!-- Ce qu'on s'engage à faire, concrètement. -->
-        <!-- <div class="col-span-12" *ngIf="!designationSeule">
-            <div class="flex mb-2 gap-2">
-                <label for="actionCorrective" class="font-normal m-0 font-semibold">Action proposée <span class="text-red-500">*</span></label>
-                <i class="pi pi-question-circle text-500 cursor-pointer hover:text-primary transition-colors" (click)="infoCorrection.toggle($event)"></i>
-            </div>
-            <p-popover #infoCorrection>
-                <div class="p-2 text-sm text-700 line-height-3" style="max-width: 300px;">
-                    Décrivez l'action à mener, et non le résultat attendu. Elle ne doit pas se limiter à corriger l'erreur constatée (action curative) : elle doit modifier concrètement le processus — mise à jour documentaire, formation, modification technique — pour que l'anomalie ne se reproduise plus.
-                </div>
-            </p-popover>
-            <textarea class="w-full" rows="3" cols="30" pTextarea id="actionCorrective" [(ngModel)]="planAction.actionCorrective" [autoResize]="true" placeholder="Décrivez l'action à mener."></textarea>
-        </div> -->
 
         <div [class]="designationSeule ? 'col-span-12' : 'col-span-12 md:col-span-6'">
             <div class="flex mb-2 gap-2">

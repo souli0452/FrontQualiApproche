@@ -26,7 +26,6 @@ import { AlerteBadgeComponent } from '../../components/alerte-badge/alerte-badge
     selector: 'app-pilotage-historique',
     standalone: true,
     imports: [CommonModule, FormsModule, NgPrimeModule, AlerteBadgeComponent],
-    providers: [MessageService],
     templateUrl: './historique.component.html'
 })
 export class HistoriqueComponent implements OnInit, OnDestroy {

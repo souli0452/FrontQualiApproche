@@ -9,17 +9,23 @@ import { takeUntil, finalize } from 'rxjs/operators';
 import { ParametragePilotageService } from '../../../services/parametrage-pilotage.service';
 import { ReglagesPilotageDto, ExerciceDto } from '../../../models/pilotage.models';
 import { StatutExercice } from '../../../models/pilotage.enums';
+import { HeaderPage } from '@shared/header-page/header-page';
 
 @Component({
     selector: 'app-pilotage-reglages',
     standalone: true,
-    imports: [CommonModule, FormsModule, NgPrimeModule],
-    providers: [MessageService],
+    imports: [CommonModule, FormsModule, NgPrimeModule, HeaderPage],
     templateUrl: './reglages.component.html'
 })
 export class ReglagesComponent implements OnInit, OnDestroy {
 
     private destroy$ = new Subject<void>();
+
+    breadcrumbs = [
+        { label: 'Tableau de bord', routerLink: '/' },
+        { label: 'Pilotage du processus', routerLink: '/pilotage' },
+        { label: 'Réglages' }
+    ];
 
     // ─── Réglages généraux ────────────────────────────────────────────────────
     reglages: ReglagesPilotageDto = this.viergeReglages();

@@ -7,11 +7,13 @@ import { StatutDto } from '../../models/pilotage.models';
     standalone: true,
     imports: [CommonModule],
     template: `
-        <span *ngIf="statut" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold text-white"
+        <span *ngIf="statut"
+              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] text-[11px] font-semibold text-white whitespace-nowrap"
               [style.background-color]="statut.couleur">
             {{ statut.libelle }}
         </span>
-        <span *ngIf="!statut" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-surface-200 text-surface-500">
+        <span *ngIf="!statut"
+              class="inline-flex items-center px-2 py-0.5 rounded-[4px] text-[11px] font-semibold bg-surface-100 dark:bg-surface-800 text-[var(--text-color-secondary)] border border-[#dddddd] dark:border-surface-700 whitespace-nowrap">
             Non renseigné
         </span>
     `

@@ -2,6 +2,7 @@ import { Component, Input, ViewChild } from '@angular/core';
 import { CommonModule} from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
+import { EditorModule } from 'primeng/editor';
 import { NgPrimeModule } from '@prime-ng';
 import { FileUploadComponent } from '../file-upload/file-upload.component';
 import { LightboxComponent } from '../lightbox/lightbox';
@@ -21,7 +22,7 @@ import { AiAssistButtonComponent } from '@shared/ia/ai-assist-button.component';
 @Component({
     selector: 'app-details-dialog',
     templateUrl: './details-dialog.html',
-    imports: [CommonModule, FormsModule, NgPrimeModule, FileUploadComponent, LightboxComponent,
+    imports: [CommonModule, FormsModule, NgPrimeModule, EditorModule, FileUploadComponent, LightboxComponent,
         WorkflowGuidanceComponent, WorkflowSaisiesComponent, WorkflowHistoriqueComponent,
         LicenceOuverteDirective, AiAssistButtonComponent],
     standalone: true,

@@ -39,14 +39,6 @@
 <!-- L'écran d'édition expose la totalité du contrat du serveur, mais les libellés d'aide sous les
      champs ne peuvent pas dire ce que chaque réglage produit, ni ce que le serveur fait à sa place
      quand il est laissé vide. Le guide le dit, dans l'ordre de l'écran. -->
-<!-- <div class="flex justify-end mb-3">
-    <p-button 
-        label="Comprendre la configuration d'un circuit" 
-        icon="pi pi-question-circle"
-        size="small" [text]="true" 
-        (onClick)="guideOuvert = true">
-    </p-button>
-</div> -->
 
 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
     <div>
@@ -92,27 +84,6 @@
      configuration. Les actions passent par son menu de ligne ; la consultation et la saisie sont
      des pages (`circuits/detail/:id`, `circuits/edition/:id`), qu'aucun formulaire générique ne
      saurait décrire (étapes, transitions, champs de saisie). -->
-<!-- <app-crud-generic 
-    [loading]="chargement" 
-    [tableCols]="colonnes" 
-    [listeObject]="circuits"
-    [pageLabel]="titrePage" 
-    [addButtonLabel]="'Nouveau circuit'"
-    [addFilter]="true" 
-    [searchField]="filtres" 
-    (filterEvent)="filtrerParType($event)"
-    [ajoutExterne]="true" 
-    (ajoutDemande)="creerCircuit()"
-    [formGroup]="formulaireTableau" [formCols]="[]" 
-    [notModif]="true" 
-    [notDelete]="true"
-    [isAffich]="false" 
-    [asRoleEdit]="true" 
-    [customButtons]="actionsLigne"
-    (customActionEvent)="executerAction($event)"
-    [consultation]="!peutEcrire"
-    [isPagination]="circuits.length > 10">
-</app-crud-generic> -->
 
 <app-crud-generic 
     #crudGeneric

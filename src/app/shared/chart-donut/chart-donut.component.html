@@ -47,7 +47,7 @@
         </div>
     </div>
 
-    <!-- Statistiques / Ratios complémentaires en bas de bloc si statsPosition === 'bottom' -->
+    <!-- Statistiques / Ratios complémentaires en bas de bloc (position inférieure) -->
     <div *ngIf="statsPosition === 'bottom' && customStats && customStats.length > 0" class="pt-3 border-t border-surface-100 dark:border-surface-800 grid grid-cols-2 sm:grid-cols-3 gap-2 mt-1">
         <div *ngFor="let stat of customStats" class="flex flex-col">
             <span class="text-[11px] font-medium text-surface-500 dark:text-surface-400 truncate">{{ stat.label }}</span>

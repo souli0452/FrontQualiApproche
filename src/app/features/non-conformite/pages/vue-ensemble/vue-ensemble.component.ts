@@ -1,5 +1,6 @@
 import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ChartModule } from 'primeng/chart';
 import { NgPrimeModule } from '@prime-ng';
 import { Subject, takeUntil, debounceTime } from 'rxjs';
 
@@ -37,6 +38,7 @@ import { PlanActionDialogComponent } from '@features/non-conformite/components/p
     imports: [
         CommonModule, 
         NgPrimeModule,
+        ChartModule,
         KpiCardComponent,
         SmartAlertBannerComponent,
         ChartEvolutionComponent,

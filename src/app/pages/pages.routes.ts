@@ -1,64 +1,7 @@
 import { Routes } from '@angular/router';
-
-import { FormationComponent } from './formation/formation';
-import { FournisseurComponent } from './fournisseur/fournisseur';
-import { PrestataireComponent } from './prestataire/prestataire';
-import { ProduitComponent } from './produit/produit';
-import { ActionCorrectivePreventiveComponent } from './action-corrective-preventive/action-corrective-preventive';
-import { ReclamationComponent } from './reclamation/reclamation';
-import { RisqueComponent } from './risque/risque';
-import { AuditeComponent } from './audite/audite';
-import { reglementationComponent } from './reglementation/reglementation';
-import { CritereEvaluationComponent } from './critere-evaluation/critere-evaluation';
-import { 
-    UtilisateurFormComponent as KcUserFormComponent
-} from '../features/gestion-utilisateurs/pages/utilisateurs/utilisateur-form.component';
-import { 
-    UtilisateursListeComponent as KcUserComponent
-} from '../features/gestion-utilisateurs/pages/utilisateurs/utilisateurs-liste.component';
-
-import {
-    RolesListeComponent as RoleComponent,
-} from '../features/gestion-utilisateurs/pages/roles/roles-liste.component';    
-import {
-    RoleDetailComponent 
-} from '../features/gestion-utilisateurs/pages/roles/role-detail.component'; 
-
-import { ProfilComponent } from '../features/auth/pages/profil/profil.component';
-import { ConfigurationsComponent } from '../configurations/configurations.component';
-import { ParametresComponent } from '../configurations/pages/parametres/parametres.component';
-import { RechercheGlobaleComponent } from '../shared/recherche-globale/recherche-globale.component';
-import { NonConformiteLayoutComponent } from '../features/non-conformite/layout/non-conformite-layout.component';
-
-import { 
-    QmsVueEnsembleComponent 
-} from '../features/gestion-documentaire/pages/vue-ensemble/qms-vue-ensemble.component';
-import { 
-    QmsDocumentComponent 
-} from '../features/gestion-documentaire/pages/documents/qms-document.component';
-import { 
-    QmsDocumentsPartagesComponent 
-} from '../features/gestion-documentaire/pages/documents-partages/qms-documents-partages.component';
-
 import { permissionGuard } from '../core/guards/permission.guard';
-import { LicenceComponent } from '@core/licence/pages/licence.component';
-import { PlanActionComponent } from '@features/non-conformite/pages/plan-action/plan-action.component';
-import { NiveauNonConformiteComponent } from '@features/non-conformite/referentiel/niveau-nc/niveau-nc.component';
-import { StructureComponent } from '@features/organigramme/pages/structure/structure.component';
-import { StructureFormComponent } from '@features/organigramme/pages/structure-form/structure-form.component';
-import { CircuitsListeComponent } from '@features/workflow/pages/circuits/circuits-liste.component';
-import { WorkflowStepTemplateComponent } from '@features/workflow/referentiel/etapes/workflow-step-template.component';
-import { EmailTemplateWorkflowComponent } from '@features/workflow/referentiel/modeles-email/email-template.component';
 import { ModuleAbonnement } from '@core/enums/module-abonnement.enum';
 import { TypeStructure } from '@core/enums/type-structure.enum';
-import { NcComposeComponent } from '@features/non-conformite/pages/declaration/declaration.component';
-import { NCTraitementComponent } from '@features/non-conformite/pages/traitement/traitement.component';
-import { NcSuiviComponent } from '@features/non-conformite/pages/suivi/suivi.component';
-import { QmsDocumentTypeComponent } from '@features/gestion-documentaire/referentiel/type-document/type-document.component';
-import { PrioriteDocumentComponent } from '@features/gestion-documentaire/referentiel/priorite-document/priorite-document.component';
-import { DomaineApplicationComponent } from '@features/gestion-documentaire/referentiel/domaine-application/domaine-application.component';
-import { NiveauConfidentialiteComponent } from '@features/gestion-documentaire/referentiel/niveau-confidentialite/niveau-confidentialite.component';
-import { GestionDocumentaireLayoutComponent } from '@features/gestion-documentaire/layout/gestion-documentaire-layout.component';
 
 // Les permissions déclarées ici reprennent celles du menu (app.menu.ts) : une entrée masquée
 // correspond à une route fermée. Les noms en majuscules sont les anciennes permissions, encore
@@ -68,63 +11,88 @@ import { GestionDocumentaireLayoutComponent } from '@features/gestion-documentai
 // restreinte déclare donc le sien. Le garde posé sur un parent couvre en revanche tous ses
 // enfants, et ceux-ci ne font qu'affiner.
 export default [
-    { path: 'recherche', component: RechercheGlobaleComponent, title: 'Résultats de recherche' },
+    {
+        path: 'recherche',
+        loadComponent: () => import('../shared/recherche-globale/recherche-globale.component').then(m => m.RechercheGlobaleComponent),
+        title: 'Résultats de recherche'
+    },
     {
         // Aucun module exigé : la licence se consulte et se pose quel que soit l'abonnement —
         // en exiger un fermerait l'écran qui sert précisément à en ouvrir.
-        path: 'licence', component: LicenceComponent, title: "Licence de l'installation",
+        path: 'licence',
+        loadComponent: () => import('@core/licence/pages/licence.component').then(m => m.LicenceComponent),
+        title: "Licence de l'installation",
         canActivate: [permissionGuard],
         data: { permissions: ['licence-write', 'config-global-write', 'CONFIG_GLOBAL_MANAGE'] }
     },
 
     {
-        path: 'formation', component: FormationComponent, title: 'Formations',
+        path: 'formation',
+        loadComponent: () => import('./formation/formation').then(m => m.FormationComponent),
+        title: 'Formations',
         canActivate: [permissionGuard],
         data: { permissions: ['formation-read', 'formation-write', 'RESOURCES_READ'], module: ModuleAbonnement.FORMATION }
     },
     {
-        path: 'fournisseur', component: FournisseurComponent, title: 'Liste des Fournisseurs',
+        path: 'fournisseur',
+        loadComponent: () => import('./fournisseur/fournisseur').then(m => m.FournisseurComponent),
+        title: 'Liste des Fournisseurs',
         canActivate: [permissionGuard],
         data: { permissions: ['fournisseur-read', 'fournisseur-write', 'RESOURCES_READ'] }
     },
     {
-        path: 'prestataire', component: PrestataireComponent, title: 'Liste des Prestataires',
+        path: 'prestataire',
+        loadComponent: () => import('./prestataire/prestataire').then(m => m.PrestataireComponent),
+        title: 'Liste des Prestataires',
         canActivate: [permissionGuard],
         data: { permissions: ['prestataire-read', 'prestataire-write', 'RESOURCES_READ'] }
     },
     {
-        path: 'produit', component: ProduitComponent, title: 'Liste des Produits',
+        path: 'produit',
+        loadComponent: () => import('./produit/produit').then(m => m.ProduitComponent),
+        title: 'Liste des Produits',
         canActivate: [permissionGuard],
         data: { permissions: ['produit-read', 'produit-write', 'RESOURCES_READ'] }
     },
     {
-        path: 'action-corrective-preventive', component: ActionCorrectivePreventiveComponent,
+        path: 'action-corrective-preventive',
+        loadComponent: () => import('./action-corrective-preventive/action-corrective-preventive').then(m => m.ActionCorrectivePreventiveComponent),
         title: 'Actions Correctives et Préventives',
         canActivate: [permissionGuard],
         data: { permissions: ['action-corrective-read', 'action-read', 'ACTIONS_READ'], module: ModuleAbonnement.NON_CONFORMITE }
     },
     {
-        path: 'reclamation', component: ReclamationComponent, title: 'Liste des Réclamations',
+        path: 'reclamation',
+        loadComponent: () => import('./reclamation/reclamation').then(m => m.ReclamationComponent),
+        title: 'Liste des Réclamations',
         canActivate: [permissionGuard],
         data: { permissions: ['reclamation-read', 'reclamation-write', 'RECLAMATION_READ'], module: ModuleAbonnement.RECLAMATION }
     },
     {
-        path: 'risque', component: RisqueComponent, title: 'Liste des Risques',
+        path: 'risque',
+        loadComponent: () => import('./risque/risque').then(m => m.RisqueComponent),
+        title: 'Liste des Risques',
         canActivate: [permissionGuard],
         data: { permissions: ['risque-read', 'risque-write', 'RISQUE_READ'], module: ModuleAbonnement.RISQUE }
     },
     {
-        path: 'audite', component: AuditeComponent, title: 'Liste des Audites',
+        path: 'audite',
+        loadComponent: () => import('./audite/audite').then(m => m.AuditeComponent),
+        title: 'Liste des Audites',
         canActivate: [permissionGuard],
         data: { permissions: ['AUDITE_READ'], module: ModuleAbonnement.AUDIT }
     },
     {
-        path: 'reglementation', component: reglementationComponent, title: 'Liste des Réglementations',
+        path: 'reglementation',
+        loadComponent: () => import('./reglementation/reglementation').then(m => m.reglementationComponent),
+        title: 'Liste des Réglementations',
         canActivate: [permissionGuard],
         data: { permissions: ['reglementation-read', 'reglementation-write', 'REGLEMENTATION_READ'], module: ModuleAbonnement.REGLEMENTATION }
     },
     {
-        path: 'critere-evaluation', component: CritereEvaluationComponent, title: 'Critères d\'évaluation',
+        path: 'critere-evaluation',
+        loadComponent: () => import('./critere-evaluation/critere-evaluation').then(m => m.CritereEvaluationComponent),
+        title: 'Critères d\'évaluation',
         canActivate: [permissionGuard],
         data: { permissions: ['exigence-read', 'exigence-write', 'CRITERE_EVAL_READ'], module: ModuleAbonnement.EVALUATION }
     },
@@ -139,46 +107,60 @@ export default [
     // ici alors que son entrée de menu est masquée ailleurs s'ouvrirait à la simple saisie de
     // l'URL.
     {
-        path: 'utilisateurs', component: KcUserComponent, title: 'Gestion des utilisateurs',
+        path: 'utilisateurs',
+        loadComponent: () => import('../features/gestion-utilisateurs/pages/utilisateurs/utilisateurs-liste.component').then(m => m.UtilisateursListeComponent),
+        title: 'Gestion des utilisateurs',
         canActivate: [permissionGuard],
         data: { permissions: ['MANAGE_USER'] }
     },
     {
-        path: 'utilisateurs/create', component: KcUserFormComponent, title: 'Nouvel Utilisateur',
+        path: 'utilisateurs/create',
+        loadComponent: () => import('../features/gestion-utilisateurs/pages/utilisateurs/utilisateur-form.component').then(m => m.UtilisateurFormComponent),
+        title: 'Nouvel Utilisateur',
         canActivate: [permissionGuard],
         data: { permissions: ['MANAGE_USER'] }
     },
     {
-        path: 'utilisateurs/edit/:id', component: KcUserFormComponent, title: 'Modifier Utilisateur',
+        path: 'utilisateurs/edit/:id',
+        loadComponent: () => import('../features/gestion-utilisateurs/pages/utilisateurs/utilisateur-form.component').then(m => m.UtilisateurFormComponent),
+        title: 'Modifier Utilisateur',
         canActivate: [permissionGuard],
         data: { permissions: ['MANAGE_USER'] }
     },
     {
-        path: 'roles', component: RoleComponent, title: 'Gestion des rôles',
+        path: 'roles',
+        loadComponent: () => import('../features/gestion-utilisateurs/pages/roles/roles-liste.component').then(m => m.RolesListeComponent),
+        title: 'Gestion des rôles',
         canActivate: [permissionGuard],
         data: { permissions: ['ROLE_MANAGE'] }
     },
     {
-        path: 'roles/:id', component: RoleDetailComponent, title: 'Détail Rôle',
+        path: 'roles/:id',
+        loadComponent: () => import('../features/gestion-utilisateurs/pages/roles/role-detail.component').then(m => m.RoleDetailComponent),
+        title: 'Détail Rôle',
         canActivate: [permissionGuard],
         data: { permissions: ['ROLE_MANAGE'] }
     },
     {
-        path: 'origine-non-conformite', 
-        loadComponent: () => import('@features/non-conformite/referentiel/origine-nc/origine-nc.component').then(m => m.OrigineNonConformiteComponent), 
+        path: 'origine-non-conformite',
+        loadComponent: () => import('@features/non-conformite/referentiel/origine-nc/origine-nc.component').then(m => m.OrigineNonConformiteComponent),
         title: 'Origine de Non-Conformité',
         canActivate: [permissionGuard],
         data: { permissions: ['type-nc-read', 'type-nc-write', 'NC_ORIGIN_MANAGE'], module: ModuleAbonnement.NON_CONFORMITE }
     },
     {
-        path: 'niveau-non-conformite', component: NiveauNonConformiteComponent, title: 'Niveau de Non-Conformité',
+        path: 'niveau-non-conformite',
+        loadComponent: () => import('@features/non-conformite/referentiel/niveau-nc/niveau-nc.component').then(m => m.NiveauNonConformiteComponent),
+        title: 'Niveau de Non-Conformité',
         canActivate: [permissionGuard],
         data: { permissions: ['niveau-nc-read', 'niveau-nc-write', 'NC_LEVEL_MANAGE'], module: ModuleAbonnement.NON_CONFORMITE }
     },
     // `type-processus` figure déjà plus bas à la racine : ne pas le redéclarer ici, la première
     // déclaration l'emporterait et la seconde deviendrait du code mort.
     {
-        path: 'direction', component: StructureComponent, title: 'Liste des Directions',
+        path: 'direction',
+        loadComponent: () => import('@features/organigramme/pages/structure/structure.component').then(m => m.StructureComponent),
+        title: 'Liste des Directions',
         canActivate: [permissionGuard],
         data: {
             typeStructure: TypeStructure.DIRECTION,
@@ -186,7 +168,9 @@ export default [
         }
     },
     {
-        path: 'direction/create', component: StructureFormComponent, title: 'Nouvelle Direction',
+        path: 'direction/create',
+        loadComponent: () => import('@features/organigramme/pages/structure-form/structure-form.component').then(m => m.StructureFormComponent),
+        title: 'Nouvelle Direction',
         canActivate: [permissionGuard],
         data: {
             typeStructure: TypeStructure.DIRECTION,
@@ -194,16 +178,18 @@ export default [
         }
     },
     {
-        path: 'direction/edit/:id', component: StructureFormComponent, title: 'Modifier Direction',
+        path: 'direction/edit/:id',
+        loadComponent: () => import('@features/organigramme/pages/structure-form/structure-form.component').then(m => m.StructureFormComponent),
+        title: 'Modifier Direction',
         canActivate: [permissionGuard],
         data: {
             typeStructure: TypeStructure.DIRECTION,
             permissions: ['structure-write', 'STRUCT_MANAGE']
         }
     },
-        {
-        path: 'parametrage-organigramme/processus', 
-        loadComponent: () => import('@features/organigramme/pages/structure/structure.component').then(m => m.StructureComponent), 
+    {
+        path: 'parametrage-organigramme/processus',
+        loadComponent: () => import('@features/organigramme/pages/structure/structure.component').then(m => m.StructureComponent),
         title: 'Processus',
         canActivate: [permissionGuard],
         data: {
@@ -212,8 +198,8 @@ export default [
         }
     },
     {
-        path: 'parametrage-organigramme/processus/create', 
-        loadComponent: () => import('@features/organigramme/pages/structure-form/structure-form.component').then(m => m.StructureFormComponent), 
+        path: 'parametrage-organigramme/processus/create',
+        loadComponent: () => import('@features/organigramme/pages/structure-form/structure-form.component').then(m => m.StructureFormComponent),
         title: 'Nouveau Processus',
         canActivate: [permissionGuard],
         data: {
@@ -222,8 +208,8 @@ export default [
         }
     },
     {
-        path: 'parametrage-organigramme/processus/edit/:id', 
-        loadComponent: () => import('@features/organigramme/pages/structure-form/structure-form.component').then(m => m.StructureFormComponent), 
+        path: 'parametrage-organigramme/processus/edit/:id',
+        loadComponent: () => import('@features/organigramme/pages/structure-form/structure-form.component').then(m => m.StructureFormComponent),
         title: 'Modification de Processus',
         canActivate: [permissionGuard],
         data: {
@@ -234,7 +220,7 @@ export default [
 
     {
         path: 'type-document',
-        component: QmsDocumentTypeComponent,
+        loadComponent: () => import('@features/gestion-documentaire/referentiel/type-document/type-document.component').then(m => m.QmsDocumentTypeComponent),
         title: 'Types de documents',
         canActivate: [permissionGuard],
         data: {
@@ -258,7 +244,7 @@ export default [
     { path: 'workflows-gestion-documentaire/detail/:id', redirectTo: '/configurations/circuits', pathMatch: 'full' },
     {
         path: 'configurations',
-        component: ConfigurationsComponent,
+        loadComponent: () => import('../configurations/configurations.component').then(m => m.ConfigurationsComponent),
         canActivate: [permissionGuard],
         data: {
             breadcrumb: 'Configurations Globales',
@@ -271,14 +257,15 @@ export default [
         children: [
             { path: '', redirectTo: 'config-systeme', pathMatch: 'full' },
             {
-                path: 'config-systeme', component: ParametresComponent,
+                path: 'config-systeme',
+                loadComponent: () => import('../configurations/pages/parametres/parametres.component').then(m => m.ParametresComponent),
                 title: 'Réglages de l\'organisation',
                 canActivate: [permissionGuard],
                 data: { permissions: ['config-global-read', 'config-global-write', 'CONFIG_READ', 'CONFIG_GLOBAL_MANAGE'] }
             },
             {
                 path: 'circuits',
-                component: CircuitsListeComponent,
+                loadComponent: () => import('@features/workflow/pages/circuits/circuits-liste.component').then(m => m.CircuitsListeComponent),
                 title: 'Circuits de validation',
                 canActivate: [permissionGuard],
                 data: { permissions: ['workflow-read', 'workflow-write'] }
@@ -299,14 +286,14 @@ export default [
             },
             {
                 path: 'etapes-circuit',
-                component: WorkflowStepTemplateComponent,
+                loadComponent: () => import('@features/workflow/referentiel/etapes/workflow-step-template.component').then(m => m.WorkflowStepTemplateComponent),
                 title: "Catalogue des Étapes",
                 canActivate: [permissionGuard],
                 data: { breadcrumb: "Catalogue d'Étapes", permissions: ['workflow-write'] }
             },
             {
                 path: 'modeles-email',
-                component: EmailTemplateWorkflowComponent,
+                loadComponent: () => import('@features/workflow/referentiel/modeles-email/email-template.component').then(m => m.EmailTemplateWorkflowComponent),
                 title: 'Modèles d’e-mail',
                 canActivate: [permissionGuard],
                 data: { permissions: ['workflow-write'] }
@@ -314,14 +301,8 @@ export default [
         ]
     },
 
-    // Paramétrage documentaire : trois écrans, trois pages.
-    //
-    // Ils étaient réunis sous une barre d'onglets, qui n'apportait rien ici — chacun est un
-    // référentiel complet, avec sa liste, sa saisie et ses conseils, et l'on n'y navigue pas d'un
-    // onglet à l'autre en cours de travail. L'ancienne adresse redirige vers les types de
-    // document, pour les liens et les favoris.
     // Paramétrage Audit : une page par liste, comme le paramétrage documentaire. Le même
-    // composant sert les sept listes ; la route dit laquelle.
+    // composant sert les listes ; la route dit laquelle.
     { path: 'parametrage-audit', redirectTo: '/parametrage-audit/types-audit', pathMatch: 'full' },
     {
         path: 'parametrage-audit/types-audit',
@@ -435,7 +416,7 @@ export default [
     { path: 'parametrage-document', redirectTo: '/parametrage-document/types', pathMatch: 'full' },
     {
         path: 'parametrage-document/types',
-        component: QmsDocumentTypeComponent,
+        loadComponent: () => import('@features/gestion-documentaire/referentiel/type-document/type-document.component').then(m => m.QmsDocumentTypeComponent),
         title: 'Types de documents',
         canActivate: [permissionGuard],
         data: {
@@ -477,7 +458,7 @@ export default [
     },
     {
         path: 'parametrage-document/priorites',
-        component: PrioriteDocumentComponent,
+        loadComponent: () => import('@features/gestion-documentaire/referentiel/priorite-document/priorite-document.component').then(m => m.PrioriteDocumentComponent),
         title: 'Priorités de document',
         canActivate: [permissionGuard],
         data: {
@@ -488,7 +469,7 @@ export default [
     },
     {
         path: 'parametrage-document/domaines',
-        component: DomaineApplicationComponent,
+        loadComponent: () => import('@features/gestion-documentaire/referentiel/domaine-application/domaine-application.component').then(m => m.DomaineApplicationComponent),
         title: "Domaines d'application",
         canActivate: [permissionGuard],
         data: {
@@ -499,7 +480,7 @@ export default [
     },
     {
         path: 'parametrage-document/confidentialite',
-        component: NiveauConfidentialiteComponent,
+        loadComponent: () => import('@features/gestion-documentaire/referentiel/niveau-confidentialite/niveau-confidentialite.component').then(m => m.NiveauConfidentialiteComponent),
         title: 'Niveaux de confidentialité',
         canActivate: [permissionGuard],
         data: {
@@ -557,6 +538,7 @@ export default [
     {
         path: 'parametrage-pilotage/:liste',
         loadComponent: () => import('../features/pilotage/pages/parametrage/listes/parametrage-pilotage-liste.component').then(m => m.ParametragePilotageListe),
+        title: 'Paramétrage du pilotage',
         canActivate: [permissionGuard],
         data: {
             permissions: ['pilotage-config', 'CONFIG_GLOBAL_MANAGE']
@@ -565,7 +547,7 @@ export default [
 
     {
         path: 'non-conformite',
-        component: NonConformiteLayoutComponent,
+        loadComponent: () => import('../features/non-conformite/layout/non-conformite-layout.component').then(m => m.NonConformiteLayoutComponent),
         canActivate: [permissionGuard],
         data: {
             breadcrumb: 'Gestion des non-conformités',
@@ -575,93 +557,92 @@ export default [
         children: [
             { path: '', redirectTo: 'vue-ensemble', pathMatch: 'full' },
             {
-                path: 'create', component: NcComposeComponent, title: 'Déclaration d\'une Non-Conformité',
+                path: 'create',
+                loadComponent: () => import('@features/non-conformite/pages/declaration/declaration.component').then(m => m.NcComposeComponent),
+                title: 'Déclaration d\'une Non-Conformité',
                 canActivate: [permissionGuard],
                 data: { permissions: ['nc-write', 'SUBMIT_NC'] }
             },
             {
-                path: 'edit/:id', component: NcComposeComponent, title: 'Modification d\'une Non-Conformité',
+                path: 'edit/:id',
+                loadComponent: () => import('@features/non-conformite/pages/declaration/declaration.component').then(m => m.NcComposeComponent),
+                title: 'Modification d\'une Non-Conformité',
                 canActivate: [permissionGuard],
                 data: { permissions: ['nc-write', 'SUBMIT_NC'] }
             },
             { path: 'declaration', redirectTo: 'create', pathMatch: 'full' },
             { path: 'declaration/:id', redirectTo: 'edit/:id', pathMatch: 'full' },
             {
-                path: 'vue-ensemble', 
-                loadComponent: () => import('../features/non-conformite/pages/vue-ensemble/vue-ensemble.component').then(m => m.NcVueEnsembleComponent), 
+                path: 'vue-ensemble',
+                loadComponent: () => import('../features/non-conformite/pages/vue-ensemble/vue-ensemble.component').then(m => m.NcVueEnsembleComponent),
                 title: 'Vue d\'ensemble',
                 canActivate: [permissionGuard],
                 data: { permissions: ['nc-read', 'NC_READ', 'CONSULTATION_NC'] }
             },
-            // Les quatre écrans de décision : chacun exige la permission de l'étape qu'il porte,
-            // et non la simple lecture des non-conformités.
-            // ❌ ROUTES SUPPRIMÉES — Anciennes pages dédiées à chaque étape du workflow NC.
-            // Toutes absorbées par /traitement-suivi (NCTraitementSuiviComponent) depuis
-            // la mise en place du moteur workflow. Les dossiers peuvent être supprimés :
-            //   nc-affectation-action, nc-analyse-reception, nc-analyse-validation,
-            //   nc-validation-pilote (top-level), nc-analyse-cloture, nc-suivi
-            //
-            // { path: 'affectation-action', component: NCAffectationActionComponent, ... },
-            // { path: 'analyse-reception', component: AnalyseReceptionComponent, ... },
-            // { path: 'analyse-validation', component: AnalyseValidationComponent, ... },
-            // { path: 'validation-pilote', component: ValidationPilote, ... },
-            // { path: 'analyse-cloture', component: AnalyseClotureComponent, ... },
-            // { path: 'suivi', component: NCSuiviComponent, ... },
             {
-                path: 'traitement', component: NCTraitementComponent, title: 'Traitement',
+                path: 'traitement',
+                loadComponent: () => import('@features/non-conformite/pages/traitement/traitement.component').then(m => m.NCTraitementComponent),
+                title: 'Traitement',
                 canActivate: [permissionGuard],
-                data: { 
+                data: {
                     permissions: [
-                        'nc-read', 'NC_READ', 'CONSULTATION_NC', 
-                        'nc-impute', 'IMPUTATION_NC', 
-                        'nc-receive', 'RECEPTION_NC', 
-                        'nc-validate', 'VALIDATION_RQ', 'VALIDATION_CHEF', 
-                        'nc-close', 'RQ_NC', 
+                        'nc-read', 'NC_READ', 'CONSULTATION_NC',
+                        'nc-impute', 'IMPUTATION_NC',
+                        'nc-receive', 'RECEPTION_NC',
+                        'nc-validate', 'VALIDATION_RQ', 'VALIDATION_CHEF',
+                        'nc-close', 'RQ_NC',
                         'plan-action-read', 'plan-action-write', 'TRAITEMENT_PLAN'
-                    ] 
-                }
-            },
-                        {
-                path: 'plan-action', component: PlanActionComponent, title: 'Plan d\'action',
-                canActivate: [permissionGuard],
-                data: { 
-                    permissions: [
-                        'nc-read', 'NC_READ', 'CONSULTATION_NC', 
-                        'nc-impute', 'IMPUTATION_NC', 
-                        'nc-receive', 'RECEPTION_NC', 
-                        'nc-validate', 'VALIDATION_RQ', 'VALIDATION_CHEF', 
-                        'nc-close', 'RQ_NC', 
-                        'plan-action-read', 'plan-action-write', 'TRAITEMENT_PLAN'
-                    ] 
+                    ]
                 }
             },
             {
-                path: 'suivi', component: NcSuiviComponent, title: 'Suivi des non-conformités',
+                path: 'plan-action',
+                loadComponent: () => import('@features/non-conformite/pages/plan-action/plan-action.component').then(m => m.PlanActionComponent),
+                title: 'Plan d\'action',
+                canActivate: [permissionGuard],
+                data: {
+                    permissions: [
+                        'nc-read', 'NC_READ', 'CONSULTATION_NC',
+                        'nc-impute', 'IMPUTATION_NC',
+                        'nc-receive', 'RECEPTION_NC',
+                        'nc-validate', 'VALIDATION_RQ', 'VALIDATION_CHEF',
+                        'nc-close', 'RQ_NC',
+                        'plan-action-read', 'plan-action-write', 'TRAITEMENT_PLAN'
+                    ]
+                }
+            },
+            {
+                path: 'suivi',
+                loadComponent: () => import('@features/non-conformite/pages/suivi/suivi.component').then(m => m.NcSuiviComponent),
+                title: 'Suivi des non-conformités',
                 canActivate: [permissionGuard],
                 data: { permissions: ['nc-read', 'NC_READ', 'CONSULTATION_NC'] }
             },
-            // { path: 'suivi', redirectTo: 'suivi', pathMatch: 'full' },
         ]
     },
-    { path: 'profil', component: ProfilComponent, title: 'Mon profil' },
-        {
-        path: 'parametrage-organigramme/categorie-processus', 
-        loadComponent: () => import('@features/organigramme/pages/categorie-processus/categorie-processus.component').then(m => m.CategorieProcessusComponent), 
+    {
+        path: 'profil',
+        loadComponent: () => import('../features/auth/pages/profil/profil.component').then(m => m.ProfilComponent),
+        title: 'Mon profil'
+    },
+    {
+        path: 'parametrage-organigramme/categorie-processus',
+        loadComponent: () => import('@features/organigramme/pages/categorie-processus/categorie-processus.component').then(m => m.CategorieProcessusComponent),
         title: 'Catégorie de processus',
         canActivate: [permissionGuard],
         data: { permissions: ['type-processus-read', 'type-processus-write', 'TYPE_PROC_MANAGE'] }
     },
 
     {
-        path: 'niveau-nc', 
-        component: NiveauNonConformiteComponent, 
+        path: 'niveau-nc',
+        loadComponent: () => import('@features/non-conformite/referentiel/niveau-nc/niveau-nc.component').then(m => m.NiveauNonConformiteComponent),
         title: 'Niveaux des non-conformités',
         canActivate: [permissionGuard],
         data: { permissions: ['niveau-nc-read', 'niveau-nc-write', 'NC_LEVEL_MANAGE'], module: ModuleAbonnement.NON_CONFORMITE }
     },
     {
         path: 'gestion-documentaire',
-        component: GestionDocumentaireLayoutComponent,
+        loadComponent: () => import('@features/gestion-documentaire/layout/gestion-documentaire-layout.component').then(m => m.GestionDocumentaireLayoutComponent),
         canActivate: [permissionGuard],
         data: {
             breadcrumb: 'Gestion Documentaire',
@@ -672,21 +653,21 @@ export default [
             { path: '', redirectTo: 'vue-ensemble', pathMatch: 'full' },
             {
                 path: 'vue-ensemble',
-                component: QmsVueEnsembleComponent,
+                loadComponent: () => import('../features/gestion-documentaire/pages/vue-ensemble/qms-vue-ensemble.component').then(m => m.QmsVueEnsembleComponent),
                 title: "Vue d'ensemble Documentaire",
                 canActivate: [permissionGuard],
                 data: { permissions: ['document-read', 'document-write', 'DOC_READ'], module: ModuleAbonnement.DOCUMENTAIRE }
             },
             {
                 path: 'documents',
-                component: QmsDocumentComponent,
+                loadComponent: () => import('../features/gestion-documentaire/pages/documents/qms-document.component').then(m => m.QmsDocumentComponent),
                 title: 'Gestion Documentaire QMS',
                 canActivate: [permissionGuard],
                 data: { permissions: ['document-read', 'document-write', 'DOC_READ'], module: ModuleAbonnement.DOCUMENTAIRE }
             },
             {
                 path: 'partages',
-                component: QmsDocumentsPartagesComponent,
+                loadComponent: () => import('../features/gestion-documentaire/pages/documents-partages/qms-documents-partages.component').then(m => m.QmsDocumentsPartagesComponent),
                 title: 'Documents partagés',
                 canActivate: [permissionGuard],
                 data: { permissions: ['document-read', 'document-write', 'DOC_READ'], module: ModuleAbonnement.DOCUMENTAIRE }
@@ -709,10 +690,7 @@ export default [
                 path: 'create',
                 loadComponent: () => import('../features/gestion-documentaire/pages/create/qms-document-create.component').then(m => m.QmsDocumentCreateComponent),
                 title: 'Créer un Document QMS',
-                // canActivate: [permissionGuard],
-                // data: { permissions: ['document-write', 'DOC_WRITE', 'document-read', 'DOC_READ'], module: ModuleAbonnement.DOCUMENTAIRE }
             },
-            // { path: 'nouveau', redirectTo: 'create', pathMatch: 'full' },
         ]
     },
 
