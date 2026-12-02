@@ -18,6 +18,13 @@ import {
     ExerciceDto, TypeObjectifDto, UniteMesureDto, ListesPilotageDto
 } from '../../models/pilotage.models';
 import { FrequenceMesure, OrigineDonnee, SensPerformance, StatutExercice } from '../../models/pilotage.enums';
+import { AuthService } from '@core/auth/auth.service';
+
+/** Une personne de l'annuaire, pour choisir le responsable de la mesure ou l'autorité de validation. */
+interface PersonneChoix {
+    id: string;
+    nom: string;
+}
 
 @Component({
     selector: 'app-pilotage-objectifs-indicateurs',
@@ -63,6 +70,7 @@ export class ObjectifsIndicateursComponent implements OnInit, OnDestroy {
     editingIndId: string | null = null;
     indForm: IndicateurSaisieDto = this.viergeInd();
     indDateActivation: Date | null = null;
+    personnes: PersonneChoix[] = [];
 
     // ─── Dialog — Désactivation ──────────────────────────────────────────────
     showDesactDialog = false;
@@ -76,10 +84,12 @@ export class ObjectifsIndicateursComponent implements OnInit, OnDestroy {
         private objectifService: ObjectifService,
         private indicateurService: IndicateurService,
         private parametrageService: ParametragePilotageService,
-        private messageService: MessageService
+        private messageService: MessageService,
+        private authService: AuthService
     ) {}
 
     ngOnInit(): void {
+        this.chargerPersonnes();
         this.loadingData = true;
         forkJoin({
             processus: this.processusService.getProcessus(),
@@ -230,7 +240,9 @@ export class ObjectifsIndicateursComponent implements OnInit, OnDestroy {
             delaiSaisieJours: ind.delaiSaisieJours ?? null,
             preuveObligatoire: ind.preuveObligatoire,
             responsableMesureId: ind.responsableMesureId ?? null,
-            dateActivation: null
+            dateActivation: null,
+            doubleValidation: ind.doubleValidation ?? false,
+            autoriteValidationId: ind.autoriteValidationId ?? null
         };
         this.indDateActivation = ind.dateActivation ? new Date(ind.dateActivation) : null;
         this.showIndDialog = true;
@@ -240,7 +252,8 @@ export class ObjectifsIndicateursComponent implements OnInit, OnDestroy {
         this.savingInd = true;
         const payload: IndicateurSaisieDto = {
             ...this.indForm,
-            dateActivation: this.toISO(this.indDateActivation)
+            dateActivation: this.toISO(this.indDateActivation),
+            autoriteValidationId: this.indForm.doubleValidation ? this.indForm.autoriteValidationId ?? null : null
         };
         const req$ = this.editingIndId
             ? this.indicateurService.modifier(this.editingIndId, payload)
@@ -357,8 +370,33 @@ export class ObjectifsIndicateursComponent implements OnInit, OnDestroy {
             preuveObligatoire: false,
             delaiSaisieJours: null,
             responsableMesureId: null,
-            dateActivation: null
+            dateActivation: null,
+            doubleValidation: false,
+            autoriteValidationId: null
         };
+    }
+
+    /** L'annuaire, pour les choix de personnes ; son échec n'empêche pas d'ouvrir la page. */
+    private chargerPersonnes(): void {
+        this.authService.getAllUsers(0, 1000)
+            .pipe(takeUntil(this.destroy$))
+            .subscribe({
+                next: (res: unknown) => {
+                    const r = res as { data?: { content?: unknown[] } | unknown[] };
+                    const brut = Array.isArray(r?.data) ? r.data : (r?.data as { content?: unknown[] })?.content ?? [];
+                    this.personnes = (brut as Array<Record<string, string>>).map(u => ({
+                        id: u['userId'] ?? u['id'],
+                        nom: [u['firstName'], u['lastName']].filter(Boolean).join(' ') || u['email'] || u['username']
+                    })).filter(p => !!p.id);
+                },
+                error: () => this.personnes = []
+            });
+    }
+
+    /** Le nom d'une personne choisie, pour l'afficher dans la liste des indicateurs. */
+    nomDe(id: string | null): string {
+        if (!id) return '—';
+        return this.personnes.find(p => p.id === id)?.nom ?? id;
     }
 
     skeletonRange = [1, 2, 3];

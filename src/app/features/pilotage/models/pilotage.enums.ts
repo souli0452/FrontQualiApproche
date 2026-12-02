@@ -6,8 +6,16 @@ export enum StatutExercice {
 export enum StatutResultat {
     BROUILLON = 'BROUILLON',
     SOUMIS = 'SOUMIS',
+    /** Validé par le pilote, en attente de l'autorité de validation (double validation). */
+    A_CONFIRMER = 'A_CONFIRMER',
     VALIDE = 'VALIDE',
-    REJETE = 'REJETE'
+    REJETE = 'REJETE',
+    /** Validé, avec une demande de rectification soumise : la valeur compte encore. */
+    EN_RECTIFICATION = 'EN_RECTIFICATION',
+    /** Remplacé par une rectification acceptée : conservé, hors des calculs. */
+    RECTIFIE = 'RECTIFIE',
+    /** Demande de rectification refusée : conservée au dossier. */
+    RECTIFICATION_REFUSEE = 'RECTIFICATION_REFUSEE'
 }
 
 export enum StatutAlerte {

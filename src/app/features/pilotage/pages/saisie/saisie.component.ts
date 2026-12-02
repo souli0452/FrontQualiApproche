@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NgPrimeModule } from '@prime-ng';
 import { MessageService } from 'primeng/api';
-import { Subject, of } from 'rxjs';
+import { Observable, Subject, of } from 'rxjs';
 import { takeUntil, finalize, debounceTime, distinctUntilChanged, switchMap, catchError } from 'rxjs/operators';
 
 import { ProcessusPilotageService } from '../../services/processus-pilotage.service';
@@ -12,9 +12,12 @@ import {
     ProcessusPiloteDto,
     PeriodeASaisirDto,
     ResultatDto, ResultatSaisieDto, DecisionSaisieDto,
-    ApercuDto, PieceDto, ResultatDetailDto
+    ApercuDto, PieceDto, ResultatDetailDto, RectificationSaisieDto
 } from '../../models/pilotage.models';
-import { StatutResultat } from '../../models/pilotage.enums';
+import { RoleSurLeProcessus, StatutResultat } from '../../models/pilotage.enums';
+
+type ModeDecision = 'valider' | 'rejeter' | 'confirmer' | 'renvoyer';
+type ModeSauvegarde = 'brouillon' | 'soumettre' | 'valider';
 import { hasAnyPermission } from '@core/auth/auth-utils';
 
 @Component({
@@ -33,11 +36,17 @@ export class SaisieComponent implements OnInit, OnDestroy {
     selectedProcessus: ProcessusPiloteDto | null = null;
     aSaisir: PeriodeASaisirDto[] = [];
     aValider: ResultatDto[] = [];
+    /** Les résultats validés du processus : on en demande la rectification. */
+    valides: ResultatDto[] = [];
+    /** Les résultats qui attendent ma confirmation, comme autorité de validation (tous processus). */
+    aConfirmer: ResultatDto[] = [];
 
     // ─── États UI ─────────────────────────────────────────────────────────────
     loadingProcessus = false;
     loadingASaisir = false;
     loadingAValider = false;
+    loadingValides = false;
+    loadingAConfirmer = false;
     activeTab = 'saisir';
 
     // ─── Dialog — Saisie ──────────────────────────────────────────────────────
@@ -56,8 +65,16 @@ export class SaisieComponent implements OnInit, OnDestroy {
     showDecisionDialog = false;
     decisionResultat: ResultatDto | null = null;
     decisionForm: DecisionSaisieDto = { commentaire: '' };
-    modeDecision: 'valider' | 'rejeter' = 'valider';
+    modeDecision: ModeDecision = 'valider';
     decidant = false;
+
+    // ─── Dialog — Rectification ───────────────────────────────────────────────
+    showRectifDialog = false;
+    rectifCible: ResultatDto | null = null;
+    rectifForm: RectificationSaisieDto = { valeur: 0, motif: '', commentaire: '', facteursContribution: '' };
+    rectifFichier: File | null = null;
+    rectifNomFichier = '';
+    savingRectif = false;
 
     // ─── Dialog — Détail lecture ──────────────────────────────────────────────
     showDetailDialog = false;
@@ -78,6 +95,8 @@ export class SaisieComponent implements OnInit, OnDestroy {
     ngOnInit(): void {
         this.initApercuStream();
         this.chargerProcessus();
+        // L'autorité de validation (SG, DG…) n'est pas forcément de l'équipe d'un processus.
+        this.chargerAConfirmer();
     }
 
     private initApercuStream(): void {
@@ -119,12 +138,32 @@ export class SaisieComponent implements OnInit, OnDestroy {
     onProcessusChange(): void {
         this.aSaisir = [];
         this.aValider = [];
+        this.valides = [];
         this.chargerTout();
     }
 
     private chargerTout(): void {
         this.chargerASaisir();
+        this.chargerValides();
         if (this.peutValider) this.chargerAValider();
+        this.chargerAConfirmer();
+    }
+
+    private chargerValides(): void {
+        if (!this.selectedProcessus) return;
+        this.loadingValides = true;
+        this.resultatService.getByProcessus(this.selectedProcessus.id,
+                [StatutResultat.VALIDE, StatutResultat.EN_RECTIFICATION, StatutResultat.A_CONFIRMER])
+            .pipe(takeUntil(this.destroy$), finalize(() => this.loadingValides = false))
+            .subscribe({ next: (l) => this.valides = l });
+    }
+
+    private chargerAConfirmer(): void {
+        this.loadingAConfirmer = true;
+        this.resultatService.getMesConfirmations()
+            .pipe(takeUntil(this.destroy$), catchError(() => of([] as ResultatDto[])),
+                finalize(() => this.loadingAConfirmer = false))
+            .subscribe({ next: (l) => this.aConfirmer = l });
     }
 
     private chargerASaisir(): void {
@@ -185,7 +224,11 @@ export class SaisieComponent implements OnInit, OnDestroy {
         this.nomFichierChoisi = this.fichierPreuve?.name ?? '';
     }
 
-    sauvegarder(soumettreApres: boolean): void {
+    /**
+     * Enregistre le brouillon (et sa pièce), puis : rien, le soumet au pilote, ou — le pilote seul —
+     * le valide d'un geste (« Enregistrer et valider »).
+     */
+    sauvegarder(mode: ModeSauvegarde): void {
         if (!this.saisieEnCours) return;
         this.saving = true;
 
@@ -204,17 +247,24 @@ export class SaisieComponent implements OnInit, OnDestroy {
                 return of(resultat);
             }),
             switchMap(resultat => {
-                if (soumettreApres) {
+                if (mode === 'soumettre') {
                     return this.resultatService.soumettre(resultat.id);
+                }
+                if (mode === 'valider') {
+                    return this.resultatService.enregistrerEtValider(periodeId, payload);
                 }
                 return of(resultat);
             }),
             takeUntil(this.destroy$),
             finalize(() => this.saving = false)
         ).subscribe({
-            next: () => {
+            next: (resultat) => {
                 this.showSaisieDialog = false;
-                const msg = soumettreApres ? 'Résultat soumis à validation.' : 'Brouillon enregistré.';
+                const msg = mode === 'soumettre' ? 'Résultat soumis à validation.'
+                    : mode === 'brouillon' ? 'Brouillon enregistré.'
+                    : resultat.statut === StatutResultat.A_CONFIRMER
+                        ? 'Résultat validé : il attend la confirmation de l\'autorité de validation.'
+                        : 'Résultat validé.';
                 this.messageService.add({ severity: 'success', summary: 'Succès', detail: msg });
                 this.chargerTout();
             },
@@ -245,7 +295,7 @@ export class SaisieComponent implements OnInit, OnDestroy {
 
     // ─── Validation ───────────────────────────────────────────────────────────
 
-    ouvrirDecision(resultat: ResultatDto, mode: 'valider' | 'rejeter'): void {
+    ouvrirDecision(resultat: ResultatDto, mode: ModeDecision): void {
         this.decisionResultat = resultat;
         this.modeDecision = mode;
         this.decisionForm = { commentaire: '' };
@@ -256,16 +306,26 @@ export class SaisieComponent implements OnInit, OnDestroy {
         if (!this.decisionResultat) return;
         this.decidant = true;
         const id = this.decisionResultat.id;
-        const req$ = this.modeDecision === 'valider'
-            ? this.resultatService.valider(id, this.decisionForm)
-            : this.resultatService.rejeter(id, this.decisionForm);
+        const appels: Record<ModeDecision, () => Observable<ResultatDto>> = {
+            valider: () => this.resultatService.valider(id, this.decisionForm),
+            rejeter: () => this.resultatService.rejeter(id, this.decisionForm),
+            confirmer: () => this.resultatService.confirmer(id, this.decisionForm),
+            renvoyer: () => this.resultatService.renvoyerAuPilote(id, this.decisionForm)
+        };
 
-        req$.pipe(takeUntil(this.destroy$), finalize(() => this.decidant = false))
+        appels[this.modeDecision]().pipe(takeUntil(this.destroy$), finalize(() => this.decidant = false))
             .subscribe({
-                next: () => {
+                next: (resultat) => {
                     this.showDecisionDialog = false;
-                    const msg = this.modeDecision === 'valider' ? 'Résultat validé.' : 'Résultat rejeté.';
-                    const sev = this.modeDecision === 'valider' ? 'success' : 'warn';
+                    const messages: Record<ModeDecision, string> = {
+                        valider: resultat.statut === StatutResultat.A_CONFIRMER
+                            ? 'Résultat validé : il attend la confirmation de l\'autorité de validation.' : 'Résultat validé.',
+                        rejeter: 'Résultat rejeté.',
+                        confirmer: 'Résultat confirmé : il est pris en compte.',
+                        renvoyer: 'Résultat renvoyé au pilote.'
+                    };
+                    const msg = messages[this.modeDecision];
+                    const sev = this.modeDecision === 'valider' || this.modeDecision === 'confirmer' ? 'success' : 'warn';
                     this.messageService.add({ severity: sev, summary: 'Décision enregistrée', detail: msg });
                     this.chargerTout();
                 },
@@ -274,6 +334,64 @@ export class SaisieComponent implements OnInit, OnDestroy {
                     detail: err?.error?.message ?? 'La décision a échoué.', life: 7000
                 })
             });
+    }
+
+    get titreDecision(): string {
+        switch (this.modeDecision) {
+            case 'valider': return 'Valider le résultat';
+            case 'rejeter': return 'Rejeter le résultat';
+            case 'confirmer': return 'Confirmer le résultat';
+            case 'renvoyer': return 'Renvoyer au pilote';
+        }
+    }
+
+    /** Rejeter et renvoyer exigent leur motif. */
+    get motifObligatoire(): boolean {
+        return this.modeDecision === 'rejeter' || this.modeDecision === 'renvoyer';
+    }
+
+    // ─── Rectification d'un résultat validé ───────────────────────────────────
+
+    ouvrirRectification(resultat: ResultatDto): void {
+        this.rectifCible = resultat;
+        this.rectifForm = { valeur: resultat.valeur ?? 0, motif: '', commentaire: '', facteursContribution: '' };
+        this.rectifFichier = null;
+        this.rectifNomFichier = '';
+        this.showRectifDialog = true;
+    }
+
+    onRectifFichierChange(event: Event): void {
+        const input = event.target as HTMLInputElement;
+        this.rectifFichier = input.files?.[0] ?? null;
+        this.rectifNomFichier = this.rectifFichier?.name ?? '';
+    }
+
+    /** La demande est une nouvelle version, en brouillon ; jointe de sa preuve, elle est soumise. */
+    sauvegarderRectification(soumettreApres: boolean): void {
+        if (!this.rectifCible) return;
+        this.savingRectif = true;
+        this.resultatService.demanderRectification(this.rectifCible.id, { ...this.rectifForm }).pipe(
+            switchMap(demande => this.rectifFichier
+                ? this.resultatService.uploadPiece(demande.id, this.rectifFichier).pipe(switchMap(() => of(demande)))
+                : of(demande)),
+            switchMap(demande => soumettreApres ? this.resultatService.soumettre(demande.id) : of(demande)),
+            takeUntil(this.destroy$),
+            finalize(() => this.savingRectif = false)
+        ).subscribe({
+            next: () => {
+                this.showRectifDialog = false;
+                this.messageService.add({
+                    severity: 'success', summary: 'Rectification',
+                    detail: soumettreApres ? 'Demande de rectification soumise : l\'ancienne valeur compte jusqu\'à la décision.'
+                        : 'Demande de rectification enregistrée en brouillon.'
+                });
+                this.chargerTout();
+            },
+            error: (err) => this.messageService.add({
+                severity: 'error', summary: 'Erreur',
+                detail: err?.error?.message ?? 'La demande de rectification a échoué.', life: 7000
+            })
+        });
     }
 
     // ─── Détail / pièces ──────────────────────────────────────────────────────
@@ -324,6 +442,11 @@ export class SaisieComponent implements OnInit, OnDestroy {
         return hasAnyPermission(['pilotage-validate']);
     }
 
+    /** Le pilote du processus valide sa propre saisie d'un geste. */
+    get estPilote(): boolean {
+        return this.selectedProcessus?.monRole === RoleSurLeProcessus.PILOTE;
+    }
+
     get aSaisirEnRetard(): PeriodeASaisirDto[] {
         return this.aSaisir.filter(p => p.enRetard);
     }
@@ -332,8 +455,12 @@ export class SaisieComponent implements OnInit, OnDestroy {
         switch (statut) {
             case StatutResultat.BROUILLON: return 'Brouillon';
             case StatutResultat.SOUMIS:    return 'En attente';
+            case StatutResultat.A_CONFIRMER: return 'À confirmer';
             case StatutResultat.VALIDE:    return 'Validé';
             case StatutResultat.REJETE:    return 'Rejeté';
+            case StatutResultat.EN_RECTIFICATION: return 'En rectification';
+            case StatutResultat.RECTIFIE:  return 'Rectifié';
+            case StatutResultat.RECTIFICATION_REFUSEE: return 'Rectification refusée';
             default: return 'À saisir';
         }
     }
@@ -342,8 +469,12 @@ export class SaisieComponent implements OnInit, OnDestroy {
         switch (statut) {
             case StatutResultat.VALIDE:    return 'success';
             case StatutResultat.REJETE:    return 'danger';
+            case StatutResultat.RECTIFICATION_REFUSEE: return 'danger';
             case StatutResultat.SOUMIS:    return 'warn';
+            case StatutResultat.A_CONFIRMER: return 'warn';
+            case StatutResultat.EN_RECTIFICATION: return 'info';
             case StatutResultat.BROUILLON: return 'secondary';
+            case StatutResultat.RECTIFIE:  return 'secondary';
             default: return 'info';
         }
     }

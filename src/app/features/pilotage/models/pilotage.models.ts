@@ -242,6 +242,9 @@ export interface IndicateurDto {
     dateActivation: string | null;
     dateDesactivation: string | null;
     motifDesactivation: string | null;
+    /** Après le pilote, une autorité (SG, DG…) confirme les résultats. */
+    doubleValidation: boolean;
+    autoriteValidationId: string | null;
 }
 
 export interface IndicateurSaisieDto {
@@ -261,6 +264,9 @@ export interface IndicateurSaisieDto {
     preuveObligatoire: boolean;
     responsableMesureId?: string | null;
     dateActivation?: string | null;
+    doubleValidation?: boolean;
+    /** Obligatoire si double validation ; ne peut pas être le pilote. */
+    autoriteValidationId?: string | null;
 }
 
 export interface IndicateurDetailDto {
@@ -341,6 +347,22 @@ export interface ResultatDto {
     motifRejet: string | null;
     apercu: ApercuDto | null;
     nbPieces: number;
+    numeroVersion: number;
+    /** La version que cette demande de rectification remplace. */
+    rectifieId: string | null;
+    motifRectification: string | null;
+    autoValide: boolean;
+    /** Rectification demandée par le pilote : le responsable qualité décide. */
+    decisionQualite: boolean;
+    confirmeParNom: string | null;
+    dateConfirmation: string | null;
+}
+
+export interface RectificationSaisieDto {
+    valeur: number;
+    motif: string;
+    commentaire?: string;
+    facteursContribution?: string;
 }
 
 export interface ResultatSaisieDto {
@@ -353,6 +375,8 @@ export interface ResultatDetailDto {
     resultat: ResultatDto;
     pieces: PieceDto[];
     historique: JournalDto[];
+    /** Toutes les versions du résultat de la période, de la plus ancienne à la plus récente. */
+    versions: ResultatDto[];
 }
 
 export interface DecisionSaisieDto {

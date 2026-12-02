@@ -5,7 +5,7 @@ import { BaseCrudService } from '@core/services/base-crud.service';
 import { UrlConfig } from '@core/services/url-config';
 import {
     ResultatDto, ResultatSaisieDto, ResultatDetailDto,
-    DecisionSaisieDto, PeriodeASaisirDto, ApercuDto, PieceDto
+    DecisionSaisieDto, PeriodeASaisirDto, ApercuDto, PieceDto, RectificationSaisieDto
 } from '../models/pilotage.models';
 import { item, liste } from './processus-pilotage.service';
 import { ApiResponse } from '../../../models/response.model';
@@ -30,7 +30,8 @@ export class ResultatService extends BaseCrudService<ResultatDto, string> {
     }
 
     getByProcessus(processusId: string, statuts?: string[]): Observable<ResultatDto[]> {
-        const params = statuts?.length ? this.buildParams({ statuts: statuts.join(',') }) : undefined;
+        // Le back lit « statut » (liste séparée par des virgules) ; « statuts » était ignoré, et tout revenait.
+        const params = statuts?.length ? this.buildParams({ statut: statuts.join(',') }) : undefined;
         return this.http.get<unknown>(
             `${this.base}/processus/${processusId}/resultats`,
             params ? { params } : {}
@@ -56,6 +57,34 @@ export class ResultatService extends BaseCrudService<ResultatDto, string> {
 
     saisir(periodeId: string, payload: ResultatSaisieDto): Observable<ResultatDto> {
         return this.http.put<unknown>(`${this.base}/periodes/${periodeId}/resultat`, payload)
+            .pipe(map(res => item<ResultatDto>(res)));
+    }
+
+    /** Le pilote saisit et valide d'un geste, sans circuit : le résultat porte la mention « auto-validé ». */
+    enregistrerEtValider(periodeId: string, payload: ResultatSaisieDto): Observable<ResultatDto> {
+        return this.http.post<unknown>(`${this.base}/periodes/${periodeId}/resultat/valider`, payload)
+            .pipe(map(res => item<ResultatDto>(res)));
+    }
+
+    /** Demande (ou reprend) la rectification d'un résultat validé : une nouvelle version en brouillon. */
+    demanderRectification(id: string, payload: RectificationSaisieDto): Observable<ResultatDto> {
+        return this.http.post<unknown>(`${this.uri}/${id}/rectification`, payload)
+            .pipe(map(res => item<ResultatDto>(res)));
+    }
+
+    /** Les résultats qui attendent ma confirmation, comme autorité de validation de leur indicateur. */
+    getMesConfirmations(): Observable<ResultatDto[]> {
+        return this.http.get<unknown>(`${this.base}/mes-confirmations`)
+            .pipe(map(res => liste<ResultatDto>(res)));
+    }
+
+    confirmer(id: string, payload?: DecisionSaisieDto): Observable<ResultatDto> {
+        return this.http.post<unknown>(`${this.uri}/${id}/confirmer`, payload ?? null)
+            .pipe(map(res => item<ResultatDto>(res)));
+    }
+
+    renvoyerAuPilote(id: string, payload: DecisionSaisieDto): Observable<ResultatDto> {
+        return this.http.post<unknown>(`${this.uri}/${id}/renvoyer`, payload)
             .pipe(map(res => item<ResultatDto>(res)));
     }
 
