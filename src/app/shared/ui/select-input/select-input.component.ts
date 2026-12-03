@@ -113,6 +113,8 @@ import { OptionsLoader } from '../lazy-options.model';
     `
 })
 export class SelectInputComponent implements OnInit, OnDestroy, ControlValueAccessor {
+    /** Identifiant explicite du champ interne, pour lier un `<label for="...">` externe. */
+    inputId = input<string>('');
     /** Libellé du champ. Omis, l'appelant garde le sien et le composant ne rend que la liste. */
     label = input<string>('');
     required = input(false);
@@ -329,6 +331,9 @@ export class SelectInputComponent implements OnInit, OnDestroy, ControlValueAcce
     }
 
     fieldId(): string {
+        if (this.inputId()) {
+            return this.inputId();
+        }
         const base = this.label() || this.optionLabel();
         return `select-${base.toLowerCase().replace(/\s+/g, '-')}`;
     }

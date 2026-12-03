@@ -13,14 +13,16 @@
         </span>
     </div>
 
-    <p-select
+    <app-select-input
+        class="min-w-[240px]"
         [options]="processus"
         [(ngModel)]="selectedProcessus"
         optionLabel="libelleLong"
-        [loading]="loadingProcessus"
-        (onChange)="onProcessusChange()"
-        placeholder="Sélectionner un processus…"
-        styleClass="min-w-[240px]" />
+        [showClear]="false"
+        [filter]="processus.length > 5"
+        [disabled]="loadingProcessus"
+        (selectionChange)="onProcessusChange()"
+        placeholder="Sélectionner un processus…" />
 </div>
 
 <!-- 2. Skeletons -->
@@ -93,6 +95,7 @@
                 <div class="flex-none">
                     <p-button
                         *ngIf="!alerte.ncLieeId"
+                        siLicenceOuverte
                         label="Déclarer NC"
                         icon="pi pi-exclamation-triangle"
                         size="small"
@@ -179,38 +182,51 @@
         <form class="space-y-4">
 
             <div class="flex flex-col gap-1.5">
-                <label class="text-xs font-semibold text-[var(--heading-color)]">
+                <label for="nc-type" class="text-xs font-semibold text-[var(--heading-color)]">
                     Type de non-conformité <span class="text-rose-500">*</span>
                 </label>
-                <p-select
+                <app-select-input
+                    inputId="nc-type"
                     [options]="proposition.types"
                     [(ngModel)]="form.typeNonConformiteId"
                     name="typeNcId"
                     optionLabel="libelle"
                     optionValue="id"
-                    placeholder="Sélectionner le type"
-                    styleClass="w-full" />
+                    [showClear]="false"
+                    [filter]="true"
+                    placeholder="Sélectionner le type" />
             </div>
 
             <div class="flex flex-col gap-1.5">
-                <label class="text-xs font-semibold text-[var(--heading-color)]">
+                <label for="nc-gravite" class="text-xs font-semibold text-[var(--heading-color)]">
                     Gravité <span class="text-rose-500">*</span>
                 </label>
-                <p-select
+                <app-select-input
+                    inputId="nc-gravite"
                     [options]="proposition.gravites"
                     [(ngModel)]="form.niveauNonConformiteId"
                     name="niveauId"
                     optionLabel="libelle"
                     optionValue="id"
-                    placeholder="Sélectionner la gravité"
-                    styleClass="w-full" />
+                    [showClear]="false"
+                    placeholder="Sélectionner la gravité" />
             </div>
 
             <div class="flex flex-col gap-1.5">
-                <label class="text-xs font-semibold text-[var(--heading-color)]">
-                    Description <span class="text-rose-500">*</span>
-                </label>
+                <div class="flex items-center justify-between gap-2">
+                    <label for="nc-description" class="text-xs font-semibold text-[var(--heading-color)]">
+                        Description <span class="text-rose-500">*</span>
+                    </label>
+                    <app-ai-assist-button
+                        typeAssistance="DESCRIPTION_NON_CONFORMITE"
+                        [source]="sourceDescriptionNc"
+                        [contexte]="contexteIaNc"
+                        ressourceType="INDICATEUR"
+                        [ressourceId]="currentIndicateurId ?? undefined"
+                        (accepter)="form.description = $event" />
+                </div>
                 <textarea
+                    id="nc-description"
                     pTextarea
                     name="description"
                     [(ngModel)]="form.description"
@@ -228,6 +244,7 @@
             <p-button label="Annuler" severity="secondary" [outlined]="true" size="small"
                       (onClick)="showDialog = false" />
             <p-button
+                siLicenceOuverte
                 label="Déclarer la NC"
                 icon="pi pi-exclamation-triangle"
                 severity="warn"

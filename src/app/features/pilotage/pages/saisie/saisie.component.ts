@@ -2,9 +2,14 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NgPrimeModule } from '@prime-ng';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
 import { Observable, Subject, of } from 'rxjs';
 import { takeUntil, finalize, debounceTime, distinctUntilChanged, switchMap, catchError } from 'rxjs/operators';
+
+import { AlertService } from '@shared/alert-message/alert-message.service';
+import { AiAssistButtonComponent } from '@shared/ia/ai-assist-button.component';
+import { LicenceOuverteDirective } from '@shared/licence/licence-ouverte.directive';
+import { SelectInputComponent } from '@shared/ui/select-input/select-input.component';
 
 import { ProcessusPilotageService } from '../../services/processus-pilotage.service';
 import { ResultatService } from '../../services/resultat.service';
@@ -23,7 +28,14 @@ import { hasAnyPermission } from '@core/auth/auth-utils';
 @Component({
     selector: 'app-pilotage-saisie',
     standalone: true,
-    imports: [CommonModule, FormsModule, NgPrimeModule],
+    imports: [
+        CommonModule,
+        FormsModule,
+        NgPrimeModule,
+        SelectInputComponent,
+        LicenceOuverteDirective,
+        AiAssistButtonComponent
+    ],
     templateUrl: './saisie.component.html'
 })
 export class SaisieComponent implements OnInit, OnDestroy {
@@ -89,8 +101,20 @@ export class SaisieComponent implements OnInit, OnDestroy {
     constructor(
         private processusService: ProcessusPilotageService,
         private resultatService: ResultatService,
-        private messageService: MessageService
+        private alertService: AlertService,
+        private confirmationService: ConfirmationService
     ) {}
+
+    readonly sourceCommentaire = (): string => this.saisieForm.commentaire ?? '';
+    readonly sourceFacteurs = (): string => this.saisieForm.facteursContribution ?? '';
+
+    get contexteIaSaisie(): Record<string, string> {
+        if (!this.saisieEnCours) return {};
+        return {
+            indicateur: `${this.saisieEnCours.indicateurCode} — ${this.saisieEnCours.indicateurIntitule}`,
+            periode: this.saisieEnCours.libelle
+        };
+    }
 
     ngOnInit(): void {
         this.initApercuStream();
@@ -131,7 +155,8 @@ export class SaisieComponent implements OnInit, OnDestroy {
                         this.selectedProcessus = liste[0];
                         this.chargerTout();
                     }
-                }
+                },
+                error: (err) => this.alertService.handleHttpError(err, 'Impossible de charger les processus de pilotage.')
             });
     }
 
@@ -263,15 +288,12 @@ export class SaisieComponent implements OnInit, OnDestroy {
                 const msg = mode === 'soumettre' ? 'Résultat soumis à validation.'
                     : mode === 'brouillon' ? 'Brouillon enregistré.'
                     : resultat.statut === StatutResultat.A_CONFIRMER
-                        ? 'Résultat validé : il attend la confirmation de l\'autorité de validation.'
+                        ? "Résultat validé : il attend la confirmation de l'autorité de validation."
                         : 'Résultat validé.';
-                this.messageService.add({ severity: 'success', summary: 'Succès', detail: msg });
+                this.alertService.showSuccess(msg);
                 this.chargerTout();
             },
-            error: (err) => this.messageService.add({
-                severity: 'error', summary: 'Erreur',
-                detail: err?.error?.message ?? 'L\'enregistrement a échoué.', life: 7000
-            })
+            error: (err) => this.alertService.handleHttpError(err, "L'enregistrement a échoué.")
         });
     }
 
@@ -283,13 +305,10 @@ export class SaisieComponent implements OnInit, OnDestroy {
             .pipe(takeUntil(this.destroy$))
             .subscribe({
                 next: () => {
-                    this.messageService.add({ severity: 'success', summary: 'Soumis', detail: 'Résultat soumis à validation.' });
+                    this.alertService.showSuccess('Résultat soumis à validation.', 'Soumis');
                     this.chargerTout();
                 },
-                error: (err) => this.messageService.add({
-                    severity: 'error', summary: 'Erreur',
-                    detail: err?.error?.message ?? 'La soumission a échoué.', life: 7000
-                })
+                error: (err) => this.alertService.handleHttpError(err, 'La soumission a échoué.')
             });
     }
 
@@ -319,20 +338,20 @@ export class SaisieComponent implements OnInit, OnDestroy {
                     this.showDecisionDialog = false;
                     const messages: Record<ModeDecision, string> = {
                         valider: resultat.statut === StatutResultat.A_CONFIRMER
-                            ? 'Résultat validé : il attend la confirmation de l\'autorité de validation.' : 'Résultat validé.',
+                            ? "Résultat validé : il attend la confirmation de l'autorité de validation." : 'Résultat validé.',
                         rejeter: 'Résultat rejeté.',
                         confirmer: 'Résultat confirmé : il est pris en compte.',
                         renvoyer: 'Résultat renvoyé au pilote.'
                     };
                     const msg = messages[this.modeDecision];
-                    const sev = this.modeDecision === 'valider' || this.modeDecision === 'confirmer' ? 'success' : 'warn';
-                    this.messageService.add({ severity: sev, summary: 'Décision enregistrée', detail: msg });
+                    if (this.modeDecision === 'valider' || this.modeDecision === 'confirmer') {
+                        this.alertService.showSuccess(msg, 'Décision enregistrée');
+                    } else {
+                        this.alertService.showWarning(msg, 'Décision enregistrée');
+                    }
                     this.chargerTout();
                 },
-                error: (err) => this.messageService.add({
-                    severity: 'error', summary: 'Erreur',
-                    detail: err?.error?.message ?? 'La décision a échoué.', life: 7000
-                })
+                error: (err) => this.alertService.handleHttpError(err, 'La décision a échoué.')
             });
     }
 
@@ -380,17 +399,15 @@ export class SaisieComponent implements OnInit, OnDestroy {
         ).subscribe({
             next: () => {
                 this.showRectifDialog = false;
-                this.messageService.add({
-                    severity: 'success', summary: 'Rectification',
-                    detail: soumettreApres ? 'Demande de rectification soumise : l\'ancienne valeur compte jusqu\'à la décision.'
-                        : 'Demande de rectification enregistrée en brouillon.'
-                });
+                this.alertService.showSuccess(
+                    soumettreApres
+                        ? "Demande de rectification soumise : l'ancienne valeur compte jusqu'à la décision."
+                        : 'Demande de rectification enregistrée en brouillon.',
+                    'Rectification'
+                );
                 this.chargerTout();
             },
-            error: (err) => this.messageService.add({
-                severity: 'error', summary: 'Erreur',
-                detail: err?.error?.message ?? 'La demande de rectification a échoué.', life: 7000
-            })
+            error: (err) => this.alertService.handleHttpError(err, 'La demande de rectification a échoué.')
         });
     }
 
@@ -402,7 +419,10 @@ export class SaisieComponent implements OnInit, OnDestroy {
         this.loadingDetail = true;
         this.resultatService.getDetail(id)
             .pipe(takeUntil(this.destroy$), finalize(() => this.loadingDetail = false))
-            .subscribe({ next: (d) => this.resultatDetail = d });
+            .subscribe({
+                next: (d) => this.resultatDetail = d,
+                error: (err) => this.alertService.handleHttpError(err, 'Impossible de charger le détail du résultat.')
+            });
     }
 
     telechargerPiece(piece: PieceDto): void {
@@ -415,25 +435,39 @@ export class SaisieComponent implements OnInit, OnDestroy {
                     const a = document.createElement('a');
                     a.href = url; a.download = piece.nom; a.click();
                     URL.revokeObjectURL(url);
-                }
+                },
+                error: (err) => this.alertService.handleHttpError(err, 'Le téléchargement a échoué.')
             });
     }
 
     supprimerPiece(piece: PieceDto): void {
         if (!this.resultatDetail) return;
-        this.suppressingPiece = piece.id;
-        this.resultatService.supprimerPiece(this.resultatDetail.resultat.id, piece.id)
-            .pipe(takeUntil(this.destroy$), finalize(() => this.suppressingPiece = null))
-            .subscribe({
-                next: () => {
-                    if (this.resultatDetail) {
-                        this.resultatDetail = {
-                            ...this.resultatDetail,
-                            pieces: this.resultatDetail.pieces.filter(p => p.id !== piece.id)
-                        };
-                    }
-                }
-            });
+        const resultatId = this.resultatDetail.resultat.id;
+        this.confirmationService.confirm({
+            key: 'pilotageSaisie',
+            header: 'Supprimer la pièce jointe',
+            message: `Voulez-vous vraiment supprimer « ${piece.nom} » ? Cette action est irréversible.`,
+            icon: 'pi pi-exclamation-triangle',
+            rejectButtonProps: { label: 'Annuler', severity: 'secondary', outlined: true, size: 'small' },
+            acceptButtonProps: { label: 'Supprimer', icon: 'pi pi-trash', severity: 'danger', size: 'small' },
+            accept: () => {
+                this.suppressingPiece = piece.id;
+                this.resultatService.supprimerPiece(resultatId, piece.id)
+                    .pipe(takeUntil(this.destroy$), finalize(() => this.suppressingPiece = null))
+                    .subscribe({
+                        next: () => {
+                            if (this.resultatDetail) {
+                                this.resultatDetail = {
+                                    ...this.resultatDetail,
+                                    pieces: this.resultatDetail.pieces.filter(p => p.id !== piece.id)
+                                };
+                            }
+                            this.alertService.showWarning('Pièce jointe supprimée.', 'Supprimée');
+                        },
+                        error: (err) => this.alertService.handleHttpError(err, 'La suppression de la pièce a échoué.')
+                    });
+            }
+        });
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────

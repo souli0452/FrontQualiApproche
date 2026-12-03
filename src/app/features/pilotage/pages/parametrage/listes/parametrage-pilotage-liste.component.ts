@@ -1,289 +1,206 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { HttpClient } from '@angular/common/http';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { NgPrimeModule } from '@prime-ng';
-import { MessageService } from 'primeng/api';
-import { Subject, Observable } from 'rxjs';
-import { takeUntil, finalize } from 'rxjs/operators';
+import { Observable, Subject, of } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, map, takeUntil } from 'rxjs/operators';
 
-import { ParametragePilotageService } from '../../../services/parametrage-pilotage.service';
-import {
-    ParametreBaseDto, TypeObjectifDto, UniteMesureDto,
-    NiveauQualificationDto, TypeAlerteDto, NiveauAlerteDto
-} from '../../../models/pilotage.models';
-import { UniteSeuil } from '../../../models/pilotage.enums';
+import { DropdownSelector } from '../../../../../models/generique.model';
+import { ApiItemResponse } from '../../../../../models/response.model';
+import { AlertService } from '@shared/alert-message/alert-message.service';
+import { AppCrudGenericComponent } from '@shared/app-crud-generic/app-crud-generic.component';
 import { HeaderPage } from '@shared/header-page/header-page';
+import { BasePaginationComponent } from '@shared/pagination/pagination';
+import { ParametragePilotageService } from '../../../services/parametrage-pilotage.service';
+import { liste as extraireListe } from '../../../services/processus-pilotage.service';
+import {
+    CleListeParametragePilotage,
+    LISTES_PARAMETRAGE_PILOTAGE,
+    ListeParametragePilotage,
+    OptionPilotage,
+    UNITES_SEUIL_OPTIONS
+} from './parametrage-pilotage.config';
 
-type ListeType = 'types-objectif' | 'unites-mesure' | 'niveaux-qualification' | 'types-alerte' | 'niveaux-alerte';
-
-interface FormElement {
-    id?: string;
-    code: string;
-    libelle: string;
-    description?: string;
-    ordre: number;
-    actif: boolean;
-    systeme?: boolean;
-    // UniteMesure
-    symbole?: string;
-    nbDecimales?: number;
-    valeurMin?: number | null;
-    valeurMax?: number | null;
-    // NiveauQualification
-    couleur?: string;
-    points?: number;
-    inclusDansIndice?: boolean;
-    rangGravite?: number;
-    // TypeAlerte
-    niveauAlerteId?: string;
-    seuil?: number;
-    uniteSeuil?: UniteSeuil;
-    actionRecommandee?: string;
-    // NiveauAlerte
-    rang?: number;
-    notifierCloche?: boolean;
-    notifierEmail?: boolean;
-}
-
+/**
+ * Les 5 listes du paramétrage Pilotage (types d'objectif, unités de mesure, niveaux de
+ * qualification, types d'alerte, niveaux d'alerte), alignées sur le socle générique
+ * `<app-crud-generic>` comme le paramétrage Audit.
+ */
 @Component({
     selector: 'app-parametrage-pilotage-liste',
     standalone: true,
-    imports: [CommonModule, FormsModule, NgPrimeModule, HeaderPage],
+    imports: [CommonModule, AppCrudGenericComponent, HeaderPage],
     templateUrl: './parametrage-pilotage-liste.component.html'
 })
-export class ParametragePilotageListe implements OnInit, OnDestroy {
+export class ParametragePilotageListe extends BasePaginationComponent implements OnInit, OnDestroy {
 
-    private destroy$ = new Subject<void>();
+    @ViewChild('crudGeneric') crudGeneric!: AppCrudGenericComponent;
 
-    get breadcrumbs() {
+    private readonly destroy$ = new Subject<void>();
+    private readonly recherche$ = new Subject<string>();
+    private recherche = '';
+
+    liste: ListeParametragePilotage = LISTES_PARAMETRAGE_PILOTAGE[0];
+    formGroup!: UntypedFormGroup;
+    dropdownList: DropdownSelector[] = [];
+    closeDialog = false;
+
+    private options: Record<string, OptionPilotage[]> = {
+        unitesSeuil: UNITES_SEUIL_OPTIONS
+    };
+
+    readonly peutSupprimerLigne = (rowData: any): boolean => !rowData?.systeme;
+
+    get breadcrumbs(): { label: string; routerLink?: string }[] {
         return [
             { label: 'Tableau de bord', routerLink: '/' },
             { label: 'Pilotage du processus', routerLink: '/pilotage' },
-            { label: this.titre || 'Paramétrage' }
+            { label: this.liste.titre }
         ];
     }
 
-    // ─── Config selon le type ─────────────────────────────────────────────────
-    listeType: ListeType | null = null;
-    titre = '';
-    description = '';
-
-    // ─── Données ─────────────────────────────────────────────────────────────
-    elements: FormElement[] = [];
-    niveauxAlerte: NiveauAlerteDto[] = [];
-
-    // ─── États UI ─────────────────────────────────────────────────────────────
-    loading = false;
-    saving = false;
-
-    // ─── Dialog CRUD ──────────────────────────────────────────────────────────
-    showDialog = false;
-    editingId: string | null = null;
-    form: FormElement = this.vierge();
-
-    // ─── Suppression ──────────────────────────────────────────────────────────
-    showSupprimerDialog = false;
-    supprimantElement: FormElement | null = null;
-    supprimant = false;
-
-    // ─── Enum pour template ───────────────────────────────────────────────────
-    readonly UniteSeuil = UniteSeuil;
-
-    readonly uniteSSeuilOptions = [
-        { label: 'Périodes', value: UniteSeuil.PERIODES },
-        { label: 'Jours', value: UniteSeuil.JOURS }
-    ];
-
-    skeletonRange = [1, 2, 3, 4, 5];
-
-    private readonly CONFIGS: Record<ListeType, { titre: string; description: string }> = {
-        'types-objectif':      { titre: "Types d'objectif",      description: "Catégories d'objectifs de pilotage" },
-        'unites-mesure':       { titre: "Unités de mesure",       description: "Unités utilisées pour les indicateurs" },
-        'niveaux-qualification': { titre: "Niveaux de qualification", description: "Niveaux de performance pour le calcul de l'indice" },
-        'types-alerte':        { titre: "Types d'alerte",         description: "Règles de déclenchement des alertes" },
-        'niveaux-alerte':      { titre: "Niveaux d'alerte",       description: "Niveaux de criticité des alertes" }
-    };
-
     constructor(
-        private route: ActivatedRoute,
-        private service: ParametragePilotageService,
-        private messageService: MessageService
-    ) {}
+        private readonly fb: UntypedFormBuilder,
+        private readonly http: HttpClient,
+        private readonly route: ActivatedRoute,
+        private readonly parametrageService: ParametragePilotageService,
+        private readonly alertService: AlertService
+    ) {
+        super();
+        this.construireFormulaire();
+    }
 
     ngOnInit(): void {
+        this.recherche$
+            .pipe(debounceTime(300), distinctUntilChanged(), takeUntil(this.destroy$))
+            .subscribe(texte => {
+                this.recherche = texte;
+                this.currentPage = 0;
+                this.fetchObject();
+            });
+
         this.route.params.pipe(takeUntil(this.destroy$)).subscribe(params => {
-            this.listeType = params['liste'] as ListeType;
-            const cfg = this.CONFIGS[this.listeType];
-            if (cfg) {
-                this.titre = cfg.titre;
-                this.description = cfg.description;
-            }
-            this.elements = [];
-            this.charger();
+            const cle = params['liste'] as CleListeParametragePilotage;
+            this.liste = LISTES_PARAMETRAGE_PILOTAGE.find(l => l.cle === cle) ?? LISTES_PARAMETRAGE_PILOTAGE[0];
+            this.recherche = '';
+            this.currentPage = 0;
+            this.dataList = [];
+            this.construireFormulaire();
+            this.chargerListesLiees().pipe(takeUntil(this.destroy$)).subscribe(() => {
+                this.poserLesOptions();
+                this.fetchObject();
+            });
         });
     }
 
-    private charger(): void {
-        const req$ = this.getChargerReq();
-        if (!req$) return;
+    rechercher(texte: string): void {
+        this.recherche$.next((texte ?? '').trim());
+    }
 
-        if (this.listeType === 'types-alerte' && this.niveauxAlerte.length === 0) {
-            this.service.getNiveauxAlerte()
-                .pipe(takeUntil(this.destroy$))
-                .subscribe({ next: (n) => this.niveauxAlerte = n });
-        }
+    nouveau(): void {
+        this.closeDialog = false;
+        this.crudGeneric.openNew();
+        this.formGroup.patchValue(this.liste.valeursParDefaut);
+    }
 
+    fetchObject(): void {
         this.loading = true;
-        req$.pipe(takeUntil(this.destroy$), finalize(() => this.loading = false))
-            .subscribe({ next: (data) => this.elements = data as FormElement[] });
-    }
-
-    private getChargerReq(): Observable<ParametreBaseDto[]> | null {
-        switch (this.listeType) {
-            case 'types-objectif':     return this.service.getTypesObjectif();
-            case 'unites-mesure':      return this.service.getUnitesMesure() as unknown as Observable<ParametreBaseDto[]>;
-            case 'niveaux-qualification': return this.service.getNiveauxQualification() as unknown as Observable<ParametreBaseDto[]>;
-            case 'types-alerte':       return this.service.getTypesAlerte() as unknown as Observable<ParametreBaseDto[]>;
-            case 'niveaux-alerte':     return this.service.getNiveauxAlerte() as unknown as Observable<ParametreBaseDto[]>;
-            default: return null;
+        const params: Record<string, any> = {
+            page: this.currentPage,
+            size: this.pageSize,
+            inactifs: true
+        };
+        if (this.recherche) {
+            params['search'] = this.recherche;
         }
-    }
-
-    // ─── CRUD ─────────────────────────────────────────────────────────────────
-
-    ouvrir(): void {
-        this.editingId = null;
-        this.form = this.vierge();
-        this.showDialog = true;
-    }
-
-    ouvrirEditer(el: FormElement): void {
-        this.editingId = el.id ?? null;
-        this.form = { ...el };
-        this.showDialog = true;
-    }
-
-    sauvegarder(): void {
-        const req$ = this.getSauvegarderReq();
-        if (!req$) return;
-        this.saving = true;
-        req$.pipe(takeUntil(this.destroy$), finalize(() => this.saving = false))
+        this.http.get(this.liste.url, { params })
+            .pipe(takeUntil(this.destroy$))
             .subscribe({
-                next: (saved) => {
-                    const s = saved as FormElement;
-                    this.showDialog = false;
-                    this.elements = this.editingId
-                        ? this.elements.map(e => e.id === s.id ? s : e)
-                        : [...this.elements, s];
-                    this.messageService.add({
-                        severity: 'success', summary: 'Succès',
-                        detail: this.editingId ? 'Élément mis à jour.' : 'Élément créé.'
-                    });
+                next: (res: any) => {
+                    const lignes = extraireListe<any>(res);
+                    const enrichies = this.liste.enrichir
+                        ? lignes.map(l => this.liste.enrichir!(l, this.options))
+                        : lignes;
+                    this.applyPagination(res, 150, enrichies);
                 },
-                error: (err) => this.messageService.add({
-                    severity: 'error', summary: 'Erreur',
-                    detail: err?.error?.message ?? 'L\'enregistrement a échoué.', life: 7000
-                })
+                error: (err) => {
+                    this.loading = false;
+                    this.alertService.handleHttpError(err, `Chargement de « ${this.liste.titre} » impossible.`);
+                }
             });
     }
 
-    private getSauvegarderReq(): Observable<unknown> | null {
-        const id = this.editingId;
-        const p = this.form as unknown;
-        switch (this.listeType) {
-            case 'types-objectif':
-                return id
-                    ? this.service.modifierTypeObjectif(id, p as TypeObjectifDto)
-                    : this.service.creerTypeObjectif(p as TypeObjectifDto);
-            case 'unites-mesure':
-                return id
-                    ? this.service.modifierUniteMesure(id, p as UniteMesureDto)
-                    : this.service.creerUniteMesure(p as UniteMesureDto);
-            case 'niveaux-qualification':
-                return id
-                    ? this.service.modifierNiveauQualification(id, p as NiveauQualificationDto)
-                    : this.service.creerNiveauQualification(p as NiveauQualificationDto);
-            case 'types-alerte':
-                return id
-                    ? this.service.modifierTypeAlerte(id, p as TypeAlerteDto)
-                    : this.service.creerTypeAlerte(p as TypeAlerteDto);
-            case 'niveaux-alerte':
-                return id
-                    ? this.service.modifierNiveauAlerte(id, p as NiveauAlerteDto)
-                    : this.service.creerNiveauAlerte(p as NiveauAlerteDto);
-            default: return null;
+    onSave(object: any): void {
+        const envoi: any = { ...object };
+        if (typeof envoi.code === 'string') {
+            envoi.code = envoi.code.trim().toUpperCase();
         }
+        if (typeof envoi.couleur === 'string' && envoi.couleur && !envoi.couleur.startsWith('#')) {
+            envoi.couleur = `#${envoi.couleur}`;
+        }
+        if (envoi.actif === null || envoi.actif === undefined) {
+            envoi.actif = true;
+        }
+
+        const isEdit = !!object.id;
+        const request = isEdit
+            ? this.http.put<ApiItemResponse<any>>(`${this.liste.url}/update/${object.id}`, envoi)
+            : this.http.post<ApiItemResponse<any>>(`${this.liste.url}/create`, envoi);
+
+        request.pipe(takeUntil(this.destroy$)).subscribe({
+            next: (res) => {
+                this.closeDialog = true;
+                this.fetchObject();
+                this.alertService.showSuccess(
+                    res?.message ?? (isEdit ? 'Élément mis à jour.' : 'Élément créé.')
+                );
+                setTimeout(() => (this.closeDialog = false));
+            },
+            error: (err) => this.alertService.handleHttpError(err, "L'enregistrement a échoué.")
+        });
     }
 
-    ouvrirSupprimer(el: FormElement): void {
-        this.supprimantElement = el;
-        this.showSupprimerDialog = true;
-    }
-
-    confirmerSuppression(): void {
-        if (!this.supprimantElement?.id) return;
-        const id = this.supprimantElement.id;
-        const req$ = this.getSupprimerReq(id);
-        if (!req$) return;
-        this.supprimant = true;
-        req$.pipe(takeUntil(this.destroy$), finalize(() => this.supprimant = false))
+    onDelete(ligne: any): void {
+        if (!ligne?.id) return;
+        this.http.delete<ApiItemResponse<any>>(`${this.liste.url}/delete/${ligne.id}`)
+            .pipe(takeUntil(this.destroy$))
             .subscribe({
                 next: () => {
-                    this.showSupprimerDialog = false;
-                    this.elements = this.elements.filter(e => e.id !== id);
-                    this.messageService.add({ severity: 'warn', summary: 'Supprimé', detail: 'Élément supprimé.' });
+                    this.fetchObject();
+                    this.alertService.showWarning('Élément supprimé.', 'Supprimé');
                 },
-                error: (err) => this.messageService.add({
-                    severity: 'error', summary: 'Erreur',
-                    detail: err?.error?.message ?? 'La suppression a échoué.', life: 7000
-                })
+                error: (err) => this.alertService.handleHttpError(err, 'La suppression a échoué.')
             });
     }
 
-    private getSupprimerReq(id: string): Observable<unknown> | null {
-        switch (this.listeType) {
-            case 'types-objectif':     return this.service.supprimerTypeObjectif(id);
-            case 'unites-mesure':      return this.service.supprimerUniteMesure(id);
-            case 'niveaux-qualification': return this.service.supprimerNiveauQualification(id);
-            case 'types-alerte':       return this.service.supprimerTypeAlerte(id);
-            case 'niveaux-alerte':     return this.service.supprimerNiveauAlerte(id);
-            default: return null;
+    private construireFormulaire(): void {
+        const controles: Record<string, any> = {};
+        for (const c of this.liste.formCols) {
+            controles[c.field!] = [null, c.required ? Validators.required : []];
         }
+        this.formGroup = this.fb.group(controles);
     }
 
-    // ─── Helpers template ─────────────────────────────────────────────────────
-
-    get dialogueTitre(): string {
-        const prefix = this.editingId ? 'Modifier' : 'Nouveau';
-        switch (this.listeType) {
-            case 'types-objectif':     return `${prefix} type d'objectif`;
-            case 'unites-mesure':      return `${prefix === 'Nouveau' ? 'Nouvelle' : prefix} unité de mesure`;
-            case 'niveaux-qualification': return `${prefix} niveau de qualification`;
-            case 'types-alerte':       return `${prefix} type d'alerte`;
-            case 'niveaux-alerte':     return `${prefix} niveau d'alerte`;
-            default: return prefix;
+    private chargerListesLiees(): Observable<unknown> {
+        const cles = new Set(Object.values(this.liste.listes ?? {}));
+        if (!cles.has('niveauxAlerte')) {
+            return of(null);
         }
+        return this.parametrageService.getNiveauxAlerte().pipe(
+            map(niveaux => {
+                this.options = {
+                    ...this.options,
+                    niveauxAlerte: niveaux.map(n => ({ label: n.libelle, value: n.id }))
+                };
+            }),
+            catchError(() => of(null))
+        );
     }
 
-    get hasExtras(): boolean {
-        return this.listeType !== 'types-objectif';
-    }
-
-    private vierge(): FormElement {
-        const base: FormElement = { code: '', libelle: '', description: '', ordre: 0, actif: true };
-        switch (this.listeType) {
-            case 'unites-mesure':
-                return { ...base, symbole: '', nbDecimales: 2, valeurMin: null, valeurMax: null };
-            case 'niveaux-qualification':
-                return { ...base, couleur: '#6b7280', points: 0, inclusDansIndice: true, rangGravite: 1 };
-            case 'types-alerte':
-                return { ...base, niveauAlerteId: '', seuil: 1, uniteSeuil: UniteSeuil.PERIODES, actionRecommandee: '' };
-            case 'niveaux-alerte':
-                return { ...base, couleur: '#6b7280', rang: 1, notifierCloche: true, notifierEmail: false };
-            default:
-                return base;
-        }
+    private poserLesOptions(): void {
+        this.dropdownList = Object.entries(this.liste.listes ?? {})
+            .map(([field, cle]) => ({ field, dropdownEntries: this.options[cle] ?? [] }));
     }
 
     ngOnDestroy(): void {

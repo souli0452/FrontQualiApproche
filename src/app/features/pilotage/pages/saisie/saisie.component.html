@@ -16,14 +16,16 @@
         </span>
     </div>
 
-    <p-select
+    <app-select-input
+        class="min-w-[240px]"
         [(ngModel)]="selectedProcessus"
         [options]="processus"
         optionLabel="libelleLong"
+        [showClear]="false"
+        [filter]="processus.length > 5"
+        [disabled]="loadingProcessus"
         placeholder="Sélectionner un processus…"
-        [loading]="loadingProcessus"
-        (ngModelChange)="onProcessusChange()"
-        styleClass="min-w-[240px]" />
+        (selectionChange)="onProcessusChange()" />
 </div>
 
 <!-- 2. Carte principale avec navigation segmentée (sans double p-tabs) -->
@@ -157,6 +159,7 @@
                 <div class="flex items-center gap-1.5 shrink-0">
                     <p-button
                         *ngIf="p.statut === StatutResultat.BROUILLON"
+                        siLicenceOuverte
                         label="Soumettre"
                         icon="pi pi-send"
                         size="small"
@@ -168,6 +171,7 @@
 
                     <p-button
                         *ngIf="p.statut !== StatutResultat.SOUMIS"
+                        siLicenceOuverte
                         [label]="p.statut === null ? 'Saisir' : 'Modifier'"
                         icon="pi pi-pencil"
                         size="small"
@@ -182,6 +186,7 @@
                     <p-button
                         *ngIf="p.resultatId"
                         icon="pi pi-eye"
+                        ariaLabel="Voir le détail du résultat"
                         size="small"
                         [text]="true"
                         severity="secondary"
@@ -254,6 +259,7 @@
                 <div class="flex items-center gap-1.5 shrink-0">
                     <p-button
                         icon="pi pi-eye"
+                        ariaLabel="Voir le détail du résultat"
                         size="small"
                         [text]="true"
                         severity="secondary"
@@ -265,12 +271,14 @@
                     </span>
                     <ng-container *ngIf="!(r.decisionQualite && estPilote)">
                     <p-button
+                        siLicenceOuverte
                         label="Valider"
                         icon="pi pi-check"
                         size="small"
                         severity="success"
                         (onClick)="ouvrirDecision(r, 'valider')" />
                     <p-button
+                        siLicenceOuverte
                         label="Rejeter"
                         icon="pi pi-times"
                         size="small"
@@ -315,9 +323,10 @@
                 </div>
                 <p-tag [value]="statutLibelle(r.statut)" [severity]="statutSeverity(r.statut)" />
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <p-button icon="pi pi-eye" size="small" [text]="true" severity="secondary"
+                    <p-button icon="pi pi-eye" ariaLabel="Voir le détail et les versions" size="small" [text]="true" severity="secondary"
                               pTooltip="Voir le détail et les versions" (onClick)="voirDetail(r.id)" />
                     <p-button *ngIf="r.statut === StatutResultat.VALIDE"
+                              siLicenceOuverte
                               label="Demander une rectification" icon="pi pi-replay" size="small"
                               severity="info" [outlined]="true" (onClick)="ouvrirRectification(r)" />
                     <span *ngIf="r.statut === StatutResultat.EN_RECTIFICATION"
@@ -353,11 +362,11 @@
                     {{ r.valeur !== null ? (r.valeur | number:'1.0-2') : '—' }}
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <p-button icon="pi pi-eye" size="small" [text]="true" severity="secondary"
+                    <p-button icon="pi pi-eye" ariaLabel="Voir le détail du résultat" size="small" [text]="true" severity="secondary"
                               pTooltip="Voir le détail" (onClick)="voirDetail(r.id)" />
-                    <p-button label="Confirmer" icon="pi pi-check" size="small" severity="success"
+                    <p-button siLicenceOuverte label="Confirmer" icon="pi pi-check" size="small" severity="success"
                               (onClick)="ouvrirDecision(r, 'confirmer')" />
-                    <p-button label="Renvoyer au pilote" icon="pi pi-undo" size="small" severity="warn"
+                    <p-button siLicenceOuverte label="Renvoyer au pilote" icon="pi pi-undo" size="small" severity="warn"
                               [outlined]="true" (onClick)="ouvrirDecision(r, 'renvoyer')" />
                 </div>
             </div>
@@ -414,11 +423,12 @@
         <form *ngIf="!loadingFormDetail" #saisieFormRef="ngForm" class="space-y-4">
 
             <div>
-                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+                <label for="saisie-valeur" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
                     Valeur mesurée <span class="text-rose-500">*</span>
                 </label>
                 <div class="flex items-center gap-3">
                     <p-inputnumber
+                        inputId="saisie-valeur"
                         [(ngModel)]="saisieForm.valeur"
                         name="valeur"
                         required
@@ -460,8 +470,16 @@
             </div>
 
             <div>
-                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">Commentaire</label>
+                <div class="flex items-center justify-between gap-2 mb-1">
+                    <label for="saisie-commentaire" class="block text-xs font-semibold text-[var(--heading-color)]">Commentaire</label>
+                    <app-ai-assist-button
+                        typeAssistance="REFORMULATION"
+                        [source]="sourceCommentaire"
+                        [contexte]="contexteIaSaisie"
+                        (accepter)="saisieForm.commentaire = $event" />
+                </div>
                 <textarea
+                    id="saisie-commentaire"
                     pTextarea
                     [(ngModel)]="saisieForm.commentaire"
                     name="commentaire"
@@ -472,8 +490,16 @@
             </div>
 
             <div>
-                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">Facteurs de contribution</label>
+                <div class="flex items-center justify-between gap-2 mb-1">
+                    <label for="saisie-facteurs" class="block text-xs font-semibold text-[var(--heading-color)]">Facteurs de contribution</label>
+                    <app-ai-assist-button
+                        typeAssistance="REFORMULATION"
+                        [source]="sourceFacteurs"
+                        [contexte]="contexteIaSaisie"
+                        (accepter)="saisieForm.facteursContribution = $event" />
+                </div>
                 <textarea
+                    id="saisie-facteurs"
                     pTextarea
                     [(ngModel)]="saisieForm.facteursContribution"
                     name="facteursContribution"
@@ -492,12 +518,12 @@
                     </span>
                 </div>
                 <div class="flex items-center gap-3">
-                    <label class="cursor-pointer">
+                    <label for="saisie-preuve" class="cursor-pointer">
                         <span class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[var(--surface-card)] border border-[#dddddd] dark:border-surface-600 hover:border-[#0084ca] rounded-[4px] transition-colors">
                             <i class="pi pi-upload !text-[10px]"></i>
                             Choisir un fichier
                         </span>
-                        <input type="file" class="hidden" (change)="onFichierChange($event)" />
+                        <input id="saisie-preuve" type="file" class="hidden" (change)="onFichierChange($event)" />
                     </label>
                     <span *ngIf="nomFichierChoisi" class="text-xs text-[var(--heading-color)] truncate flex-1">{{ nomFichierChoisi }}</span>
                     <span *ngIf="!nomFichierChoisi" class="text-xs text-[var(--text-color-secondary)] italic">Aucun fichier</span>
@@ -512,7 +538,8 @@
         <div class="flex justify-end gap-2 pt-2">
             <p-button label="Annuler" severity="secondary" [outlined]="true" size="small"
                       (onClick)="showSaisieDialog = false" />
-            <p-button label="Enregistrer"
+            <p-button siLicenceOuverte
+                      label="Enregistrer"
                       icon="pi pi-save"
                       severity="secondary"
                       size="small"
@@ -520,6 +547,7 @@
                       [disabled]="loadingFormDetail"
                       (onClick)="sauvegarder('brouillon')" />
             <p-button *ngIf="!estPilote"
+                      siLicenceOuverte
                       label="Enregistrer & soumettre"
                       icon="pi pi-send"
                       size="small"
@@ -527,6 +555,7 @@
                       [disabled]="loadingFormDetail"
                       (onClick)="sauvegarder('soumettre')" />
             <p-button *ngIf="estPilote"
+                      siLicenceOuverte
                       label="Enregistrer et valider"
                       icon="pi pi-check"
                       severity="success"
@@ -587,11 +616,12 @@
         </div>
 
         <form #decisionFormRef="ngForm">
-            <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+            <label for="decision-commentaire" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
                 Commentaire
                 <span *ngIf="motifObligatoire" class="text-rose-500 ml-1">*</span>
             </label>
             <textarea
+                id="decision-commentaire"
                 pTextarea
                 [(ngModel)]="decisionForm.commentaire"
                 name="commentaire"
@@ -627,6 +657,7 @@
                 (onClick)="confirmerDecision()" />
             <p-button
                 *ngIf="modeDecision === 'rejeter'"
+                siLicenceOuverte
                 label="Rejeter"
                 icon="pi pi-times"
                 severity="danger"
@@ -636,6 +667,7 @@
                 (onClick)="confirmerDecision()" />
             <p-button
                 *ngIf="modeDecision === 'valider'"
+                siLicenceOuverte
                 label="Valider"
                 icon="pi pi-check"
                 severity="success"
@@ -737,9 +769,9 @@
                 <span class="flex-1 text-xs font-medium text-[var(--heading-color)] truncate">{{ piece.nom }}</span>
                 <span class="text-[11px] text-[var(--text-color-secondary)]">{{ piece.deposeePar }}</span>
                 <div class="flex items-center gap-1">
-                    <p-button icon="pi pi-download" size="small" [text]="true" severity="secondary"
+                    <p-button icon="pi pi-download" ariaLabel="Télécharger la pièce jointe" size="small" [text]="true" severity="secondary"
                               pTooltip="Télécharger" (onClick)="telechargerPiece(piece)" />
-                    <p-button icon="pi pi-trash" size="small" [text]="true" severity="danger"
+                    <p-button siLicenceOuverte icon="pi pi-trash" ariaLabel="Supprimer la pièce jointe" size="small" [text]="true" severity="danger"
                               pTooltip="Supprimer"
                               [loading]="suppressingPiece === piece.id"
                               (onClick)="supprimerPiece(piece)" />
@@ -780,27 +812,27 @@
 
         <form #rectifFormRef="ngForm" class="space-y-4">
             <div>
-                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">Nouvelle valeur <span class="text-rose-500">*</span></label>
-                <p-inputnumber [(ngModel)]="rectifForm.valeur" name="valeur" required
+                <label for="rectif-valeur" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">Nouvelle valeur <span class="text-rose-500">*</span></label>
+                <p-inputnumber inputId="rectif-valeur" [(ngModel)]="rectifForm.valeur" name="valeur" required
                                [minFractionDigits]="0" [maxFractionDigits]="4" styleClass="w-full" />
             </div>
             <div>
-                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">Motif de la rectification <span class="text-rose-500">*</span></label>
-                <textarea pTextarea [(ngModel)]="rectifForm.motif" name="motif" required rows="2"
+                <label for="rectif-motif" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">Motif de la rectification <span class="text-rose-500">*</span></label>
+                <textarea id="rectif-motif" pTextarea [(ngModel)]="rectifForm.motif" name="motif" required rows="2"
                           placeholder="Pourquoi la valeur validée est-elle erronée…" class="w-full resize-none"></textarea>
             </div>
             <div>
-                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">Commentaire</label>
-                <textarea pTextarea [(ngModel)]="rectifForm.commentaire" name="commentaire" rows="2" class="w-full resize-none"></textarea>
+                <label for="rectif-commentaire" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">Commentaire</label>
+                <textarea id="rectif-commentaire" pTextarea [(ngModel)]="rectifForm.commentaire" name="commentaire" rows="2" class="w-full resize-none"></textarea>
             </div>
             <div class="border border-dashed border-[#dddddd] dark:border-surface-600 rounded-[5px] p-3">
                 <div class="text-xs font-semibold text-[var(--heading-color)] mb-1.5"><i class="pi pi-paperclip mr-1"></i>Nouvelle pièce justificative</div>
                 <div class="flex items-center gap-3">
-                    <label class="cursor-pointer">
+                    <label for="rectif-preuve" class="cursor-pointer">
                         <span class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[var(--surface-card)] border border-[#dddddd] dark:border-surface-600 hover:border-[#0084ca] rounded-[4px]">
                             <i class="pi pi-upload !text-[10px]"></i> Choisir un fichier
                         </span>
-                        <input type="file" class="hidden" (change)="onRectifFichierChange($event)" />
+                        <input id="rectif-preuve" type="file" class="hidden" (change)="onRectifFichierChange($event)" />
                     </label>
                     <span class="text-xs truncate flex-1" [class.italic]="!rectifNomFichier">{{ rectifNomFichier || 'Aucun fichier' }}</span>
                 </div>
@@ -811,10 +843,12 @@
     <ng-template pTemplate="footer">
         <div class="flex justify-end gap-2 pt-2">
             <p-button label="Annuler" severity="secondary" [outlined]="true" size="small" (onClick)="showRectifDialog = false" />
-            <p-button label="Enregistrer" icon="pi pi-save" severity="secondary" size="small"
+            <p-button siLicenceOuverte label="Enregistrer" icon="pi pi-save" severity="secondary" size="small"
                       [loading]="savingRectif" [disabled]="!rectifForm.motif" (onClick)="sauvegarderRectification(false)" />
-            <p-button label="Enregistrer & soumettre" icon="pi pi-send" size="small"
+            <p-button siLicenceOuverte label="Enregistrer & soumettre" icon="pi pi-send" size="small"
                       [loading]="savingRectif" [disabled]="!rectifForm.motif" (onClick)="sauvegarderRectification(true)" />
         </div>
     </ng-template>
 </p-dialog>
+
+<p-confirmdialog key="pilotageSaisie" [style]="{ width: '26rem', maxWidth: '95vw' }" />

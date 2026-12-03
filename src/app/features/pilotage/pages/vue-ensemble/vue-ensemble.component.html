@@ -23,37 +23,46 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-2.5">
-        <p-select
+        <app-select-input
+            class="min-w-[240px]"
             [(ngModel)]="selectedProcessus"
             [options]="processus"
             optionLabel="libelleLong"
             placeholder="Sélectionner un processus…"
-            [loading]="loadingProcessus"
-            (ngModelChange)="onProcessusChange()"
-            styleClass="min-w-[240px]">
-            <ng-template pTemplate="item" let-p>
-                <div class="flex flex-col py-0.5">
-                    <span class="font-medium text-sm text-[var(--heading-color)]">{{ p.libelleLong }}</span>
-                    <span class="text-xs text-[var(--text-color-secondary)]">{{ p.typeProcessusLibelle }}</span>
-                </div>
-            </ng-template>
-        </p-select>
+            [showClear]="false"
+            [filter]="processus.length > 5"
+            [disabled]="loadingProcessus"
+            (selectionChange)="onProcessusChange()" />
 
-        <p-select
+        <app-select-input
+            class="min-w-[180px]"
             [(ngModel)]="selectedFenetreCle"
             [options]="fenetres"
             optionLabel="libelle"
             optionValue="cle"
             placeholder="Toute la période"
-            [disabled]="!tdb && !loadingTdb"
-            [loading]="loadingFenetres"
-            (ngModelChange)="onFenetreChange()"
-            styleClass="min-w-[180px]" />
+            [showClear]="false"
+            [disabled]="(!tdb && !loadingTdb) || loadingFenetres"
+            (selectionChange)="onFenetreChange()" />
     </div>
 </div>
 
-<!-- 3. État vide — aucun processus accessible -->
-<div *ngIf="!loadingProcessus && !loadingTdb && processus.length === 0"
+<!-- 3. État d'erreur — échec du chargement -->
+<div *ngIf="!loadingProcessus && erreurChargementProcessus"
+     class="bg-[var(--surface-card)] border border-rose-200 dark:border-rose-800/60 rounded-[5px] shadow-card flex flex-col items-center justify-center py-14 px-4 text-center">
+    <div class="w-12 h-12 rounded-[5px] bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center mb-3">
+        <i class="pi pi-exclamation-triangle !text-2xl"></i>
+    </div>
+    <div class="text-sm font-bold text-[var(--heading-color)]">Chargement des processus impossible</div>
+    <p class="text-xs text-[var(--text-color-secondary)] max-w-md m-0 mt-1 mb-4 leading-relaxed">
+        {{ erreurChargementProcessus }}
+    </p>
+    <p-button label="Réessayer" icon="pi pi-refresh" size="small" [outlined]="true" severity="secondary"
+              (onClick)="chargerProcessus()" />
+</div>
+
+<!-- 3b. État vide — aucun processus accessible -->
+<div *ngIf="!loadingProcessus && !loadingTdb && !erreurChargementProcessus && processus.length === 0"
      class="bg-[var(--surface-card)] border border-[#dddddd] dark:border-surface-700 rounded-[5px] shadow-card flex flex-col items-center justify-center py-16 px-4 text-center">
     <div class="w-12 h-12 rounded-[5px] bg-[#0ea5e9]/10 text-[#0084ca] dark:text-sky-400 flex items-center justify-center mb-3">
         <i class="pi pi-chart-line !text-2xl"></i>

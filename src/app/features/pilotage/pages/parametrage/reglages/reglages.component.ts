@@ -2,19 +2,21 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NgPrimeModule } from '@prime-ng';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
 import { Subject, forkJoin } from 'rxjs';
 import { takeUntil, finalize } from 'rxjs/operators';
 
 import { ParametragePilotageService } from '../../../services/parametrage-pilotage.service';
 import { ReglagesPilotageDto, ExerciceDto } from '../../../models/pilotage.models';
 import { StatutExercice } from '../../../models/pilotage.enums';
+import { AlertService } from '@shared/alert-message/alert-message.service';
 import { HeaderPage } from '@shared/header-page/header-page';
+import { LicenceOuverteDirective } from '@shared/licence/licence-ouverte.directive';
 
 @Component({
     selector: 'app-pilotage-reglages',
     standalone: true,
-    imports: [CommonModule, FormsModule, NgPrimeModule, HeaderPage],
+    imports: [CommonModule, FormsModule, NgPrimeModule, HeaderPage, LicenceOuverteDirective],
     templateUrl: './reglages.component.html'
 })
 export class ReglagesComponent implements OnInit, OnDestroy {
@@ -42,11 +44,6 @@ export class ReglagesComponent implements OnInit, OnDestroy {
     exerciceDateDebut: Date | null = null;
     exerciceDateFin: Date | null = null;
 
-    // ─── Clôture ──────────────────────────────────────────────────────────────
-    showCloturerDialog = false;
-    cloturantExercice: ExerciceDto | null = null;
-    cloturant = false;
-
     // ─── UI ───────────────────────────────────────────────────────────────────
     activeTab = 'reglages';
     skeletonRange = [1, 2, 3];
@@ -54,7 +51,8 @@ export class ReglagesComponent implements OnInit, OnDestroy {
 
     constructor(
         private parametrageService: ParametragePilotageService,
-        private messageService: MessageService
+        private alertService: AlertService,
+        private confirmationService: ConfirmationService
     ) {}
 
     ngOnInit(): void {
@@ -70,7 +68,8 @@ export class ReglagesComponent implements OnInit, OnDestroy {
             next: (res) => {
                 this.reglages = res.reglages;
                 this.exercices = res.exercices;
-            }
+            },
+            error: (err) => this.alertService.handleHttpError(err, 'Impossible de charger les réglages du pilotage.')
         });
     }
 
@@ -83,12 +82,9 @@ export class ReglagesComponent implements OnInit, OnDestroy {
             .subscribe({
                 next: (r) => {
                     this.reglages = r;
-                    this.messageService.add({ severity: 'success', summary: 'Enregistré', detail: 'Réglages mis à jour.' });
+                    this.alertService.showSuccess('Réglages mis à jour.', 'Enregistré');
                 },
-                error: (err) => this.messageService.add({
-                    severity: 'error', summary: 'Erreur',
-                    detail: err?.error?.message ?? 'L\'enregistrement a échoué.', life: 7000
-                })
+                error: (err) => this.alertService.handleHttpError(err, "L'enregistrement a échoué.")
             });
     }
 
@@ -128,42 +124,33 @@ export class ReglagesComponent implements OnInit, OnDestroy {
                     this.exercices = this.editingExerciceId
                         ? this.exercices.map(e => e.id === ex.id ? ex : e)
                         : [...this.exercices, ex];
-                    this.messageService.add({
-                        severity: 'success', summary: 'Succès',
-                        detail: this.editingExerciceId ? 'Exercice mis à jour.' : 'Exercice créé.'
-                    });
+                    this.alertService.showSuccess(this.editingExerciceId ? 'Exercice mis à jour.' : 'Exercice créé.');
                 },
-                error: (err) => this.messageService.add({
-                    severity: 'error', summary: 'Erreur',
-                    detail: err?.error?.message ?? 'L\'enregistrement a échoué.', life: 7000
-                })
+                error: (err) => this.alertService.handleHttpError(err, "L'enregistrement a échoué.")
             });
     }
 
     ouvrirCloturer(ex: ExerciceDto): void {
-        this.cloturantExercice = ex;
-        this.showCloturerDialog = true;
-    }
-
-    confirmerCloture(): void {
-        if (!this.cloturantExercice?.id) return;
-        this.cloturant = true;
-        this.parametrageService.cloturerExercice(this.cloturantExercice.id, true)
-            .pipe(takeUntil(this.destroy$), finalize(() => this.cloturant = false))
-            .subscribe({
-                next: (ex) => {
-                    this.showCloturerDialog = false;
-                    this.exercices = this.exercices.map(e => e.id === ex.id ? ex : e);
-                    this.messageService.add({
-                        severity: 'warn', summary: 'Clôturé',
-                        detail: `L'exercice ${ex.libelle} a été clôturé.`
+        if (!ex?.id) return;
+        this.confirmationService.confirm({
+            key: 'pilotageReglages',
+            header: "Clôturer l'exercice",
+            message: `Cette action est irréversible. L'exercice « ${ex.libelle} » sera clôturé et aucune nouvelle saisie ne sera possible. Confirmez-vous ?`,
+            icon: 'pi pi-exclamation-triangle',
+            rejectButtonProps: { label: 'Annuler', severity: 'secondary', outlined: true, size: 'small' },
+            acceptButtonProps: { label: 'Clôturer', icon: 'pi pi-lock', severity: 'warn', size: 'small' },
+            accept: () => {
+                this.parametrageService.cloturerExercice(ex.id!, true)
+                    .pipe(takeUntil(this.destroy$))
+                    .subscribe({
+                        next: (updated) => {
+                            this.exercices = this.exercices.map(e => e.id === updated.id ? updated : e);
+                            this.alertService.showWarning(`L'exercice ${updated.libelle} a été clôturé.`, 'Clôturé');
+                        },
+                        error: (err) => this.alertService.handleHttpError(err, 'La clôture a échoué.')
                     });
-                },
-                error: (err) => this.messageService.add({
-                    severity: 'error', summary: 'Erreur',
-                    detail: err?.error?.message ?? 'La clôture a échoué.', life: 7000
-                })
-            });
+            }
+        });
     }
 
     get exerciceDialogueTitre(): string {

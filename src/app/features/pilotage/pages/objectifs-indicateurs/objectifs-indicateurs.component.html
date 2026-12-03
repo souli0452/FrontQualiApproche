@@ -11,25 +11,29 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-2.5">
-        <p-select
+        <app-select-input
+            class="min-w-[230px]"
             [(ngModel)]="selectedProcessus"
             [options]="processus"
             optionLabel="libelleLong"
+            [showClear]="false"
+            [filter]="processus.length > 5"
+            [disabled]="loadingData"
             placeholder="Sélectionner un processus…"
-            [loading]="loadingData"
-            (ngModelChange)="onProcessusChange()"
-            styleClass="min-w-[230px]" />
+            (selectionChange)="onProcessusChange()" />
 
-        <p-select
+        <app-select-input
+            class="min-w-[175px]"
             [(ngModel)]="selectedExerciceId"
             [options]="exercices"
             optionLabel="libelle"
             optionValue="id"
+            [showClear]="true"
             placeholder="Tous les exercices"
-            (ngModelChange)="onExerciceChange()"
-            styleClass="min-w-[175px]" />
+            (selectionChange)="onExerciceChange()" />
 
         <p-button
+            siLicenceOuverte
             label="Nouvel objectif"
             icon="pi pi-plus"
             severity="primary"
@@ -56,7 +60,7 @@
     <p class="text-xs text-[var(--text-color-secondary)] mt-1 mb-4 max-w-sm">
         Commencez par créer un objectif pour structurer les indicateurs de ce processus.
     </p>
-    <p-button label="Créer le premier objectif" icon="pi pi-plus" size="small" (onClick)="ouvrirCreerObjectif()" />
+    <p-button siLicenceOuverte label="Créer le premier objectif" icon="pi pi-plus" size="small" (onClick)="ouvrirCreerObjectif()" />
 </div>
 
 <!-- 4. Liste des objectifs -->
@@ -65,9 +69,14 @@
          class="rounded-[5px] border border-[#dddddd] dark:border-surface-700 bg-[var(--surface-card)] shadow-card overflow-hidden mb-3">
 
         <!-- En-tête objectif -->
-        <div class="flex flex-wrap sm:flex-nowrap items-center gap-3 px-4 py-3 cursor-pointer select-none
-                    hover:bg-surface-50 dark:hover:bg-surface-800/60 transition-colors"
-             (click)="toggleObjectif(obj.id)">
+        <div role="button"
+             tabindex="0"
+             [attr.aria-expanded]="expandedObjectifs.has(obj.id)"
+             class="flex flex-wrap sm:flex-nowrap items-center gap-3 px-4 py-3 cursor-pointer select-none
+                    hover:bg-surface-50 dark:hover:bg-surface-800/60 transition-colors focus-visible:outline-2 focus-visible:outline-[#0084ca]"
+             (click)="toggleObjectif(obj.id)"
+             (keydown.enter)="toggleObjectif(obj.id)"
+             (keydown.space)="$event.preventDefault(); toggleObjectif(obj.id)">
 
             <span class="font-mono text-xs font-bold text-[#0084ca] dark:text-sky-400 bg-[#0ea5e9]/10 border border-[#0ea5e9]/25 px-2 py-0.5 rounded-[4px] shrink-0">
                 {{ obj.code }}
@@ -92,7 +101,9 @@
                 </span>
 
                 <p-button
+                    siLicenceOuverte
                     icon="pi pi-pencil"
+                    ariaLabel="Modifier l'objectif"
                     size="small"
                     [text]="true"
                     severity="secondary"
@@ -101,7 +112,9 @@
                     (onClick)="ouvrirEditerObjectif(obj); $event.stopPropagation()" />
 
                 <p-button
+                    siLicenceOuverte
                     icon="pi pi-plus"
+                    ariaLabel="Ajouter un indicateur"
                     size="small"
                     [text]="true"
                     severity="info"
@@ -128,7 +141,7 @@
                         <i class="pi pi-info-circle text-xs"></i>
                         Aucun indicateur rattaché à cet objectif.
                     </span>
-                    <p-button label="Ajouter un indicateur" icon="pi pi-plus" size="small" [text]="true"
+                    <p-button siLicenceOuverte label="Ajouter un indicateur" icon="pi pi-plus" size="small" [text]="true"
                               (onClick)="ouvrirCreerIndicateur(obj.id)" />
                 </div>
 
@@ -172,7 +185,9 @@
                     <div class="flex items-center gap-1 shrink-0">
                         <p-button
                             *ngIf="ind.actif"
+                            siLicenceOuverte
                             icon="pi pi-pencil"
+                            ariaLabel="Modifier l'indicateur"
                             size="small"
                             [text]="true"
                             severity="secondary"
@@ -181,7 +196,9 @@
                             (onClick)="ouvrirEditerIndicateur(ind)" />
                         <p-button
                             *ngIf="ind.actif"
+                            siLicenceOuverte
                             icon="pi pi-ban"
+                            ariaLabel="Désactiver l'indicateur"
                             size="small"
                             [text]="true"
                             severity="danger"
@@ -213,10 +230,11 @@
     <form #objFormRef="ngForm" class="space-y-4 pt-1" (ngSubmit)="sauvegarderObjectif()">
 
         <div>
-            <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+            <label for="obj-intitule" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
                 Intitulé <span class="text-rose-500">*</span>
             </label>
-            <input pInputText
+            <input id="obj-intitule"
+                   pInputText
                    [(ngModel)]="objForm.intitule"
                    name="intitule"
                    required
@@ -226,38 +244,41 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+                <label for="obj-type" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
                     Type d'objectif <span class="text-rose-500">*</span>
                 </label>
-                <p-select
+                <app-select-input
+                    inputId="obj-type"
                     [(ngModel)]="objForm.typeObjectifId"
                     name="typeObjectifId"
-                    required
+                    [required]="true"
                     [options]="typesObjectif"
                     optionLabel="libelle"
                     optionValue="id"
-                    placeholder="Choisir un type"
-                    styleClass="w-full" />
+                    [showClear]="false"
+                    placeholder="Choisir un type" />
             </div>
 
             <div>
-                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+                <label for="obj-exercice" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
                     Exercice <span class="text-rose-500">*</span>
                 </label>
-                <p-select
+                <app-select-input
+                    inputId="obj-exercice"
                     [(ngModel)]="objForm.exerciceId"
                     name="exerciceId"
-                    required
+                    [required]="true"
                     [options]="exercices"
                     optionLabel="libelle"
                     optionValue="id"
-                    placeholder="Choisir un exercice"
-                    styleClass="w-full" />
+                    [showClear]="false"
+                    placeholder="Choisir un exercice" />
             </div>
 
             <div>
-                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">Date début</label>
+                <label for="obj-date-debut" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">Date début</label>
                 <p-datepicker
+                    inputId="obj-date-debut"
                     [(ngModel)]="objDateDebut"
                     name="dateDebut"
                     dateFormat="dd/mm/yy"
@@ -266,8 +287,9 @@
             </div>
 
             <div>
-                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">Date fin</label>
+                <label for="obj-date-fin" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">Date fin</label>
                 <p-datepicker
+                    inputId="obj-date-fin"
                     [(ngModel)]="objDateFin"
                     name="dateFin"
                     dateFormat="dd/mm/yy"
@@ -277,21 +299,28 @@
         </div>
 
         <div *ngIf="objectifsParents.length > 0">
-            <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">Objectif parent</label>
-            <p-select
+            <label for="obj-parent" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">Objectif parent</label>
+            <app-select-input
+                inputId="obj-parent"
                 [(ngModel)]="objForm.objectifParentId"
                 name="objectifParentId"
                 [options]="objectifsParents"
                 optionLabel="intitule"
                 optionValue="id"
                 placeholder="Aucun (objectif racine)"
-                [showClear]="true"
-                styleClass="w-full" />
+                [showClear]="true" />
         </div>
 
         <div>
-            <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">Description</label>
+            <div class="flex items-center justify-between gap-2 mb-1">
+                <label for="obj-description" class="block text-xs font-semibold text-[var(--heading-color)]">Description</label>
+                <app-ai-assist-button
+                    typeAssistance="REFORMULATION"
+                    [source]="sourceObjDescription"
+                    (accepter)="objForm.description = $event" />
+            </div>
             <textarea
+                id="obj-description"
                 pTextarea
                 [(ngModel)]="objForm.description"
                 name="description"
@@ -307,7 +336,8 @@
         <div class="flex justify-end gap-2 pt-2">
             <p-button label="Annuler" severity="secondary" [outlined]="true" size="small"
                       (onClick)="showObjDialog = false" />
-            <p-button [label]="editingObjId ? 'Mettre à jour' : 'Créer l\'objectif'"
+            <p-button siLicenceOuverte
+                      [label]="editingObjId ? 'Mettre à jour' : 'Créer l\'objectif'"
                       icon="pi pi-save"
                       size="small"
                       [loading]="savingObj"
@@ -332,10 +362,11 @@
     <form #indFormRef="ngForm" class="space-y-4 pt-1">
 
         <div>
-            <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+            <label for="ind-intitule" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
                 Intitulé <span class="text-rose-500">*</span>
             </label>
-            <input pInputText
+            <input id="ind-intitule"
+                   pInputText
                    [(ngModel)]="indForm.intitule"
                    name="intitule"
                    required
@@ -345,67 +376,69 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+                <label for="ind-unite" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
                     Unité de mesure <span class="text-rose-500">*</span>
                 </label>
-                <p-select
+                <app-select-input
+                    inputId="ind-unite"
                     [(ngModel)]="indForm.uniteMesureId"
                     name="uniteMesureId"
-                    required
-                    [options]="unitesMesure"
-                    optionLabel="libelle"
-                    optionValue="id"
-                    placeholder="Choisir une unité"
-                    styleClass="w-full">
-                    <ng-template pTemplate="item" let-u>
-                        <span>{{ u.libelle }} <span class="text-[var(--text-color-secondary)] text-xs">({{ u.symbole }})</span></span>
-                    </ng-template>
-                </p-select>
+                    [required]="true"
+                    [options]="unitesMesureOptions"
+                    optionLabel="label"
+                    optionValue="value"
+                    [showClear]="false"
+                    [filter]="true"
+                    placeholder="Choisir une unité" />
             </div>
 
             <div>
-                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+                <label for="ind-sens" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
                     Sens <span class="text-rose-500">*</span>
                 </label>
-                <p-select
+                <app-select-input
+                    inputId="ind-sens"
                     [(ngModel)]="indForm.sens"
                     name="sens"
-                    required
+                    [required]="true"
                     [options]="listes?.sens ?? []"
                     optionLabel="libelle"
                     optionValue="code"
-                    styleClass="w-full" />
+                    [showClear]="false" />
             </div>
 
             <div>
-                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+                <label for="ind-frequence" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
                     Fréquence <span class="text-rose-500">*</span>
                 </label>
-                <p-select
+                <app-select-input
+                    inputId="ind-frequence"
                     [(ngModel)]="indForm.frequence"
                     name="frequence"
-                    required
+                    [required]="true"
                     [options]="listes?.frequences ?? []"
                     optionLabel="libelle"
                     optionValue="code"
-                    styleClass="w-full" />
+                    [showClear]="false" />
             </div>
 
             <div>
-                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+                <label for="ind-poids" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
                     Poids <span class="text-rose-500">*</span>
                 </label>
-                <p-select
+                <app-select-input
                     *ngIf="ponderationsOptions.length > 0; else poidsInput"
+                    inputId="ind-poids"
                     [(ngModel)]="indForm.poids"
                     name="poids"
-                    required
+                    [required]="true"
                     [options]="ponderationsOptions"
                     optionLabel="label"
                     optionValue="value"
-                    styleClass="w-full" />
+                    [showClear]="false" />
                 <ng-template #poidsInput>
                     <p-inputnumber
+                        inputId="ind-poids"
                         [(ngModel)]="indForm.poids"
                         name="poids"
                         required
@@ -415,10 +448,11 @@
             </div>
 
             <div>
-                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+                <label for="ind-cible" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
                     Cible <span class="text-rose-500">*</span>
                 </label>
                 <p-inputnumber
+                    inputId="ind-cible"
                     [(ngModel)]="indForm.cible"
                     name="cible"
                     required
@@ -428,10 +462,11 @@
             </div>
 
             <div>
-                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+                <label for="ind-seuil-critique" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
                     Seuil critique <span class="text-rose-500">*</span>
                 </label>
                 <p-inputnumber
+                    inputId="ind-seuil-critique"
                     [(ngModel)]="indForm.seuilCritique"
                     name="seuilCritique"
                     required
@@ -441,24 +476,26 @@
             </div>
 
             <div>
-                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+                <label for="ind-origine" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
                     Origine des données <span class="text-rose-500">*</span>
                 </label>
-                <p-select
+                <app-select-input
+                    inputId="ind-origine"
                     [(ngModel)]="indForm.origine"
                     name="origine"
-                    required
+                    [required]="true"
                     [options]="listes?.origines ?? []"
                     optionLabel="libelle"
                     optionValue="code"
-                    styleClass="w-full" />
+                    [showClear]="false" />
             </div>
 
             <div>
-                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+                <label for="ind-delai-saisie" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
                     Délai de saisie (jours)
                 </label>
                 <p-inputnumber
+                    inputId="ind-delai-saisie"
                     [(ngModel)]="indForm.delaiSaisieJours"
                     name="delaiSaisieJours"
                     [min]="0"
@@ -467,10 +504,11 @@
             </div>
 
             <div>
-                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+                <label for="ind-date-activation" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
                     Date d'activation
                 </label>
                 <p-datepicker
+                    inputId="ind-date-activation"
                     [(ngModel)]="indDateActivation"
                     name="dateActivation"
                     dateFormat="dd/mm/yy"
@@ -480,10 +518,11 @@
         </div>
 
         <div>
-            <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+            <label for="ind-responsable-mesure" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
                 Responsable de la mesure <span class="text-rose-500">*</span>
             </label>
-            <p-select
+            <app-select-input
+                inputId="ind-responsable-mesure"
                 [(ngModel)]="indForm.responsableMesureId"
                 name="responsableMesureId"
                 [options]="personnes"
@@ -491,10 +530,9 @@
                 optionValue="id"
                 [filter]="true"
                 filterBy="nom"
+                [showClear]="false"
                 placeholder="Qui saisit les résultats…"
-                required
-                appendTo="body"
-                styleClass="w-full" />
+                [required]="true" />
         </div>
 
         <div class="flex items-center gap-3">
@@ -520,10 +558,11 @@
                 </label>
             </div>
             <div *ngIf="indForm.doubleValidation">
-                <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+                <label for="ind-autorite-validation" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
                     Personne qui confirme les résultats <span class="text-rose-500">*</span>
                 </label>
-                <p-select
+                <app-select-input
+                    inputId="ind-autorite-validation"
                     [(ngModel)]="indForm.autoriteValidationId"
                     name="autoriteValidationId"
                     [options]="personnes"
@@ -531,10 +570,9 @@
                     optionValue="id"
                     [filter]="true"
                     filterBy="nom"
+                    [showClear]="false"
                     placeholder="SG, DG…"
-                    required
-                    appendTo="body"
-                    styleClass="w-full" />
+                    [required]="true" />
                 <p class="text-[11px] text-[var(--text-color-secondary)] mt-1 mb-0">
                     Validé par le pilote, un résultat ne compte qu'une fois confirmé par cette personne. Elle ne peut pas être le pilote.
                 </p>
@@ -542,8 +580,9 @@
         </div>
 
         <div>
-            <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">Mode de calcul</label>
-            <input pInputText
+            <label for="ind-mode-calcul" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">Mode de calcul</label>
+            <input id="ind-mode-calcul"
+                   pInputText
                    [(ngModel)]="indForm.modeCalcul"
                    name="modeCalcul"
                    placeholder="Ex : Somme des réponses positives / total réponses × 100"
@@ -551,8 +590,15 @@
         </div>
 
         <div>
-            <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">Définition / description</label>
+            <div class="flex items-center justify-between gap-2 mb-1">
+                <label for="ind-definition" class="block text-xs font-semibold text-[var(--heading-color)]">Définition / description</label>
+                <app-ai-assist-button
+                    typeAssistance="REFORMULATION"
+                    [source]="sourceIndDefinition"
+                    (accepter)="indForm.definition = $event" />
+            </div>
             <textarea
+                id="ind-definition"
                 pTextarea
                 [(ngModel)]="indForm.definition"
                 name="definition"
@@ -568,7 +614,8 @@
         <div class="flex justify-end gap-2 pt-2">
             <p-button label="Annuler" severity="secondary" [outlined]="true" size="small"
                       (onClick)="showIndDialog = false" />
-            <p-button [label]="editingIndId ? 'Mettre à jour' : 'Créer l\'indicateur'"
+            <p-button siLicenceOuverte
+                      [label]="editingIndId ? 'Mettre à jour' : 'Créer l\'indicateur'"
                       icon="pi pi-save"
                       size="small"
                       [loading]="savingInd"
@@ -598,10 +645,11 @@
         </div>
 
         <div>
-            <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+            <label for="desact-date" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
                 Date d'arrêt <span class="text-rose-500">*</span>
             </label>
             <p-datepicker
+                inputId="desact-date"
                 [(ngModel)]="desactDate"
                 name="dateArret"
                 required
@@ -611,10 +659,11 @@
         </div>
 
         <div>
-            <label class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+            <label for="desact-motif" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
                 Motif <span class="text-rose-500">*</span>
             </label>
             <textarea
+                id="desact-motif"
                 pTextarea
                 [(ngModel)]="desactForm.motif"
                 name="motif"
@@ -631,7 +680,8 @@
         <div class="flex justify-end gap-2 pt-2">
             <p-button label="Annuler" severity="secondary" [outlined]="true" size="small"
                       (onClick)="showDesactDialog = false" />
-            <p-button label="Confirmer la désactivation"
+            <p-button siLicenceOuverte
+                      label="Confirmer la désactivation"
                       icon="pi pi-ban"
                       severity="danger"
                       size="small"

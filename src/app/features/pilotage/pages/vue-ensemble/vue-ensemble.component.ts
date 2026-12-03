@@ -11,9 +11,11 @@ import {
     ApexStroke, ApexMarkers, ApexGrid, ApexTooltip, ApexDataLabels
 } from 'ng-apexcharts';
 
+import { AlertService } from '@shared/alert-message/alert-message.service';
 import { KpiCardComponent, KpiCardColor } from '@shared/kpi-card/kpi-card.component';
 import { SmartAlertBannerComponent } from '@shared/smart-alert-banner/smart-alert-banner.component';
 import { SmartAlertItem } from '@shared/smart-alert-banner/smart-alert-banner.model';
+import { SelectInputComponent } from '@shared/ui/select-input/select-input.component';
 
 import { ProcessusPilotageService } from '../../services/processus-pilotage.service';
 import { TableauDeBordService } from '../../services/tableau-de-bord.service';
@@ -46,7 +48,7 @@ interface PilotageKpiItem {
     standalone: true,
     imports: [
         CommonModule, FormsModule, RouterModule, NgPrimeModule, NgApexchartsModule,
-        KpiCardComponent, SmartAlertBannerComponent,
+        KpiCardComponent, SmartAlertBannerComponent, SelectInputComponent,
         IndiceGaugeComponent, StatutBadgeComponent, AlerteBadgeComponent,
         TendanceArrowComponent, ValeurUniteComponent
     ],
@@ -115,9 +117,12 @@ export class VueEnsembleComponent implements OnInit, OnDestroy {
 
     skeletonRange = [1, 2, 3, 4];
 
+    erreurChargementProcessus: string | null = null;
+
     constructor(
         private processusService: ProcessusPilotageService,
         private tdbService: TableauDeBordService,
+        private alertService: AlertService,
         private router: Router
     ) {}
 
@@ -128,8 +133,9 @@ export class VueEnsembleComponent implements OnInit, OnDestroy {
 
     // ─── Chargement ─────────────────────────────────────────────────────────────
 
-    private chargerProcessus(): void {
+    chargerProcessus(): void {
         this.loadingProcessus = true;
+        this.erreurChargementProcessus = null;
         this.processusService.getProcessus()
             .pipe(takeUntil(this.destroy$), finalize(() => this.loadingProcessus = false))
             .subscribe({
@@ -139,6 +145,14 @@ export class VueEnsembleComponent implements OnInit, OnDestroy {
                         this.selectedProcessus = liste[0];
                         this.onProcessusChange();
                     }
+                },
+                error: (err) => {
+                    const detail = err?.error?.message
+                        ?? (err?.status === 503
+                            ? 'Le service de pilotage est momentanément indisponible.'
+                            : 'Impossible de charger les processus de pilotage.');
+                    this.erreurChargementProcessus = detail;
+                    this.alertService.handleHttpError(err, detail);
                 }
             });
     }

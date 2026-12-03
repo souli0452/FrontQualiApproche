@@ -2,9 +2,12 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NgPrimeModule } from '@prime-ng';
-import { MessageService } from 'primeng/api';
 import { Subject, interval } from 'rxjs';
 import { takeUntil, finalize, takeWhile, switchMap } from 'rxjs/operators';
+
+import { AlertService } from '@shared/alert-message/alert-message.service';
+import { LicenceOuverteDirective } from '@shared/licence/licence-ouverte.directive';
+import { SelectInputComponent } from '@shared/ui/select-input/select-input.component';
 
 import { ProcessusPilotageService } from '../../services/processus-pilotage.service';
 import { JournalService } from '../../services/journal.service';
@@ -25,7 +28,14 @@ import { AlerteBadgeComponent } from '../../components/alerte-badge/alerte-badge
 @Component({
     selector: 'app-pilotage-historique',
     standalone: true,
-    imports: [CommonModule, FormsModule, NgPrimeModule, AlerteBadgeComponent],
+    imports: [
+        CommonModule,
+        FormsModule,
+        NgPrimeModule,
+        AlerteBadgeComponent,
+        SelectInputComponent,
+        LicenceOuverteDirective
+    ],
     templateUrl: './historique.component.html'
 })
 export class HistoriqueComponent implements OnInit, OnDestroy {
@@ -97,7 +107,7 @@ export class HistoriqueComponent implements OnInit, OnDestroy {
         private alerteService: AlerteService,
         private parametrageService: ParametragePilotageService,
         private tdbService: TableauDeBordService,
-        private messageService: MessageService
+        private alertService: AlertService
     ) {}
 
     ngOnInit(): void {
@@ -111,7 +121,8 @@ export class HistoriqueComponent implements OnInit, OnDestroy {
                         this.selectedProcessus = liste[0];
                         this.chargerTout();
                     }
-                }
+                },
+                error: (err) => this.alertService.handleHttpError(err, 'Impossible de charger les processus de pilotage.')
             });
 
         this.parametrageService.getExercices()
@@ -201,13 +212,10 @@ export class HistoriqueComponent implements OnInit, OnDestroy {
                 next: (exp) => {
                     this.showExportForm = false;
                     this.exports = [exp, ...this.exports];
-                    this.messageService.add({ severity: 'info', summary: 'Génération lancée', detail: 'Le rapport est en cours de génération.' });
+                    this.alertService.showInfo('Le rapport est en cours de génération.', 'Génération lancée');
                     this.lancerPolling();
                 },
-                error: (err) => this.messageService.add({
-                    severity: 'error', summary: 'Erreur',
-                    detail: err?.error?.message ?? 'La génération a échoué.', life: 7000
-                })
+                error: (err) => this.alertService.handleHttpError(err, 'La génération a échoué.')
             });
     }
 
@@ -222,7 +230,8 @@ export class HistoriqueComponent implements OnInit, OnDestroy {
                     a.download = exp.nomFichier ?? `rapport-${exp.id}.${exp.format.toLowerCase()}`;
                     a.click();
                     URL.revokeObjectURL(url);
-                }
+                },
+                error: (err) => this.alertService.handleHttpError(err, 'Le téléchargement a échoué.')
             });
     }
 
@@ -232,9 +241,10 @@ export class HistoriqueComponent implements OnInit, OnDestroy {
             .subscribe({
                 next: (updated) => {
                     this.exports = this.exports.map(e => e.id === updated.id ? updated : e);
-                    this.messageService.add({ severity: 'info', summary: 'Relancé', detail: 'Génération relancée.' });
+                    this.alertService.showInfo('Génération relancée.', 'Relancé');
                     this.lancerPolling();
-                }
+                },
+                error: (err) => this.alertService.handleHttpError(err, 'Impossible de relancer la génération.')
             });
     }
 
@@ -266,12 +276,9 @@ export class HistoriqueComponent implements OnInit, OnDestroy {
             .subscribe({
                 next: (updated) => {
                     this.alertes = this.alertes.map(a => a.id === updated.id ? updated : a);
-                    this.messageService.add({ severity: 'success', summary: 'Traitée', detail: 'Alerte marquée comme traitée.' });
+                    this.alertService.showSuccess('Alerte marquée comme traitée.', 'Traitée');
                 },
-                error: (err) => this.messageService.add({
-                    severity: 'error', summary: 'Erreur',
-                    detail: err?.error?.message ?? 'Échec.', life: 5000
-                })
+                error: (err) => this.alertService.handleHttpError(err, 'Le traitement de cette alerte a échoué.')
             });
     }
 

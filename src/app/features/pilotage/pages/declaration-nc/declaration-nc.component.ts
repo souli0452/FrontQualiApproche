@@ -2,9 +2,13 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NgPrimeModule } from '@prime-ng';
-import { MessageService } from 'primeng/api';
 import { Subject } from 'rxjs';
 import { takeUntil, finalize } from 'rxjs/operators';
+
+import { AlertService } from '@shared/alert-message/alert-message.service';
+import { AiAssistButtonComponent } from '@shared/ia/ai-assist-button.component';
+import { LicenceOuverteDirective } from '@shared/licence/licence-ouverte.directive';
+import { SelectInputComponent } from '@shared/ui/select-input/select-input.component';
 
 import { ProcessusPilotageService } from '../../services/processus-pilotage.service';
 import { AlerteService } from '../../services/alerte.service';
@@ -20,7 +24,15 @@ import { AlerteBadgeComponent } from '../../components/alerte-badge/alerte-badge
 @Component({
     selector: 'app-pilotage-declaration-nc',
     standalone: true,
-    imports: [CommonModule, FormsModule, NgPrimeModule, AlerteBadgeComponent],
+    imports: [
+        CommonModule,
+        FormsModule,
+        NgPrimeModule,
+        AlerteBadgeComponent,
+        SelectInputComponent,
+        LicenceOuverteDirective,
+        AiAssistButtonComponent
+    ],
     templateUrl: './declaration-nc.component.html'
 })
 export class DeclarationNcComponent implements OnInit, OnDestroy {
@@ -58,8 +70,19 @@ export class DeclarationNcComponent implements OnInit, OnDestroy {
         private processusService: ProcessusPilotageService,
         private alerteService: AlerteService,
         private declarationNcService: DeclarationNcService,
-        private messageService: MessageService
+        private alertService: AlertService
     ) {}
+
+    readonly sourceDescriptionNc = (): string => this.form.description ?? '';
+
+    get contexteIaNc(): Record<string, string> {
+        if (!this.proposition) return {};
+        return {
+            processus: this.proposition.processusLibelle,
+            indicateur: this.proposition.indicateurCode,
+            periode: this.proposition.periodeLibelle
+        };
+    }
 
     ngOnInit(): void {
         this.loadingProcessus = true;
@@ -72,7 +95,8 @@ export class DeclarationNcComponent implements OnInit, OnDestroy {
                         this.selectedProcessus = liste[0];
                         this.chargerAlertes();
                     }
-                }
+                },
+                error: (err) => this.alertService.handleHttpError(err, 'Impossible de charger les processus de pilotage.')
             });
     }
 
@@ -87,7 +111,10 @@ export class DeclarationNcComponent implements OnInit, OnDestroy {
         this.loadingAlertes = true;
         this.alerteService.getByProcessus(this.selectedProcessus.id)
             .pipe(takeUntil(this.destroy$), finalize(() => this.loadingAlertes = false))
-            .subscribe({ next: (a) => this.alertes = a });
+            .subscribe({
+                next: (a) => this.alertes = a,
+                error: (err) => this.alertService.handleHttpError(err, 'Impossible de charger les alertes du processus.')
+            });
     }
 
     ouvrirDeclaration(alerte: AlerteDto): void {
@@ -109,6 +136,10 @@ export class DeclarationNcComponent implements OnInit, OnDestroy {
                         description: p.description,
                         alerteId: this.currentAlerteId ?? undefined
                     };
+                },
+                error: (err) => {
+                    this.showDialog = false;
+                    this.alertService.handleHttpError(err, 'Impossible de charger la proposition de non-conformité.');
                 }
             });
     }
@@ -122,17 +153,10 @@ export class DeclarationNcComponent implements OnInit, OnDestroy {
                 next: (dec) => {
                     this.showDialog = false;
                     this.declarationsRecentes = [dec, ...this.declarationsRecentes];
-                    this.messageService.add({
-                        severity: 'success',
-                        summary: 'NC déclarée',
-                        detail: `Non-conformité ${dec.numeroNc} créée avec succès.`
-                    });
+                    this.alertService.showSuccess(`Non-conformité ${dec.numeroNc} créée avec succès.`, 'NC déclarée');
                     this.chargerAlertes();
                 },
-                error: (err) => this.messageService.add({
-                    severity: 'error', summary: 'Erreur',
-                    detail: err?.error?.message ?? 'La déclaration a échoué.', life: 7000
-                })
+                error: (err) => this.alertService.handleHttpError(err, 'La déclaration a échoué.')
             });
     }
 

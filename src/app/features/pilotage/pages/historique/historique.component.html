@@ -10,14 +10,16 @@
         </span>
     </div>
 
-    <p-select
+    <app-select-input
+        class="min-w-[240px]"
         [options]="processus"
         [(ngModel)]="selectedProcessus"
         optionLabel="libelleLong"
-        [loading]="loadingProcessus"
-        (onChange)="onProcessusChange()"
-        placeholder="Sélectionner un processus…"
-        styleClass="min-w-[240px]" />
+        [showClear]="false"
+        [filter]="processus.length > 5"
+        [disabled]="loadingProcessus"
+        (selectionChange)="onProcessusChange()"
+        placeholder="Sélectionner un processus…" />
 </div>
 
 <!-- 2. Carte principale avec navigation segmentée -->
@@ -64,17 +66,19 @@
         </div>
 
         <!-- Contrôle contextuel à droite selon la vue active -->
-        <p-select
+        <app-select-input
             *ngIf="activeTab === 'journal'"
+            class="min-w-[190px]"
             [options]="actionTypeOptions"
             [(ngModel)]="journalFiltreType"
             optionLabel="label"
             optionValue="value"
-            (onChange)="onJournalFiltreChange()"
-            styleClass="min-w-[190px]" />
+            [showClear]="false"
+            (selectionChange)="onJournalFiltreChange()" />
 
         <p-button
             *ngIf="activeTab === 'exports'"
+            siLicenceOuverte
             label="Générer un rapport"
             icon="pi pi-plus"
             size="small"
@@ -215,6 +219,7 @@
                         (onClick)="telecharger(exp)" />
                     <p-button
                         *ngIf="exp.statut === StatutExport.ECHEC"
+                        siLicenceOuverte
                         icon="pi pi-refresh"
                         label="Relancer"
                         size="small"
@@ -274,6 +279,7 @@
 
                     <p-button
                         *ngIf="alerte.statut === StatutAlerte.ACTIVE"
+                        siLicenceOuverte
                         label="Traiter"
                         icon="pi pi-check"
                         size="small"
@@ -300,61 +306,63 @@
     <form #exportFormRef="ngForm" class="space-y-4 py-1">
 
         <div class="flex flex-col gap-1.5">
-            <label class="text-xs font-semibold text-[var(--heading-color)]">
+            <label for="export-exercice" class="text-xs font-semibold text-[var(--heading-color)]">
                 Exercice <span class="text-rose-500">*</span>
             </label>
-            <p-select
+            <app-select-input
+                inputId="export-exercice"
                 name="exerciceId"
                 [options]="exercices"
                 [(ngModel)]="exportForm.exerciceId"
                 optionLabel="libelle"
                 optionValue="id"
-                required
-                placeholder="Sélectionner un exercice"
-                styleClass="w-full" />
+                [showClear]="false"
+                placeholder="Sélectionner un exercice" />
         </div>
 
         <div class="flex flex-col gap-1.5">
-            <label class="text-xs font-semibold text-[var(--heading-color)]">
+            <label for="export-fenetre" class="text-xs font-semibold text-[var(--heading-color)]">
                 Fenêtre de pilotage <span class="text-rose-500">*</span>
             </label>
-            <p-select
+            <app-select-input
+                inputId="export-fenetre"
                 name="fenetre"
                 [options]="fenetresExport"
                 [(ngModel)]="exportForm.fenetre"
                 optionLabel="libelle"
                 optionValue="cle"
-                [loading]="loadingFenetresExport"
-                required
-                placeholder="Sélectionner une période"
-                styleClass="w-full" />
+                [showClear]="false"
+                [disabled]="loadingFenetresExport"
+                placeholder="Sélectionner une période" />
         </div>
 
         <div class="flex flex-col gap-1.5">
-            <label class="text-xs font-semibold text-[var(--heading-color)]">
+            <label for="export-modele" class="text-xs font-semibold text-[var(--heading-color)]">
                 Modèle de rapport <span class="text-rose-500">*</span>
             </label>
-            <p-select
+            <app-select-input
+                inputId="export-modele"
                 name="modele"
                 [options]="modeleOptions"
                 [(ngModel)]="exportForm.modele"
                 optionLabel="label"
                 optionValue="value"
-                required
-                styleClass="w-full" />
+                [showClear]="false" />
         </div>
 
-        <div class="flex flex-col gap-1.5">
-            <label class="text-xs font-semibold text-[var(--heading-color)]">
+        <fieldset class="flex flex-col gap-1.5 border-0 p-0 m-0">
+            <legend class="text-xs font-semibold text-[var(--heading-color)] mb-1.5 p-0">
                 Format <span class="text-rose-500">*</span>
-            </label>
+            </legend>
             <div class="flex gap-3">
                 <label *ngFor="let opt of formatOptions"
+                       [for]="'export-format-' + opt.value"
                        class="flex items-center gap-2 cursor-pointer p-3 rounded-[5px] border flex-1 transition-colors"
                        [ngClass]="exportForm.format === opt.value
                            ? 'border-[#0084ca] bg-[#0ea5e9]/10 text-[var(--heading-color)]'
                            : 'border-[#dddddd] dark:border-surface-700 hover:border-[#0084ca]/60 text-[var(--heading-color)]'">
                     <input type="radio"
+                           [id]="'export-format-' + opt.value"
                            name="format"
                            [value]="opt.value"
                            [(ngModel)]="exportForm.format"
@@ -363,7 +371,7 @@
                     <span class="text-xs font-semibold">{{ opt.label }}</span>
                 </label>
             </div>
-        </div>
+        </fieldset>
 
     </form>
 
@@ -372,6 +380,7 @@
             <p-button label="Annuler" severity="secondary" [outlined]="true" size="small"
                       (onClick)="showExportForm = false" />
             <p-button
+                siLicenceOuverte
                 label="Générer"
                 icon="pi pi-file-export"
                 size="small"

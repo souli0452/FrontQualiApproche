@@ -2,9 +2,13 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NgPrimeModule } from '@prime-ng';
-import { MessageService } from 'primeng/api';
 import { Subject, forkJoin } from 'rxjs';
 import { takeUntil, finalize } from 'rxjs/operators';
+
+import { AlertService } from '@shared/alert-message/alert-message.service';
+import { AiAssistButtonComponent } from '@shared/ia/ai-assist-button.component';
+import { LicenceOuverteDirective } from '@shared/licence/licence-ouverte.directive';
+import { SelectInputComponent } from '@shared/ui/select-input/select-input.component';
 
 import { ProcessusPilotageService } from '../../services/processus-pilotage.service';
 import { ObjectifService } from '../../services/objectif.service';
@@ -29,7 +33,14 @@ interface PersonneChoix {
 @Component({
     selector: 'app-pilotage-objectifs-indicateurs',
     standalone: true,
-    imports: [CommonModule, FormsModule, NgPrimeModule],
+    imports: [
+        CommonModule,
+        FormsModule,
+        NgPrimeModule,
+        SelectInputComponent,
+        LicenceOuverteDirective,
+        AiAssistButtonComponent
+    ],
     templateUrl: './objectifs-indicateurs.component.html'
 })
 export class ObjectifsIndicateursComponent implements OnInit, OnDestroy {
@@ -84,9 +95,19 @@ export class ObjectifsIndicateursComponent implements OnInit, OnDestroy {
         private objectifService: ObjectifService,
         private indicateurService: IndicateurService,
         private parametrageService: ParametragePilotageService,
-        private messageService: MessageService,
+        private alertService: AlertService,
         private authService: AuthService
     ) {}
+
+    readonly sourceObjDescription = (): string => this.objForm.description ?? '';
+    readonly sourceIndDefinition = (): string => this.indForm.definition ?? '';
+
+    get unitesMesureOptions(): { label: string; value: string }[] {
+        return this.unitesMesure.map(u => ({
+            label: u.symbole ? `${u.libelle} (${u.symbole})` : u.libelle,
+            value: u.id ?? ''
+        }));
+    }
 
     ngOnInit(): void {
         this.chargerPersonnes();
@@ -113,7 +134,8 @@ export class ObjectifsIndicateursComponent implements OnInit, OnDestroy {
                     this.selectedExerciceId = ouvert?.id ?? res.exercices[0]?.id ?? null;
                     this.chargerObjectifsEtIndicateurs();
                 }
-            }
+            },
+            error: (err) => this.alertService.handleHttpError(err, 'Impossible de charger les données de pilotage.')
         });
     }
 
@@ -200,16 +222,10 @@ export class ObjectifsIndicateursComponent implements OnInit, OnDestroy {
             .subscribe({
                 next: () => {
                     this.showObjDialog = false;
-                    this.messageService.add({
-                        severity: 'success', summary: 'Succès',
-                        detail: this.editingObjId ? 'Objectif mis à jour.' : 'Objectif créé.'
-                    });
+                    this.alertService.showSuccess(this.editingObjId ? 'Objectif mis à jour.' : 'Objectif créé.');
                     this.chargerObjectifsEtIndicateurs();
                 },
-                error: (err) => this.messageService.add({
-                    severity: 'error', summary: 'Erreur',
-                    detail: err?.error?.message ?? 'L\'enregistrement a échoué.', life: 7000
-                })
+                error: (err) => this.alertService.handleHttpError(err, "L'enregistrement a échoué.")
             });
     }
 
@@ -263,16 +279,10 @@ export class ObjectifsIndicateursComponent implements OnInit, OnDestroy {
             .subscribe({
                 next: () => {
                     this.showIndDialog = false;
-                    this.messageService.add({
-                        severity: 'success', summary: 'Succès',
-                        detail: this.editingIndId ? 'Indicateur mis à jour.' : 'Indicateur créé.'
-                    });
+                    this.alertService.showSuccess(this.editingIndId ? 'Indicateur mis à jour.' : 'Indicateur créé.');
                     this.chargerObjectifsEtIndicateurs();
                 },
-                error: (err) => this.messageService.add({
-                    severity: 'error', summary: 'Erreur',
-                    detail: err?.error?.message ?? 'L\'enregistrement a échoué.', life: 7000
-                })
+                error: (err) => this.alertService.handleHttpError(err, "L'enregistrement a échoué.")
             });
     }
 
@@ -297,16 +307,10 @@ export class ObjectifsIndicateursComponent implements OnInit, OnDestroy {
             .subscribe({
                 next: () => {
                     this.showDesactDialog = false;
-                    this.messageService.add({
-                        severity: 'warn', summary: 'Désactivé',
-                        detail: 'L\'indicateur a été désactivé.'
-                    });
+                    this.alertService.showWarning("L'indicateur a été désactivé.", 'Désactivé');
                     this.chargerObjectifsEtIndicateurs();
                 },
-                error: (err) => this.messageService.add({
-                    severity: 'error', summary: 'Erreur',
-                    detail: err?.error?.message ?? 'La désactivation a échoué.', life: 7000
-                })
+                error: (err) => this.alertService.handleHttpError(err, 'La désactivation a échoué.')
             });
     }
 

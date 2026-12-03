@@ -79,6 +79,8 @@ export class AppCrudGenericComponent implements OnInit, AfterContentChecked, OnC
     @Input() formHeader!: string;
     @Input() notModif!: boolean;
     @Input() notDelete!: boolean;
+    /** Permet de masquer la suppression sur certaines lignes (ex. éléments système). */
+    @Input() canDeleteRow?: (rowData: any) => boolean;
     @Input() searchField!: any[];
     @Input() addFilter!: boolean;
     @Input() isAffich!: boolean;
@@ -185,17 +187,22 @@ export class AppCrudGenericComponent implements OnInit, AfterContentChecked, OnC
     }
 
     ngOnChanges(changes: SimpleChanges): void {
+        if (changes['tableCols']) {
+            this.filterFiels = this.tableCols ? this.tableCols.map((c) => c.field) : [];
+        }
         if (changes['dropdownList'] && this.dropdownList) {
+            this.dropDownObject = {};
             this.dropdownList.forEach((v) => {
                 this.dropDownObject[v.field] = v.dropdownEntries;
             });
         }
         if (changes['multiSelectList'] && this.multiSelectList) {
+            this.multiselectObject = {};
             this.multiSelectList.forEach((v) => {
                 this.multiselectObject[v.field] = v.multiselectEntries;
             });
         }
-        if (this.closeDialog) {
+        if (changes['closeDialog'] && this.closeDialog) {
             this.hidDialog();
         }
     }
@@ -325,7 +332,7 @@ export class AppCrudGenericComponent implements OnInit, AfterContentChecked, OnC
                 });
             }
 
-            // Gérer les dropdowns (puisqu'ils sont rendus via p-multiSelect à choix unique, on enveloppe la valeur dans un tableau)
+            // Gérer les dropdowns (rendus via p-select : valeur scalaire directe)
             if (this.formCols) {
                 const dropdownCols = this.formCols.filter((col) => col.type === 'dropdown');
                 if (dropdownCols?.length > 0) {
@@ -335,9 +342,9 @@ export class AppCrudGenericComponent implements OnInit, AfterContentChecked, OnC
                             const val = rowData[field];
                             if (val != null && val !== undefined) {
                                 const idValue = typeof val === 'object' ? (val.id || val.value) : val;
-                                this.formGroup.get(field)?.setValue([idValue]);
+                                this.formGroup.get(field)?.setValue(idValue);
                             } else {
-                                this.formGroup.get(field)?.setValue([]);
+                                this.formGroup.get(field)?.setValue(null);
                             }
                         }
                     });
@@ -436,7 +443,7 @@ export class AppCrudGenericComponent implements OnInit, AfterContentChecked, OnC
         }
 
         // Bouton Supprimer à la fin
-        if (!this.notDelete && !this.consultation) {
+        if (!this.notDelete && !this.consultation && (!this.canDeleteRow || this.canDeleteRow(rowData))) {
             this.actionMenuItems.push({
                 label: 'Supprimer',
                 icon: 'pi pi-trash',
