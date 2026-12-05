@@ -76,7 +76,11 @@ export enum ActionJournal {
     DESACTIVATION = 'DESACTIVATION',
     SOUMISSION = 'SOUMISSION',
     VALIDATION = 'VALIDATION',
-    REJET = 'REJET'
+    REJET = 'REJET',
+    AUTO_VALIDATION = 'AUTO_VALIDATION',
+    RECTIFICATION = 'RECTIFICATION',
+    CONFIRMATION = 'CONFIRMATION',
+    RENVOI = 'RENVOI'
 }
 
 export enum RoleSurLeProcessus {
@@ -99,4 +103,11 @@ export enum ModeleRapport {
 export enum FormatExport {
     PDF = 'PDF',
     WORD = 'WORD'
+}
+
+export enum MotifFinHabilitation {
+    REMPLACEMENT = 'REMPLACEMENT',
+    DEPART = 'DEPART',
+    ERREUR = 'ERREUR',
+    AUTRE = 'AUTRE'
 }

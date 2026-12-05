@@ -1,15 +1,18 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NgPrimeModule } from '@prime-ng';
 import { ConfirmationService } from 'primeng/api';
-import { Observable, Subject, of } from 'rxjs';
-import { takeUntil, finalize, debounceTime, distinctUntilChanged, switchMap, catchError } from 'rxjs/operators';
+import { Observable, Subject, concat, of } from 'rxjs';
+import { takeUntil, finalize, debounceTime, distinctUntilChanged, switchMap, catchError, toArray } from 'rxjs/operators';
 
 import { AlertService } from '@shared/alert-message/alert-message.service';
 import { AiAssistButtonComponent } from '@shared/ia/ai-assist-button.component';
 import { LicenceOuverteDirective } from '@shared/licence/licence-ouverte.directive';
-import { SelectInputComponent } from '@shared/ui/select-input/select-input.component';
+import { LicenceService } from '@core/licence/services/licence.service';
+import { FileUploadComponent } from '@features/non-conformite/components/file-upload/file-upload.component';
+import { LightboxComponent } from '@features/non-conformite/components/lightbox/lightbox';
+import { ProcessusSelecteurComponent } from '../../components/processus-selecteur/processus-selecteur.component';
 
 import { ProcessusPilotageService } from '../../services/processus-pilotage.service';
 import { ResultatService } from '../../services/resultat.service';
@@ -32,9 +35,11 @@ import { hasAnyPermission } from '@core/auth/auth-utils';
         CommonModule,
         FormsModule,
         NgPrimeModule,
-        SelectInputComponent,
+        ProcessusSelecteurComponent,
         LicenceOuverteDirective,
-        AiAssistButtonComponent
+        AiAssistButtonComponent,
+        FileUploadComponent,
+        LightboxComponent
     ],
     templateUrl: './saisie.component.html'
 })
@@ -56,12 +61,17 @@ export class SaisieComponent implements OnInit, OnDestroy {
     // ─── États UI ─────────────────────────────────────────────────────────────
     loadingProcessus = false;
     loadingASaisir = false;
+    erreurASaisir = false;
     loadingAValider = false;
     loadingValides = false;
     loadingAConfirmer = false;
     activeTab = 'saisir';
 
     // ─── Dialog — Saisie ──────────────────────────────────────────────────────
+    @ViewChild('saisieUploader') private saisieUploader?: FileUploadComponent;
+    @ViewChild('rectifUploader') private rectifUploader?: FileUploadComponent;
+    @ViewChild('lightbox') private lightbox?: LightboxComponent;
+
     showSaisieDialog = false;
     saisieEnCours: PeriodeASaisirDto | null = null;
     saisieForm: ResultatSaisieDto = this.vierge();
@@ -69,9 +79,16 @@ export class SaisieComponent implements OnInit, OnDestroy {
     apercu: ApercuDto | null = null;
     apercuLoading = false;
     loadingFormDetail = false;
-    fichierPreuve: File | null = null;
-    nomFichierChoisi = '';
+    fichiersPreuve: File[] = [];
+    saisiePiecesExistantes: PieceDto[] = [];
     saving = false;
+
+    readonly extensionsPreuves = [
+        'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp',
+        'txt', 'csv', 'rtf', 'png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp', 'svg', 'zip'
+    ];
+    readonly tailleMaxPreuveMo = 25;
+    readonly hintPreuves = 'PDF, bureau, images, ZIP · 25 Mo max';
 
     // ─── Dialog — Validation ──────────────────────────────────────────────────
     showDecisionDialog = false;
@@ -84,8 +101,7 @@ export class SaisieComponent implements OnInit, OnDestroy {
     showRectifDialog = false;
     rectifCible: ResultatDto | null = null;
     rectifForm: RectificationSaisieDto = { valeur: 0, motif: '', commentaire: '', facteursContribution: '' };
-    rectifFichier: File | null = null;
-    rectifNomFichier = '';
+    rectifFichiers: File[] = [];
     savingRectif = false;
 
     // ─── Dialog — Détail lecture ──────────────────────────────────────────────
@@ -102,7 +118,8 @@ export class SaisieComponent implements OnInit, OnDestroy {
         private processusService: ProcessusPilotageService,
         private resultatService: ResultatService,
         private alertService: AlertService,
-        private confirmationService: ConfirmationService
+        private confirmationService: ConfirmationService,
+        private licenceService: LicenceService
     ) {}
 
     readonly sourceCommentaire = (): string => this.saisieForm.commentaire ?? '';
@@ -180,7 +197,10 @@ export class SaisieComponent implements OnInit, OnDestroy {
         this.resultatService.getByProcessus(this.selectedProcessus.id,
                 [StatutResultat.VALIDE, StatutResultat.EN_RECTIFICATION, StatutResultat.A_CONFIRMER])
             .pipe(takeUntil(this.destroy$), finalize(() => this.loadingValides = false))
-            .subscribe({ next: (l) => this.valides = l });
+            .subscribe({
+                next: (l) => this.valides = l,
+                error: (err) => this.alertService.handleHttpError(err, 'Impossible de charger les résultats validés.')
+            });
     }
 
     private chargerAConfirmer(): void {
@@ -191,12 +211,20 @@ export class SaisieComponent implements OnInit, OnDestroy {
             .subscribe({ next: (l) => this.aConfirmer = l });
     }
 
-    private chargerASaisir(): void {
+    chargerASaisir(): void {
         if (!this.selectedProcessus) return;
         this.loadingASaisir = true;
+        this.erreurASaisir = false;
         this.resultatService.getASaisirParProcessus(this.selectedProcessus.id)
             .pipe(takeUntil(this.destroy$), finalize(() => this.loadingASaisir = false))
-            .subscribe({ next: (l) => this.aSaisir = l });
+            .subscribe({
+                next: (l) => this.aSaisir = l,
+                error: (err) => {
+                    this.erreurASaisir = true;
+                    this.aSaisir = [];
+                    this.alertService.handleHttpError(err, 'Impossible de charger les périodes à saisir.');
+                }
+            });
     }
 
     private chargerAValider(): void {
@@ -204,7 +232,10 @@ export class SaisieComponent implements OnInit, OnDestroy {
         this.loadingAValider = true;
         this.resultatService.getByProcessus(this.selectedProcessus.id, [StatutResultat.SOUMIS])
             .pipe(takeUntil(this.destroy$), finalize(() => this.loadingAValider = false))
-            .subscribe({ next: (l) => this.aValider = l });
+            .subscribe({
+                next: (l) => this.aValider = l,
+                error: (err) => this.alertService.handleHttpError(err, 'Impossible de charger les résultats à valider.')
+            });
     }
 
     // ─── Saisie ───────────────────────────────────────────────────────────────
@@ -212,8 +243,9 @@ export class SaisieComponent implements OnInit, OnDestroy {
     ouvrirSaisie(p: PeriodeASaisirDto): void {
         this.saisieEnCours = p;
         this.apercu = null;
-        this.fichierPreuve = null;
-        this.nomFichierChoisi = '';
+        this.fichiersPreuve = [];
+        this.saisiePiecesExistantes = [];
+        this.saisieUploader?.clear(false);
         this.savedResultatId = p.resultatId ?? null;
         this.saisieForm = this.vierge();
 
@@ -229,6 +261,7 @@ export class SaisieComponent implements OnInit, OnDestroy {
                             commentaire: detail.resultat.commentaire ?? '',
                             facteursContribution: detail.resultat.facteursContribution ?? ''
                         };
+                        this.saisiePiecesExistantes = detail.pieces ?? [];
                         if (detail.resultat.valeur !== null) {
                             this.valeurChange$.next(detail.resultat.valeur);
                         }
@@ -243,14 +276,55 @@ export class SaisieComponent implements OnInit, OnDestroy {
         this.valeurChange$.next(v);
     }
 
-    onFichierChange(event: Event): void {
-        const input = event.target as HTMLInputElement;
-        this.fichierPreuve = input.files?.[0] ?? null;
-        this.nomFichierChoisi = this.fichierPreuve?.name ?? '';
+    onSaisieFilesChange(items: { file: File }[]): void {
+        this.fichiersPreuve = (items ?? []).map(x => x.file);
+    }
+
+    telechargerPieceSaisie(index: number): void {
+        const piece = this.saisiePiecesExistantes[index];
+        if (!piece || !this.savedResultatId) return;
+        this.telechargerPieceParIds(this.savedResultatId, piece);
+    }
+
+    visualiserPieceSaisie(index: number): void {
+        const piece = this.saisiePiecesExistantes[index];
+        if (!piece || !this.savedResultatId) return;
+        this.visualiserPieceParIds(this.savedResultatId, piece);
+    }
+
+    supprimerPieceSaisie(index: number): void {
+        const piece = this.saisiePiecesExistantes[index];
+        if (!piece || !this.savedResultatId) return;
+        const resultatId = this.savedResultatId;
+        this.confirmationService.confirm({
+            key: 'pilotageSaisie',
+            header: 'Supprimer la pièce jointe',
+            message: `Voulez-vous vraiment supprimer « ${piece.nom} » ? Cette action est irréversible.`,
+            icon: 'pi pi-exclamation-triangle',
+            rejectButtonProps: { label: 'Annuler', severity: 'secondary', outlined: true, size: 'small' },
+            acceptButtonProps: { label: 'Supprimer', icon: 'pi pi-trash', severity: 'danger', size: 'small' },
+            accept: () => {
+                this.suppressingPiece = piece.id;
+                this.resultatService.supprimerPiece(resultatId, piece.id)
+                    .pipe(takeUntil(this.destroy$), finalize(() => this.suppressingPiece = null))
+                    .subscribe({
+                        next: () => {
+                            this.saisiePiecesExistantes = this.saisiePiecesExistantes.filter(p => p.id !== piece.id);
+                            this.alertService.showWarning('Pièce jointe supprimée.', 'Supprimée');
+                        },
+                        error: (err) => this.alertService.handleHttpError(err, 'La suppression de la pièce a échoué.')
+                    });
+            }
+        });
+    }
+
+    private uploaderFichiers(resultatId: string, fichiers: File[]): Observable<unknown> {
+        if (!fichiers.length) return of([]);
+        return concat(...fichiers.map(f => this.resultatService.uploadPiece(resultatId, f))).pipe(toArray());
     }
 
     /**
-     * Enregistre le brouillon (et sa pièce), puis : rien, le soumet au pilote, ou — le pilote seul —
+     * Enregistre le brouillon (et ses pièces), puis : rien, le soumet au pilote, ou — le pilote seul —
      * le valide d'un geste (« Enregistrer et valider »).
      */
     sauvegarder(mode: ModeSauvegarde): void {
@@ -259,17 +333,12 @@ export class SaisieComponent implements OnInit, OnDestroy {
 
         const payload: ResultatSaisieDto = { ...this.saisieForm };
         const periodeId = this.saisieEnCours.periodeId;
+        const fichiers = [...this.fichiersPreuve];
 
         this.resultatService.saisir(periodeId, payload).pipe(
             switchMap(resultat => {
                 this.savedResultatId = resultat.id;
-                if (this.fichierPreuve) {
-                    return this.resultatService.uploadPiece(resultat.id, this.fichierPreuve).pipe(
-                        catchError(() => of(null)),
-                        switchMap(() => of(resultat))
-                    );
-                }
-                return of(resultat);
+                return this.uploaderFichiers(resultat.id, fichiers).pipe(switchMap(() => of(resultat)));
             }),
             switchMap(resultat => {
                 if (mode === 'soumettre') {
@@ -284,6 +353,8 @@ export class SaisieComponent implements OnInit, OnDestroy {
             finalize(() => this.saving = false)
         ).subscribe({
             next: (resultat) => {
+                this.fichiersPreuve = [];
+                this.saisieUploader?.clear(false);
                 this.showSaisieDialog = false;
                 const msg = mode === 'soumettre' ? 'Résultat soumis à validation.'
                     : mode === 'brouillon' ? 'Brouillon enregistré.'
@@ -374,30 +445,44 @@ export class SaisieComponent implements OnInit, OnDestroy {
     ouvrirRectification(resultat: ResultatDto): void {
         this.rectifCible = resultat;
         this.rectifForm = { valeur: resultat.valeur ?? 0, motif: '', commentaire: '', facteursContribution: '' };
-        this.rectifFichier = null;
-        this.rectifNomFichier = '';
+        this.rectifFichiers = [];
+        this.rectifUploader?.clear(false);
         this.showRectifDialog = true;
     }
 
-    onRectifFichierChange(event: Event): void {
-        const input = event.target as HTMLInputElement;
-        this.rectifFichier = input.files?.[0] ?? null;
-        this.rectifNomFichier = this.rectifFichier?.name ?? '';
+    onRectifFilesChange(items: { file: File }[]): void {
+        this.rectifFichiers = (items ?? []).map(x => x.file);
     }
 
-    /** La demande est une nouvelle version, en brouillon ; jointe de sa preuve, elle est soumise. */
+    get ecartRectification(): { diff: number; texte: string; tone: 'same' | 'up' | 'down' } | null {
+        if (!this.rectifCible || this.rectifCible.valeur === null || this.rectifForm.valeur === null || this.rectifForm.valeur === undefined) {
+            return null;
+        }
+        const diff = Math.round((this.rectifForm.valeur - this.rectifCible.valeur) * 100) / 100;
+        const vLabel = `v${this.rectifCible.numeroVersion}`;
+        if (diff === 0) return { diff, texte: `Identique à ${vLabel}`, tone: 'same' };
+        const signe = diff > 0 ? '+' : '';
+        return {
+            diff,
+            texte: `${signe}${String(diff).replace('.', ',')} vs ${vLabel}`,
+            tone: diff > 0 ? 'up' : 'down'
+        };
+    }
+
+    /** La demande est une nouvelle version, en brouillon ; jointe de ses preuves, elle est soumise. */
     sauvegarderRectification(soumettreApres: boolean): void {
         if (!this.rectifCible) return;
         this.savingRectif = true;
+        const fichiers = [...this.rectifFichiers];
         this.resultatService.demanderRectification(this.rectifCible.id, { ...this.rectifForm }).pipe(
-            switchMap(demande => this.rectifFichier
-                ? this.resultatService.uploadPiece(demande.id, this.rectifFichier).pipe(switchMap(() => of(demande)))
-                : of(demande)),
+            switchMap(demande => this.uploaderFichiers(demande.id, fichiers).pipe(switchMap(() => of(demande)))),
             switchMap(demande => soumettreApres ? this.resultatService.soumettre(demande.id) : of(demande)),
             takeUntil(this.destroy$),
             finalize(() => this.savingRectif = false)
         ).subscribe({
             next: () => {
+                this.rectifFichiers = [];
+                this.rectifUploader?.clear(false);
                 this.showRectifDialog = false;
                 this.alertService.showSuccess(
                     soumettreApres
@@ -413,6 +498,13 @@ export class SaisieComponent implements OnInit, OnDestroy {
 
     // ─── Détail / pièces ──────────────────────────────────────────────────────
 
+    get peutModifierPiecesDetail(): boolean {
+        const etat = this.licenceService.etat$.value;
+        const licenceOuverte = etat === null ? true : etat.actionsOuvertes;
+        const statut = this.resultatDetail?.resultat.statut;
+        return licenceOuverte && (statut === StatutResultat.BROUILLON || statut === StatutResultat.REJETE);
+    }
+
     voirDetail(id: string): void {
         this.resultatDetail = null;
         this.showDetailDialog = true;
@@ -425,9 +517,58 @@ export class SaisieComponent implements OnInit, OnDestroy {
             });
     }
 
+    ajouterPiecesDetail(fichiers: File[]): void {
+        if (!this.resultatDetail || !fichiers.length) return;
+        const resultatId = this.resultatDetail.resultat.id;
+        this.uploadingPiece = true;
+        this.uploaderFichiers(resultatId, fichiers).pipe(
+            switchMap(() => this.resultatService.getDetail(resultatId)),
+            takeUntil(this.destroy$),
+            finalize(() => this.uploadingPiece = false)
+        ).subscribe({
+            next: (d) => {
+                this.resultatDetail = d;
+                this.alertService.showSuccess(
+                    fichiers.length > 1 ? 'Pièces jointes ajoutées.' : 'Pièce jointe ajoutée.'
+                );
+            },
+            error: (err) => this.alertService.handleHttpError(err, "L'envoi de la pièce jointe a échoué.")
+        });
+    }
+
+    telechargerPieceDetail(index: number): void {
+        const piece = this.resultatDetail?.pieces[index];
+        if (piece) this.telechargerPiece(piece);
+    }
+
+    visualiserPieceDetail(index: number): void {
+        const piece = this.resultatDetail?.pieces[index];
+        if (piece && this.resultatDetail) {
+            this.visualiserPieceParIds(this.resultatDetail.resultat.id, piece);
+        }
+    }
+
+    supprimerPieceDetail(index: number): void {
+        const piece = this.resultatDetail?.pieces[index];
+        if (piece) this.supprimerPiece(piece);
+    }
+
     telechargerPiece(piece: PieceDto): void {
         if (!this.resultatDetail) return;
-        this.resultatService.telechargerPiece(this.resultatDetail.resultat.id, piece.id)
+        this.telechargerPieceParIds(this.resultatDetail.resultat.id, piece);
+    }
+
+    private visualiserPieceParIds(resultatId: string, piece: PieceDto): void {
+        this.resultatService.telechargerPiece(resultatId, piece.id)
+            .pipe(takeUntil(this.destroy$))
+            .subscribe({
+                next: (blob) => this.lightbox?.openBlob(blob, piece.nom, piece.nom),
+                error: (err) => this.alertService.handleHttpError(err, 'La visualisation de la pièce jointe a échoué.')
+            });
+    }
+
+    private telechargerPieceParIds(resultatId: string, piece: PieceDto): void {
+        this.resultatService.telechargerPiece(resultatId, piece.id)
             .pipe(takeUntil(this.destroy$))
             .subscribe({
                 next: (blob) => {

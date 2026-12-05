@@ -1,28 +1,23 @@
 <!-- 1. Barre de contexte + sélecteur processus -->
 <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-[#dddddd] dark:border-surface-700">
     <div class="flex flex-wrap items-center gap-2.5">
-        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold"
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-semibold"
               [ngClass]="alertesIndicateurs.length > 0
                   ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800/40'
                   : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40'">
-            <i class="pi text-xs" [ngClass]="alertesIndicateurs.length > 0 ? 'pi-exclamation-triangle' : 'pi-check-circle'"></i>
+            <i class="pi text-[12px]" [ngClass]="alertesIndicateurs.length > 0 ? 'pi-exclamation-triangle' : 'pi-check-circle'"></i>
             <span>{{ alertesIndicateurs.length }} alerte{{ alertesIndicateurs.length > 1 ? 's' : '' }} éligible{{ alertesIndicateurs.length > 1 ? 's' : '' }}</span>
         </span>
-        <span class="text-xs text-[var(--text-color-secondary)]">
+        <span class="text-[12px] text-[var(--text-color-secondary)]">
             Déclarez directement une non-conformité à partir des dérives d'indicateurs.
         </span>
     </div>
 
-    <app-select-input
-        class="min-w-[240px]"
-        [options]="processus"
-        [(ngModel)]="selectedProcessus"
-        optionLabel="libelleLong"
-        [showClear]="false"
-        [filter]="processus.length > 5"
-        [disabled]="loadingProcessus"
-        (selectionChange)="onProcessusChange()"
-        placeholder="Sélectionner un processus…" />
+    <app-pilotage-processus-selecteur
+        [processus]="processus"
+        [(selected)]="selectedProcessus"
+        [loading]="loadingProcessus"
+        (selectedChange)="onProcessusChange()" />
 </div>
 
 <!-- 2. Skeletons -->
@@ -47,7 +42,7 @@
     <p class="text-sm font-bold text-[var(--heading-color)] m-0">
         Aucune alerte nécessitant une déclaration NC
     </p>
-    <p class="text-xs text-[var(--text-color-secondary)] m-0 mt-1">
+    <p class="text-[12px] text-[var(--text-color-secondary)] m-0 mt-1">
         Tous les indicateurs sont dans les seuils de performance acceptables.
     </p>
 </div>
@@ -60,7 +55,7 @@
         <h3 class="text-[12px] font-bold text-[var(--heading-color)] m-0">
             Alertes indicateurs nécessitant une action
         </h3>
-        <span class="text-xs font-mono text-[var(--text-color-secondary)]">
+        <span class="text-[12px] font-mono text-[var(--text-color-secondary)]">
             {{ alertesIndicateurs.length }} alerte{{ alertesIndicateurs.length > 1 ? 's' : '' }}
         </span>
     </div>
@@ -76,16 +71,16 @@
                     [couleur]="alerte.niveauCouleur" />
 
                 <div class="flex-1 min-w-0">
-                    <p class="text-xs font-bold text-[var(--heading-color)] m-0">{{ alerte.message }}</p>
-                    <p class="text-xs text-[var(--text-color-secondary)] m-0 mt-1">{{ alerte.actionRecommandee }}</p>
+                    <p class="text-[12px] font-bold text-[var(--heading-color)] m-0">{{ alerte.message }}</p>
+                    <p class="text-[12px] text-[var(--text-color-secondary)] m-0 mt-1">{{ alerte.actionRecommandee }}</p>
                     <div class="flex flex-wrap items-center gap-3 mt-2">
-                        <span class="text-[11px] text-[var(--text-color-secondary)]">
+                        <span class="text-[12px] text-[var(--text-color-secondary)]">
                             <i class="pi pi-calendar mr-1"></i>
                             {{ alerte.dateDetection | date: 'dd/MM/yyyy' }}
                         </span>
 
                         <span *ngIf="alerte.ncLieeNumero"
-                              class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 rounded-[4px] px-2 py-0.5">
+                              class="inline-flex items-center gap-1.5 text-[12px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 rounded-[4px] px-2 py-0.5">
                             <i class="pi pi-check-circle !text-[10px]"></i>
                             NC {{ alerte.ncLieeNumero }} déjà créée
                         </span>
@@ -117,26 +112,32 @@
         Déclarations effectuées dans cette session
     </h3>
     <div *ngFor="let dec of declarationsRecentes; let last = last"
-         class="flex items-center gap-3 text-xs"
+         class="flex items-center gap-3 text-[12px]"
          [class.mb-2.5]="!last" [class.pb-2.5]="!last"
          [class.border-b]="!last" [class.border-emerald-200]="!last" [class.dark:border-emerald-800]="!last">
         <i class="pi pi-check-circle text-emerald-600 dark:text-emerald-400 flex-none"></i>
         <span class="font-mono font-bold text-emerald-900 dark:text-emerald-200">{{ dec.numeroNc }}</span>
         <span class="text-emerald-800 dark:text-emerald-300">— {{ dec.periodeLibelle }}</span>
-        <span class="text-emerald-700 dark:text-emerald-400 text-[11px] font-mono ml-auto">
+        <span class="text-emerald-700 dark:text-emerald-400 text-[12px] font-mono ml-auto">
             {{ dec.dateDeclaration | date: 'dd/MM/yyyy' }}
         </span>
     </div>
 </div>
 
 <!-- ══════════════════ DIALOG : Déclarer une NC ══════════════════ -->
-<p-dialog
+<app-form-modal
     [(visible)]="showDialog"
-    header="Déclarer une non-conformité"
-    [modal]="true"
-    [style]="{ width: '38rem', maxWidth: '95vw' }"
-    [draggable]="false"
-    [resizable]="false">
+    title="Déclarer une non-conformité"
+    description="Formulaire pré-rempli à partir de l'alerte d'indicateur"
+    icon="pi pi-exclamation-triangle"
+    iconBgClass="bg-amber-50 dark:bg-amber-900/30"
+    iconColorClass="text-amber-600"
+    width="40rem"
+    submitLabel="Déclarer la NC"
+    [isSubmitting]="declaring"
+    [isSubmitDisabled]="loadingProposition || declaring || !formulaireValide"
+    (onCancel)="showDialog = false"
+    (onSubmit)="declarer()">
 
     <div *ngIf="loadingProposition" class="space-y-4 py-2">
         <p-skeleton height="1.25rem" width="75%" />
@@ -150,31 +151,31 @@
         <p-skeleton height="5rem" />
     </div>
 
-    <div *ngIf="!loadingProposition && proposition" class="py-1">
+    <div *ngIf="!loadingProposition && proposition">
 
         <div *ngIf="proposition.dejaDeclaree"
              class="mb-4 p-3 rounded-[5px] bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50">
-            <div class="flex items-center gap-2 text-amber-800 dark:text-amber-300 text-xs font-bold">
+            <div class="flex items-center gap-2 text-amber-800 dark:text-amber-300 text-[12px] font-bold">
                 <i class="pi pi-exclamation-triangle"></i>
                 NC {{ proposition.dejaDeclaree.numeroNc }} déjà déclarée pour cette période
             </div>
-            <p class="text-[11px] text-amber-700 dark:text-amber-400 m-0 mt-1">
+            <p class="text-[12px] text-amber-700 dark:text-amber-400 m-0 mt-1">
                 Déclarée le {{ proposition.dejaDeclaree.dateDeclaration | date: 'dd/MM/yyyy' }}
                 par {{ proposition.dejaDeclaree.declareePar }}
             </p>
         </div>
 
-        <div class="mb-4 p-3 rounded-[5px] bg-surface-50 dark:bg-surface-800/60 border border-[#dddddd] dark:border-surface-700 grid grid-cols-3 gap-3 text-xs">
+        <div class="mb-4 p-3 rounded-[5px] bg-surface-50 dark:bg-surface-800/60 border border-[#dddddd] dark:border-surface-700 grid grid-cols-3 gap-3 text-[12px]">
             <div>
-                <span class="text-[var(--text-color-secondary)] text-[11px] block mb-0.5">Indicateur</span>
+                <span class="text-[var(--text-color-secondary)] text-[12px] block mb-0.5">Indicateur</span>
                 <span class="font-mono font-bold text-[#0084ca] dark:text-sky-400">{{ proposition.indicateurCode }}</span>
             </div>
             <div>
-                <span class="text-[var(--text-color-secondary)] text-[11px] block mb-0.5">Période</span>
+                <span class="text-[var(--text-color-secondary)] text-[12px] block mb-0.5">Période</span>
                 <span class="font-semibold text-[var(--heading-color)]">{{ proposition.periodeLibelle }}</span>
             </div>
             <div>
-                <span class="text-[var(--text-color-secondary)] text-[11px] block mb-0.5">Processus</span>
+                <span class="text-[var(--text-color-secondary)] text-[12px] block mb-0.5">Processus</span>
                 <span class="font-semibold text-[var(--heading-color)]">{{ proposition.processusLibelle }}</span>
             </div>
         </div>
@@ -182,7 +183,7 @@
         <form class="space-y-4">
 
             <div class="flex flex-col gap-1.5">
-                <label for="nc-type" class="text-xs font-semibold text-[var(--heading-color)]">
+                <label for="nc-type" class="text-[12px] font-semibold text-[var(--heading-color)]">
                     Type de non-conformité <span class="text-rose-500">*</span>
                 </label>
                 <app-select-input
@@ -198,7 +199,7 @@
             </div>
 
             <div class="flex flex-col gap-1.5">
-                <label for="nc-gravite" class="text-xs font-semibold text-[var(--heading-color)]">
+                <label for="nc-gravite" class="text-[12px] font-semibold text-[var(--heading-color)]">
                     Gravité <span class="text-rose-500">*</span>
                 </label>
                 <app-select-input
@@ -214,7 +215,7 @@
 
             <div class="flex flex-col gap-1.5">
                 <div class="flex items-center justify-between gap-2">
-                    <label for="nc-description" class="text-xs font-semibold text-[var(--heading-color)]">
+                    <label for="nc-description" class="text-[12px] font-semibold text-[var(--heading-color)]">
                         Description <span class="text-rose-500">*</span>
                     </label>
                     <app-ai-assist-button
@@ -238,20 +239,4 @@
 
         </form>
     </div>
-
-    <ng-template pTemplate="footer">
-        <div class="flex justify-end gap-2 pt-2">
-            <p-button label="Annuler" severity="secondary" [outlined]="true" size="small"
-                      (onClick)="showDialog = false" />
-            <p-button
-                siLicenceOuverte
-                label="Déclarer la NC"
-                icon="pi pi-exclamation-triangle"
-                severity="warn"
-                size="small"
-                [loading]="declaring"
-                [disabled]="loadingProposition || declaring || !formulaireValide"
-                (onClick)="declarer()" />
-        </div>
-    </ng-template>
-</p-dialog>
+</app-form-modal>

@@ -7,6 +7,7 @@ import { Subject } from 'rxjs';
 import { takeUntil, finalize } from 'rxjs/operators';
 import {
     NgApexchartsModule,
+    ApexAnnotations,
     ApexAxisChartSeries, ApexChart, ApexXAxis, ApexYAxis,
     ApexStroke, ApexMarkers, ApexGrid, ApexTooltip, ApexDataLabels
 } from 'ng-apexcharts';
@@ -21,14 +22,15 @@ import { ProcessusPilotageService } from '../../services/processus-pilotage.serv
 import { TableauDeBordService } from '../../services/tableau-de-bord.service';
 import {
     ProcessusPiloteDto, FenetreDto, TableauDeBordDto,
-    DetailIndiceDto, MaitriseDto, AlerteDto, IndicateurSituationDto
+    DetailIndiceDto, MaitriseDto, AlerteDto, IndicateurSituationDto, PointDIndiceDto
 } from '../../models/pilotage.models';
-import { StatutAlerte } from '../../models/pilotage.enums';
+import { StatutAlerte, SensPerformance, Tendance, TypeFenetre } from '../../models/pilotage.enums';
 import { IndiceGaugeComponent } from '../../components/indice-gauge/indice-gauge.component';
 import { StatutBadgeComponent } from '../../components/statut-badge/statut-badge.component';
 import { AlerteBadgeComponent } from '../../components/alerte-badge/alerte-badge.component';
 import { TendanceArrowComponent } from '../../components/tendance-arrow/tendance-arrow.component';
 import { ValeurUniteComponent } from '../../components/valeur-unite/valeur-unite.component';
+import { ProcessusSelecteurComponent } from '../../components/processus-selecteur/processus-selecteur.component';
 
 interface PilotageKpiItem {
     key: 'indice' | 'objectifs' | 'indicateurs' | 'retards';
@@ -50,7 +52,7 @@ interface PilotageKpiItem {
         CommonModule, FormsModule, RouterModule, NgPrimeModule, NgApexchartsModule,
         KpiCardComponent, SmartAlertBannerComponent, SelectInputComponent,
         IndiceGaugeComponent, StatutBadgeComponent, AlerteBadgeComponent,
-        TendanceArrowComponent, ValeurUniteComponent
+        TendanceArrowComponent, ValeurUniteComponent, ProcessusSelecteurComponent
     ],
     providers: [DecimalPipe],
     templateUrl: './vue-ensemble.component.html'
@@ -76,9 +78,53 @@ export class VueEnsembleComponent implements OnInit, OnDestroy {
     loadingDetailIndice = false;
     showDetailIndice = false;
     maitriseChargee = false;
-    activeMainTab: 'objectifs' | 'indicateurs' | 'maitrise' = 'objectifs';
+    activeMainTab: 'objectifs' | 'indicateurs' | 'analyse' | 'maitrise' = 'objectifs';
     activeMaitriseTab: 'nc' | 'plans' | 'audits' | 'documents' = 'nc';
     filtreIndicateur = '';
+    selectedAnalyseIndId: string | null = null;
+
+    // ─── Courbe Analyse (Évolution par rapport à la cible) ──────────────────────
+    analyseChartSeries: ApexAxisChartSeries = [];
+    analyseChartChart: ApexChart = {
+        type: 'line', height: 245,
+        toolbar: { show: false },
+        fontFamily: 'Golos Text, sans-serif',
+        animations: { enabled: true, speed: 350 }
+    };
+    analyseChartXAxis: ApexXAxis = {
+        categories: [],
+        axisBorder: { color: '#cbd5e1' },
+        axisTicks: { show: false },
+        labels: { style: { colors: '#64748b', fontSize: '12px' } }
+    };
+    analyseChartYAxis: ApexYAxis = {
+        labels: {
+            style: { colors: '#64748b', fontSize: '12px' },
+            formatter: (v: number) => Number.isFinite(v) ? String(Math.round(v * 10) / 10) : ''
+        }
+    };
+    analyseChartStroke: ApexStroke = { curve: 'straight', width: 2.5 };
+    analyseChartMarkers: ApexMarkers = { size: 5, strokeWidth: 2, strokeColors: '#ffffff', hover: { size: 7 } };
+    analyseChartGrid: ApexGrid = { borderColor: '#e2e8f0', strokeDashArray: 4 };
+    analyseChartDataLabels: ApexDataLabels = {
+        enabled: true,
+        offsetY: -8,
+        background: { enabled: false },
+        style: { fontSize: '12px', fontWeight: 600, colors: ['#334155'] },
+        formatter: (val: number) => val !== null && val !== undefined ? String(Math.round(val * 10) / 10).replace('.', ',') : ''
+    };
+    analyseChartTooltip: ApexTooltip = {
+        theme: 'light',
+        y: {
+            formatter: (v: number) => {
+                if (v === null || v === undefined) return '—';
+                const u = this.indAnalyseSelectionne?.uniteSymbole ?? '';
+                return `${String(Math.round(v * 100) / 100).replace('.', ',')} ${u}`.trim();
+            }
+        }
+    };
+    analyseChartAnnotations: ApexAnnotations = { yaxis: [] };
+    analyseChartColors: string[] = ['#1e3a5f'];
 
     // ─── KPIs & Alertes bandeau ─────────────────────────────────────────────────
     kpiCards: PilotageKpiItem[] = [];
@@ -176,14 +222,35 @@ export class VueEnsembleComponent implements OnInit, OnDestroy {
             .subscribe({
                 next: (fenetres) => {
                     this.fenetres = fenetres;
-                    this.selectedFenetreCle = fenetres[0]?.cle ?? null;
+                    // Sans fenêtre explicite, le backend sélectionne automatiquement le dernier mois terminé.
+                    this.selectedFenetreCle = null;
                     this.chargerTdb();
                 }
             });
     }
 
     onFenetreChange(): void {
+        this.detailIndice = null;
         this.chargerTdb();
+    }
+
+    fenetrePourPoint(pt: PointDIndiceDto): FenetreDto | undefined {
+        return this.fenetres.find(f => f.type === TypeFenetre.MOIS && f.fin === pt.fin)
+            ?? this.fenetres.find(f => f.fin === pt.fin && f.libelle === pt.libelle)
+            ?? this.fenetres.find(f => f.libelle === pt.libelle);
+    }
+
+    estPointActif(pt: PointDIndiceDto): boolean {
+        const f = this.fenetrePourPoint(pt);
+        if (f && this.selectedFenetreCle) return f.cle === this.selectedFenetreCle;
+        return this.tdb?.fenetre?.fin === pt.fin && this.tdb?.fenetre?.libelle === pt.libelle;
+    }
+
+    selectionnerPoint(pt: PointDIndiceDto): void {
+        const f = this.fenetrePourPoint(pt);
+        if (!f || f.cle === this.selectedFenetreCle) return;
+        this.selectedFenetreCle = f.cle;
+        this.onFenetreChange();
     }
 
     private chargerTdb(): void {
@@ -195,9 +262,13 @@ export class VueEnsembleComponent implements OnInit, OnDestroy {
             .subscribe({
                 next: (tdb) => {
                     this.tdb = tdb;
+                    if (!this.selectedFenetreCle && tdb.fenetre?.cle) {
+                        this.selectedFenetreCle = tdb.fenetre.cle;
+                    }
                     this.mettreAJourGraphe(tdb);
                     this.construireKpis(tdb);
                     this.construireSmartAlerts(tdb);
+                    this.initialiserAnalyse(tdb);
                     if (this.activeMainTab === 'maitrise') {
                         this.onMaitriseTabActive();
                     }
@@ -341,7 +412,11 @@ export class VueEnsembleComponent implements OnInit, OnDestroy {
         this.showDetailIndice = true;
         if (!this.detailIndice) {
             this.loadingDetailIndice = true;
-            this.tdbService.getDetailIndice(this.selectedProcessus.id)
+            this.tdbService.getDetailIndice(
+                this.selectedProcessus.id,
+                this.selectedFenetreCle ?? undefined,
+                this.tdb?.exerciceId
+            )
                 .pipe(takeUntil(this.destroy$), finalize(() => this.loadingDetailIndice = false))
                 .subscribe({ next: (d) => this.detailIndice = d });
         }
@@ -349,9 +424,150 @@ export class VueEnsembleComponent implements OnInit, OnDestroy {
 
     // ─── Sections & Maîtrise (lazy) ─────────────────────────────────────────────
 
-    onMainTabChange(val: 'objectifs' | 'indicateurs' | 'maitrise'): void {
+    onMainTabChange(val: 'objectifs' | 'indicateurs' | 'analyse' | 'maitrise'): void {
         this.activeMainTab = val;
         if (val === 'maitrise') this.onMaitriseTabActive();
+        if (val === 'analyse' && this.tdb) this.construireGrapheAnalyse();
+    }
+
+    // ─── Onglet Analyse (Évolution cible/seuil + barres taux/tendance) ─────────
+
+    private initialiserAnalyse(tdb: TableauDeBordDto): void {
+        const existe = this.selectedAnalyseIndId
+            && tdb.indicateurs.some(i => i.id === this.selectedAnalyseIndId);
+        if (!existe) {
+            this.selectedAnalyseIndId = tdb.indicateurs[0]?.id ?? null;
+        }
+        this.construireGrapheAnalyse();
+    }
+
+    selectionnerIndicateurAnalyse(indId: string): void {
+        this.selectedAnalyseIndId = indId;
+        this.construireGrapheAnalyse();
+    }
+
+    get indAnalyseSelectionne(): IndicateurSituationDto | null {
+        if (!this.tdb || !this.selectedAnalyseIndId) return null;
+        return this.tdb.indicateurs.find(i => i.id === this.selectedAnalyseIndId) ?? null;
+    }
+
+    get aPointsSerieAnalyse(): boolean {
+        return this.analyseChartSeries.length > 0
+            && Array.isArray(this.analyseChartSeries[0]?.data)
+            && (this.analyseChartSeries[0].data as Array<number | null>).some(v => v !== null && v !== undefined);
+    }
+
+    get syntheseTendancesAnalyse(): { progressions: number; stables: number; degradations: number; sansHistorique: number } {
+        const res = { progressions: 0, stables: 0, degradations: 0, sansHistorique: 0 };
+        for (const ind of this.tdb?.indicateurs ?? []) {
+            if (!ind.tendance) {
+                res.sansHistorique++;
+            } else if (ind.tendance === Tendance.STABLE) {
+                res.stables++;
+            } else if (ind.progression === true) {
+                res.progressions++;
+            } else if (ind.progression === false) {
+                res.degradations++;
+            } else {
+                res.stables++;
+            }
+        }
+        return res;
+    }
+
+    codeCourt(code: string): string {
+        return code.replace(/^IND-/, '');
+    }
+
+    private construireGrapheAnalyse(): void {
+        const ind = this.indAnalyseSelectionne;
+        if (!this.tdb || !ind) {
+            this.analyseChartSeries = [];
+            return;
+        }
+        const serie = this.tdb.series?.find(s => s.indicateurId === ind.id);
+        const pts = (serie?.points ?? []).filter(p => p.valeur !== null);
+        if (pts.length === 0) {
+            this.analyseChartSeries = [];
+            return;
+        }
+
+        const categories = pts.map(p => this.libelleMoisCourt(p.fin));
+        const data = pts.map(p => p.valeur as number);
+
+        const bornes: number[] = [...data];
+        if (ind.cible !== null) bornes.push(ind.cible);
+        if (ind.seuilCritique !== null) bornes.push(ind.seuilCritique);
+        const minVal = Math.min(...bornes);
+        const maxVal = Math.max(...bornes);
+        const pad = (maxVal - minVal) * 0.2 || Math.max(Math.abs(ind.cible ?? 1) * 0.1, 1);
+
+        const discrete = pts.map((p, i) => ({
+            seriesIndex: 0,
+            dataPointIndex: i,
+            fillColor: this.couleurStatutPoint(p.statut),
+            strokeColor: '#ffffff',
+            size: 5.5
+        }));
+
+        const yaxisAnnotations: NonNullable<ApexAnnotations['yaxis']> = [];
+        if (ind.cible !== null) {
+            const pref = ind.sens === SensPerformance.MAXIMISER ? '≥' : '≤';
+            const u = ind.uniteSymbole ? ` ${ind.uniteSymbole}` : '';
+            yaxisAnnotations.push({
+                y: ind.cible,
+                borderColor: '#f59e0b',
+                strokeDashArray: 6,
+                label: {
+                    borderColor: '#f59e0b',
+                    style: { color: '#92400e', background: '#fef3c7', fontSize: '12px', fontWeight: 600 },
+                    text: `Cible ${pref} ${String(ind.cible).replace('.', ',')}${u}`
+                }
+            });
+        }
+        if (ind.seuilCritique !== null) {
+            const u = ind.uniteSymbole ? ` ${ind.uniteSymbole}` : '';
+            yaxisAnnotations.push({
+                y: ind.seuilCritique,
+                borderColor: '#dc2626',
+                strokeDashArray: 3,
+                label: {
+                    borderColor: '#dc2626',
+                    style: { color: '#b91c1c', background: '#fee2e2', fontSize: '12px', fontWeight: 600 },
+                    text: `Seuil crit. ${String(ind.seuilCritique).replace('.', ',')}${u}`
+                }
+            });
+        }
+
+        this.analyseChartSeries = [{ name: ind.code, data }];
+        this.analyseChartXAxis = { ...this.analyseChartXAxis, categories };
+        this.analyseChartYAxis = {
+            ...this.analyseChartYAxis,
+            min: Math.floor((minVal - pad) * 10) / 10,
+            max: Math.ceil((maxVal + pad) * 10) / 10
+        };
+        this.analyseChartMarkers = {
+            size: 5.5,
+            strokeWidth: 2,
+            strokeColors: '#ffffff',
+            hover: { size: 7.5 },
+            discrete
+        };
+        this.analyseChartAnnotations = { yaxis: yaxisAnnotations };
+    }
+
+    private couleurStatutPoint(statut: string): string {
+        if (statut === 'ATTEINT') return '#16a34a';
+        if (statut === 'VIGILANCE') return '#f59e0b';
+        if (statut === 'NON_ATTEINT') return '#dc2626';
+        return '#0084ca';
+    }
+
+    private libelleMoisCourt(iso: string): string {
+        const mois = ['Janv.', 'Fév.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
+        const parts = (iso || '').split('-');
+        const idx = Number(parts[1]) - 1;
+        return idx >= 0 && idx < 12 ? mois[idx] : iso;
     }
 
     private onMaitriseTabActive(): void {

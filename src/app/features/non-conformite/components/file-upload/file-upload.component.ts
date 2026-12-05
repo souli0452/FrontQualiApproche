@@ -21,6 +21,7 @@ export class FileUploadComponent {
     // Nouveaux inputs rétrocompatibles (valeurs par défaut identiques à l'existant)
     @Input() readonly: boolean = false;
     @Input() showDownload: boolean = false;
+    @Input() showPreview: boolean = false;
     @Input() immediate: boolean = false; // true = émet filesAdded sans empiler dans uploadedFiles (envoi direct API)
     @Input() uploading: boolean = false;
     @Input() hint: string = '';
@@ -32,6 +33,7 @@ export class FileUploadComponent {
     @Output() removeExisting = new EventEmitter<number>();
     @Output() filesAdded = new EventEmitter<File[]>();
     @Output() downloadExisting = new EventEmitter<number>();
+    @Output() previewExisting = new EventEmitter<number>();
 
     uploadedFiles: {
         file: File;
@@ -56,6 +58,21 @@ export class FileUploadComponent {
 
     getExistingFileName(file: any): string {
         return file?.nom || file?.name || 'Fichier';
+    }
+
+    getExistingExtension(file: any): string {
+        const name = this.getExistingFileName(file);
+        const dotIndex = name.lastIndexOf('.');
+        return dotIndex < 0 ? '' : name.substring(dotIndex + 1).toLowerCase();
+    }
+
+    getExistingFileIcon(file: any): string {
+        return this.getFileIcon(this.getExistingExtension(file));
+    }
+
+    canPreviewExisting(file: any): boolean {
+        const ext = this.getExistingExtension(file);
+        return ['pdf', 'png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp', 'svg'].includes(ext);
     }
 
     onDragOver(event: DragEvent) {
@@ -222,6 +239,12 @@ export class FileUploadComponent {
     onDownloadExisting(index: number) {
         if (this.showDownload) {
             this.downloadExisting.emit(index);
+        }
+    }
+
+    onPreviewExisting(index: number) {
+        if (this.showPreview) {
+            this.previewExisting.emit(index);
         }
     }
 }

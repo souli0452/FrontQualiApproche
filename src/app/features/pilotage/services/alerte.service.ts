@@ -15,9 +15,12 @@ export class AlerteService extends BaseCrudService<AlerteDto, string> {
         super(http, `${UrlConfig.PILOTAGE_BASE_URL}/alertes`);
     }
 
-    getByProcessus(processusId: string): Observable<AlerteDto[]> {
-        return this.http.get<unknown>(`${this.base}/processus/${processusId}/alertes`)
-            .pipe(map(res => liste<AlerteDto>(res)));
+    getByProcessus(processusId: string, toutes = false): Observable<AlerteDto[]> {
+        const params = toutes ? this.buildParams({ toutes: true }) : undefined;
+        return this.http.get<unknown>(
+            `${this.base}/processus/${processusId}/alertes`,
+            params ? { params } : {}
+        ).pipe(map(res => liste<AlerteDto>(res)));
     }
 
     traiter(id: string): Observable<AlerteDto> {

@@ -1,0 +1,318 @@
+<!-- Fil d'Ariane + Retour -->
+<div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+    <div class="flex flex-wrap items-center gap-2 text-[12px] text-[var(--text-color-secondary)]">
+        <button type="button"
+                (click)="retour()"
+                class="inline-flex items-center gap-1.5 text-[#0084ca] dark:text-sky-400 font-semibold bg-transparent border-0 p-0 cursor-pointer hover:underline">
+            <i class="pi pi-arrow-left !text-[12px]"></i>
+            <span>Retour</span>
+        </button>
+        <span class="opacity-50">/</span>
+        <a routerLink="/pilotage/objectifs-indicateurs" class="text-[var(--text-color-secondary)] hover:text-[#0084ca] no-underline">
+            Objectifs &amp; indicateurs
+        </a>
+        <ng-container *ngIf="detail">
+            <span class="opacity-50">/</span>
+            <span class="font-mono font-semibold text-[var(--heading-color)]">{{ detail.objectif.code }}</span>
+        </ng-container>
+    </div>
+</div>
+
+<!-- Skeleton chargement -->
+<div *ngIf="loading" class="space-y-4">
+    <p-skeleton height="6.5rem" borderRadius="5px" />
+    <p-skeleton height="16rem" borderRadius="5px" />
+</div>
+
+<!-- État introuvable -->
+<div *ngIf="!loading && !detail"
+     class="bg-[var(--surface-card)] border border-[#dddddd] dark:border-surface-700 rounded-[5px] p-12 text-center">
+    <div class="w-12 h-12 rounded-[5px] bg-surface-100 dark:bg-surface-800 text-[var(--text-color-secondary)] flex items-center justify-center mx-auto mb-3">
+        <i class="pi pi-bullseye !text-2xl"></i>
+    </div>
+    <div class="text-[14px] font-bold text-[var(--heading-color)]">Objectif introuvable</div>
+    <p class="text-[12px] text-[var(--text-color-secondary)] mt-1 mb-4">
+        Cet objectif n'existe plus ou vous n'avez pas accès à son processus.
+    </p>
+    <p-button label="Retour aux objectifs" icon="pi pi-arrow-left" severity="info" size="small" routerLink="/pilotage/objectifs-indicateurs" />
+</div>
+
+<!-- Contenu fiche objectif -->
+<ng-container *ngIf="!loading && detail as det">
+
+    <!-- En-tête fiche -->
+    <div class="bg-[var(--surface-card)] border border-[#dddddd] dark:border-surface-700 rounded-[5px] shadow-card p-4 sm:p-5 mb-4">
+        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+            <div class="w-full md:flex-1 md:min-w-0 space-y-2">
+                <div class="flex items-center gap-2.5 flex-wrap">
+                    <span class="font-mono text-[12px] font-bold text-[#0084ca] dark:text-sky-400 bg-[#0ea5e9]/10 border border-[#0ea5e9]/25 px-2.5 py-0.5 rounded-[4px] whitespace-nowrap">
+                        {{ det.objectif.code }}
+                    </span>
+                    <h2 class="text-[17px] sm:text-[18px] font-bold text-[var(--heading-color)] m-0 leading-snug">
+                        {{ det.objectif.intitule }}
+                    </h2>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-[var(--text-color-secondary)]">
+                    <span *ngIf="processusLibelle">{{ processusLibelle }}</span>
+                    <span *ngIf="processusLibelle">·</span>
+                    <span>{{ det.objectif.exerciceLibelle }}</span>
+                    <span>·</span>
+                    <span>{{ det.objectif.typeObjectifLibelle }}</span>
+                    <ng-container *ngIf="det.objectif.responsableId">
+                        <span>·</span>
+                        <span>Responsable : <strong class="text-[var(--heading-color)]">{{ nomResponsable(det.objectif.responsableId) }}</strong></span>
+                    </ng-container>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                    <app-pilotage-statut-badge *ngIf="situation" [statut]="situation.statut" />
+                    <span *ngIf="situation"
+                          class="inline-flex items-center px-2.5 py-0.5 rounded-[4px] text-[12px] font-semibold bg-surface-100 dark:bg-surface-800 text-[var(--heading-color)] border border-[#dddddd] dark:border-surface-700 tabular-nums">
+                        Score {{ situation.score !== null ? (situation.score | number:'1.0-0') + ' / 100' : '—' }}
+                    </span>
+                    <span *ngIf="situation?.mesurePartielle"
+                          class="inline-flex items-center px-2 py-0.5 rounded-[4px] text-[12px] font-medium bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/40">
+                        Mesure partielle
+                    </span>
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-[4px] text-[12px] font-semibold border"
+                          [ngClass]="det.objectif.actif
+                              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
+                              : 'bg-surface-100 dark:bg-surface-800 text-[var(--text-color-secondary)] border-[#dddddd] dark:border-surface-700'">
+                        {{ det.objectif.actif ? 'Actif' : 'Inactif' }}
+                    </span>
+                    <span *ngIf="periodeLibelle" class="text-[12px] text-[var(--text-color-secondary)] ml-1">
+                        (Période : {{ periodeLibelle }})
+                    </span>
+                </div>
+            </div>
+
+            <div *ngIf="peutModifier" class="flex flex-wrap items-center gap-2 shrink-0 pt-3 md:pt-0 border-t md:border-t-0 border-[#dddddd]/70 dark:border-surface-700">
+                <p-button
+                    siLicenceOuverte
+                    label="Ajouter un indicateur"
+                    icon="pi pi-plus"
+                    severity="info"
+                    size="small"
+                    (onClick)="ajouterIndicateur()" />
+                <p-button
+                    siLicenceOuverte
+                    label="Modifier"
+                    icon="pi pi-pencil"
+                    severity="secondary"
+                    [outlined]="true"
+                    size="small"
+                    (onClick)="modifierObjectif()" />
+            </div>
+        </div>
+    </div>
+
+    <!-- Carte à 3 onglets : Indicateurs contributeurs · Informations · Historique -->
+    <div class="bg-[var(--surface-card)] border border-[#dddddd] dark:border-surface-700 rounded-[5px] shadow-card overflow-hidden">
+
+        <div class="px-5 py-3.5 border-b border-[#dddddd]/70 dark:border-surface-700 flex flex-wrap items-center gap-1.5">
+            <button type="button"
+                    (click)="changerOnglet('indicateurs')"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] text-[12px] font-semibold border transition-colors cursor-pointer"
+                    [ngClass]="activeTab === 'indicateurs'
+                        ? 'bg-[#0084ca] text-white border-[#0084ca]'
+                        : 'bg-surface-50 dark:bg-surface-800 text-[var(--heading-color)] border-[#dddddd] dark:border-surface-700 hover:border-[#0084ca]/60'">
+                <i class="pi pi-chart-line !text-[12px]"></i>
+                <span>Indicateurs contributeurs</span>
+                <span class="min-w-[1.25rem] h-5 px-1.5 inline-flex items-center justify-center rounded-full text-[12px] font-bold leading-none"
+                      [ngClass]="activeTab === 'indicateurs' ? 'bg-white/20 text-white' : 'bg-surface-200 dark:bg-surface-700 text-[var(--heading-color)]'">
+                    {{ det.indicateurs.length }}
+                </span>
+            </button>
+
+            <button type="button"
+                    (click)="changerOnglet('informations')"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] text-[12px] font-semibold border transition-colors cursor-pointer"
+                    [ngClass]="activeTab === 'informations'
+                        ? 'bg-[#0084ca] text-white border-[#0084ca]'
+                        : 'bg-surface-50 dark:bg-surface-800 text-[var(--heading-color)] border-[#dddddd] dark:border-surface-700 hover:border-[#0084ca]/60'">
+                <i class="pi pi-info-circle !text-[12px]"></i>
+                <span>Informations</span>
+            </button>
+
+            <button type="button"
+                    (click)="changerOnglet('historique')"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] text-[12px] font-semibold border transition-colors cursor-pointer"
+                    [ngClass]="activeTab === 'historique'
+                        ? 'bg-[#0084ca] text-white border-[#0084ca]'
+                        : 'bg-surface-50 dark:bg-surface-800 text-[var(--heading-color)] border-[#dddddd] dark:border-surface-700 hover:border-[#0084ca]/60'">
+                <i class="pi pi-history !text-[12px]"></i>
+                <span>Historique</span>
+            </button>
+        </div>
+
+        <!-- Onglet 1 : Indicateurs contributeurs -->
+        <div *ngIf="activeTab === 'indicateurs'" class="p-5 space-y-4">
+            <div *ngIf="rows.length === 0" class="text-center py-10">
+                <div class="w-11 h-11 rounded-[5px] bg-surface-100 dark:bg-surface-800 text-[var(--text-color-secondary)] flex items-center justify-center mx-auto mb-2.5">
+                    <i class="pi pi-chart-line !text-xl"></i>
+                </div>
+                <p class="text-[13px] font-semibold text-[var(--heading-color)] m-0">Aucun indicateur rattaché</p>
+                <p class="text-[12px] text-[var(--text-color-secondary)] mt-1 mb-3">
+                    Ajoutez au moins un indicateur de performance pour mesurer l'atteinte de cet objectif.
+                </p>
+                <p-button *ngIf="peutModifier" siLicenceOuverte label="Ajouter un indicateur" icon="pi pi-plus" severity="info" size="small"
+                          (onClick)="ajouterIndicateur()" />
+            </div>
+
+            <ng-container *ngIf="rows.length > 0">
+                <p-table [value]="rows" styleClass="p-datatable-sm" [rowHover]="true">
+                    <ng-template pTemplate="header">
+                        <tr>
+                            <th scope="col">Indicateur</th>
+                            <th scope="col" class="text-right">Cible</th>
+                            <th scope="col" class="text-right">Résultat</th>
+                            <th scope="col" class="text-center">Poids</th>
+                            <th scope="col" class="text-center">Points</th>
+                            <th scope="col" class="text-center">Tendance</th>
+                            <th scope="col">Statut</th>
+                        </tr>
+                    </ng-template>
+                    <ng-template pTemplate="body" let-row>
+                        <tr class="cursor-pointer" (click)="ouvrirIndicateur(row.indicateur.id)">
+                            <td>
+                                <div class="font-mono text-[12px] text-[var(--text-color-secondary)]">{{ row.indicateur.code }}</div>
+                                <div class="font-semibold text-[13px] text-[#0084ca] dark:text-sky-400 hover:underline">
+                                    {{ row.indicateur.intitule }}
+                                </div>
+                            </td>
+                            <td class="text-right whitespace-nowrap tabular-nums text-[12px] font-medium text-[var(--heading-color)]">
+                                {{ cibleFormatee(row.indicateur) }}
+                            </td>
+                            <td class="text-right font-semibold">
+                                <app-pilotage-valeur-unite
+                                    [valeur]="row.situation?.valeur ?? null"
+                                    [symbole]="row.indicateur.uniteSymbole"
+                                    [nbDecimales]="1" />
+                            </td>
+                            <td class="text-center tabular-nums text-[12px] font-medium">{{ row.indicateur.poids }}</td>
+                            <td class="text-center tabular-nums text-[12px]">
+                                <span *ngIf="row.points !== null" class="font-semibold text-[var(--heading-color)]">{{ row.points }}</span>
+                                <span *ngIf="row.points === null" class="text-[var(--text-color-secondary)] italic">exclu</span>
+                            </td>
+                            <td class="text-center">
+                                <app-pilotage-tendance-arrow
+                                    [tendance]="row.situation?.tendance ?? null"
+                                    [progression]="row.situation?.progression ?? null" />
+                            </td>
+                            <td>
+                                <app-pilotage-statut-badge *ngIf="row.situation" [statut]="row.situation.statut" />
+                                <span *ngIf="!row.situation" class="text-[12px] text-[var(--text-color-secondary)] italic">Non renseigné</span>
+                            </td>
+                        </tr>
+                    </ng-template>
+                </p-table>
+
+                <div class="p-3 rounded-[5px] bg-surface-50 dark:bg-surface-800/50 border border-[#dddddd]/80 dark:border-surface-700 text-[12px] text-[var(--text-color-secondary)] flex items-center gap-2">
+                    <i class="pi pi-info-circle text-[#0084ca] dark:text-sky-400 shrink-0"></i>
+                    <span>
+                        État de l'objectif = statut le plus défavorable de ses indicateurs mesurés.
+                        Score = Σ (poids × points) / Σ poids. Cliquez sur une ligne pour ouvrir la fiche complète de l'indicateur.
+                    </span>
+                </div>
+            </ng-container>
+        </div>
+
+        <!-- Onglet 2 : Informations -->
+        <div *ngIf="activeTab === 'informations'" class="p-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
+                <div>
+                    <div class="text-[12px] text-[var(--text-color-secondary)] mb-1">Code</div>
+                    <div class="font-mono text-[13px] font-semibold text-[var(--heading-color)]">{{ det.objectif.code }}</div>
+                </div>
+                <div>
+                    <div class="text-[12px] text-[var(--text-color-secondary)] mb-1">Intitulé</div>
+                    <div class="text-[13px] font-semibold text-[var(--heading-color)]">{{ det.objectif.intitule }}</div>
+                </div>
+                <div class="sm:col-span-2 lg:col-span-1">
+                    <div class="text-[12px] text-[var(--text-color-secondary)] mb-1">Description</div>
+                    <div class="text-[13px] text-[var(--heading-color)] leading-relaxed">{{ det.objectif.description || '—' }}</div>
+                </div>
+                <div>
+                    <div class="text-[12px] text-[var(--text-color-secondary)] mb-1">Type</div>
+                    <div class="text-[13px] font-medium text-[var(--heading-color)]">{{ det.objectif.typeObjectifLibelle }}</div>
+                </div>
+                <div>
+                    <div class="text-[12px] text-[var(--text-color-secondary)] mb-1">Processus</div>
+                    <div class="text-[13px] font-medium text-[var(--heading-color)]">{{ processusLibelle || '—' }}</div>
+                </div>
+                <div>
+                    <div class="text-[12px] text-[var(--text-color-secondary)] mb-1">Exercice</div>
+                    <div class="text-[13px] font-medium text-[var(--heading-color)]">{{ det.objectif.exerciceLibelle }}</div>
+                </div>
+                <div>
+                    <div class="text-[12px] text-[var(--text-color-secondary)] mb-1">Responsable</div>
+                    <div class="text-[13px] font-medium text-[var(--heading-color)]">{{ nomResponsable(det.objectif.responsableId) }}</div>
+                </div>
+                <div>
+                    <div class="text-[12px] text-[var(--text-color-secondary)] mb-1">Date de début</div>
+                    <div class="text-[13px] font-medium text-[var(--heading-color)] tabular-nums">
+                        {{ det.objectif.dateDebut ? (det.objectif.dateDebut | date:'dd/MM/yyyy') : 'Début d’exercice' }}
+                    </div>
+                </div>
+                <div>
+                    <div class="text-[12px] text-[var(--text-color-secondary)] mb-1">Date de fin</div>
+                    <div class="text-[13px] font-medium text-[var(--heading-color)] tabular-nums">
+                        {{ det.objectif.dateFin ? (det.objectif.dateFin | date:'dd/MM/yyyy') : 'Fin d’exercice' }}
+                    </div>
+                </div>
+                <div>
+                    <div class="text-[12px] text-[var(--text-color-secondary)] mb-1">Statut</div>
+                    <div class="text-[13px] font-semibold"
+                         [ngClass]="det.objectif.actif ? 'text-emerald-600 dark:text-emerald-400' : 'text-[var(--text-color-secondary)]'">
+                        {{ det.objectif.actif ? 'Actif' : 'Inactif' }}
+                    </div>
+                </div>
+                <div *ngIf="det.objectif.objectifParentCode" class="sm:col-span-2">
+                    <div class="text-[12px] text-[var(--text-color-secondary)] mb-1">Objectif parent</div>
+                    <div class="font-mono text-[13px] font-semibold text-[#0084ca] dark:text-sky-400">{{ det.objectif.objectifParentCode }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Onglet 3 : Historique -->
+        <div *ngIf="activeTab === 'historique'" class="p-5">
+            <div *ngIf="loadingJournal" class="space-y-2">
+                <p-skeleton height="2.5rem" borderRadius="5px" />
+                <p-skeleton height="2.5rem" borderRadius="5px" />
+            </div>
+
+            <div *ngIf="!loadingJournal && journal.length === 0"
+                 class="p-4 rounded-[5px] bg-surface-50 dark:bg-surface-800/40 border border-[#dddddd]/80 dark:border-surface-700 text-[12px] text-[var(--text-color-secondary)]">
+                Aucune modification enregistrée pour cet objectif.
+            </div>
+
+            <p-table *ngIf="!loadingJournal && journal.length > 0" [value]="journal" styleClass="p-datatable-sm" [rowHover]="true">
+                <ng-template pTemplate="header">
+                    <tr>
+                        <th scope="col">Date</th>
+                        <th scope="col">Utilisateur</th>
+                        <th scope="col">Action</th>
+                        <th scope="col">Détail</th>
+                    </tr>
+                </ng-template>
+                <ng-template pTemplate="body" let-j>
+                    <tr>
+                        <td class="whitespace-nowrap tabular-nums text-[12px] text-[var(--text-color-secondary)]">
+                            {{ j.date | date:'dd/MM/yyyy HH:mm' }}
+                        </td>
+                        <td class="text-[12px] font-medium text-[var(--heading-color)]">{{ j.auteurNom || '—' }}</td>
+                        <td class="text-[12px]">
+                            <span class="px-2 py-0.5 rounded-[4px] bg-surface-100 dark:bg-surface-800 border border-[#dddddd] dark:border-surface-700 font-semibold text-[var(--heading-color)]">
+                                {{ libelleAction(j.action) }}
+                            </span>
+                        </td>
+                        <td class="text-[12px] text-[var(--text-color-secondary)]">{{ detailJournal(j) }}</td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        </div>
+
+    </div>
+
+</ng-container>

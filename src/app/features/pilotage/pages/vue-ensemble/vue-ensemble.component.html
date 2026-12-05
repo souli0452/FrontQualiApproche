@@ -8,34 +8,30 @@
 <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-[#dddddd] dark:border-surface-700">
     <div class="flex flex-wrap items-center gap-2.5 min-w-0">
         <span *ngIf="tdb"
-              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-[#0084ca] dark:bg-sky-950/40 dark:text-sky-300 border border-blue-200 dark:border-sky-800/40 shrink-0">
-            <i class="pi pi-calendar text-xs"></i>
+              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-semibold bg-blue-50 text-[#0084ca] dark:bg-sky-950/40 dark:text-sky-300 border border-blue-200 dark:border-sky-800/40 shrink-0">
+            <i class="pi pi-calendar text-[12px]"></i>
             <span>{{ tdb.exerciceLibelle }}</span>
         </span>
         <span *ngIf="tdb?.mesurePartielle"
-              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800/40 shrink-0">
-            <i class="pi pi-info-circle text-[11px]"></i>
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[12px] font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800/40 shrink-0">
+            <i class="pi pi-info-circle text-[12px]"></i>
             <span>Mesure partielle</span>
         </span>
-        <span class="text-xs text-[var(--text-color-secondary)]">
+        <span class="text-[12px] text-[var(--text-color-secondary)]">
             Indicateurs de performance et maîtrise du processus sélectionné.
         </span>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2.5">
-        <app-select-input
-            class="min-w-[240px]"
-            [(ngModel)]="selectedProcessus"
-            [options]="processus"
-            optionLabel="libelleLong"
-            placeholder="Sélectionner un processus…"
-            [showClear]="false"
-            [filter]="processus.length > 5"
-            [disabled]="loadingProcessus"
-            (selectionChange)="onProcessusChange()" />
+    <div class="flex flex-wrap items-center gap-2.5" *ngIf="processus.length > 0">
+        <app-pilotage-processus-selecteur
+            [processus]="processus"
+            [(selected)]="selectedProcessus"
+            [loading]="loadingProcessus"
+            (selectedChange)="onProcessusChange()" />
 
         <app-select-input
             class="min-w-[180px]"
+            ariaLabel="Sélectionner une période de suivi"
             [(ngModel)]="selectedFenetreCle"
             [options]="fenetres"
             optionLabel="libelle"
@@ -54,7 +50,7 @@
         <i class="pi pi-exclamation-triangle !text-2xl"></i>
     </div>
     <div class="text-sm font-bold text-[var(--heading-color)]">Chargement des processus impossible</div>
-    <p class="text-xs text-[var(--text-color-secondary)] max-w-md m-0 mt-1 mb-4 leading-relaxed">
+    <p class="text-[12px] text-[var(--text-color-secondary)] max-w-md m-0 mt-1 mb-4 leading-relaxed">
         {{ erreurChargementProcessus }}
     </p>
     <p-button label="Réessayer" icon="pi pi-refresh" size="small" [outlined]="true" severity="secondary"
@@ -68,7 +64,7 @@
         <i class="pi pi-chart-line !text-2xl"></i>
     </div>
     <div class="text-sm font-bold text-[var(--heading-color)]">Aucun processus accessible</div>
-    <p class="text-xs text-[var(--text-color-secondary)] max-w-sm m-0 mt-1 leading-relaxed">
+    <p class="text-[12px] text-[var(--text-color-secondary)] max-w-sm m-0 mt-1 leading-relaxed">
         Contactez votre administrateur pour être associé à un processus de pilotage.
     </p>
 </div>
@@ -105,7 +101,7 @@
                     <h3 class="text-[12px] font-bold text-[var(--heading-color)] m-0 mb-0.5">
                         Évolution de l'indice de performance
                     </h3>
-                    <p class="text-xs text-[var(--text-color-secondary)] m-0">
+                    <p class="text-[12px] text-[var(--text-color-secondary)] m-0">
                         {{ tdb.fenetre.libelle }} · Couverture globale
                         <strong [class]="couvertureClass(tdb.couverturePct)">
                             {{ tdb.couverturePct | number:'1.0-0' }} %
@@ -127,7 +123,7 @@
                     <i class="pi pi-chart-line !text-2xl"></i>
                 </div>
                 <div class="text-sm font-semibold text-[var(--heading-color)]">Pas encore de données d'évolution</div>
-                <p class="text-xs text-[var(--text-color-secondary)] max-w-xs m-0 mt-1 leading-relaxed">
+                <p class="text-[12px] text-[var(--text-color-secondary)] max-w-xs m-0 mt-1 leading-relaxed">
                     La courbe s'affichera automatiquement dès que des résultats auront été validés sur la période.
                 </p>
             </div>
@@ -146,18 +142,30 @@
                     [colors]="chartColors">
                 </apx-chart>
 
-                <!-- Synthèse chiffrée par période -->
+                <!-- Synthèse chiffrée par période (cliquable) -->
                 <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 mt-3 pt-3 border-t border-[#dddddd]/70 dark:border-surface-700">
-                    <div *ngFor="let pt of tdb.courbeIndice"
-                         class="rounded-[5px] border border-[#dddddd] dark:border-surface-700 bg-surface-50/70 dark:bg-surface-800/40 px-2.5 py-2 text-center">
-                        <span class="block text-[11px] text-[var(--text-color-secondary)] truncate" [title]="pt.libelle">{{ pt.libelle }}</span>
-                        <span class="block text-sm font-bold mt-0.5 tabular-nums" [style.color]="tdb.couleurIndice || '#0084ca'">
+                    <button *ngFor="let pt of tdb.courbeIndice"
+                            type="button"
+                            [disabled]="!fenetrePourPoint(pt)"
+                            (click)="selectionnerPoint(pt)"
+                            class="rounded-[5px] border px-2.5 py-2 text-center transition-colors"
+                            [ngClass]="estPointActif(pt)
+                                ? 'border-[#0084ca] bg-[#0ea5e9]/10 dark:bg-sky-950/40 ring-1 ring-[#0084ca]/25 cursor-default'
+                                : fenetrePourPoint(pt)
+                                    ? 'border-[#dddddd] dark:border-surface-700 bg-surface-50/70 dark:bg-surface-800/40 hover:border-[#0084ca]/60 hover:bg-[#0ea5e9]/5 cursor-pointer'
+                                    : 'border-[#dddddd] dark:border-surface-700 bg-surface-50/40 dark:bg-surface-800/20 cursor-default'"
+                            [pTooltip]="fenetrePourPoint(pt) && !estPointActif(pt) ? 'Afficher ' + pt.libelle : ''"
+                            tooltipPosition="top">
+                        <span class="block text-[12px] truncate"
+                              [ngClass]="estPointActif(pt) ? 'font-bold text-[#0084ca] dark:text-sky-400' : 'text-[var(--text-color-secondary)]'"
+                              [title]="pt.libelle">{{ pt.libelle }}</span>
+                        <span class="block text-[14px] font-bold mt-0.5 tabular-nums" [style.color]="tdb.couleurIndice || '#0084ca'">
                             {{ pt.indice !== null ? (pt.indice | number:'1.0-1') : '—' }}
                         </span>
-                        <span class="block text-[10px] text-[var(--text-color-secondary)]">
+                        <span class="block text-[12px] text-[var(--text-color-secondary)] tabular-nums">
                             {{ pt.couverturePct !== null ? (pt.couverturePct | number:'1.0-0') + ' %' : '' }}
                         </span>
-                    </div>
+                    </button>
                 </div>
             </ng-container>
         </div>
@@ -169,12 +177,12 @@
                     <h3 class="text-[12px] font-bold text-[var(--heading-color)] m-0 mb-0.5">
                         Alertes actives
                     </h3>
-                    <p class="text-xs text-[var(--text-color-secondary)] m-0">
+                    <p class="text-[12px] text-[var(--text-color-secondary)] m-0">
                         Dérives détectées sur les indicateurs de ce processus.
                     </p>
                 </div>
                 <span *ngIf="alertesActives.length > 0"
-                      class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800/40 shrink-0">
+                      class="px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800/40 shrink-0">
                     {{ alertesActives.length }} alerte{{ alertesActives.length > 1 ? 's' : '' }}
                 </span>
             </div>
@@ -186,7 +194,7 @@
                         <i class="pi pi-check-circle !text-2xl"></i>
                     </div>
                     <div class="text-sm font-semibold text-[var(--heading-color)]">Aucune alerte active</div>
-                    <p class="text-xs text-[var(--text-color-secondary)] m-0 mt-1 max-w-xs">
+                    <p class="text-[12px] text-[var(--text-color-secondary)] m-0 mt-1 max-w-xs">
                         Tous les indicateurs du processus évoluent dans leurs seuils nominaux.
                     </p>
                 </div>
@@ -199,15 +207,15 @@
                             [couleur]="alerte.niveauCouleur" />
                     </div>
                     <div class="flex-1 min-w-0">
-                        <p class="text-xs font-semibold text-[var(--heading-color)] m-0 leading-snug">
+                        <p class="text-[12px] font-semibold text-[var(--heading-color)] m-0 leading-snug">
                             {{ alerte.message }}
                         </p>
                         <p *ngIf="alerte.actionRecommandee"
-                           class="text-[11px] text-[var(--text-color-secondary)] m-0 mt-0.5 leading-snug">
+                           class="text-[12px] text-[var(--text-color-secondary)] m-0 mt-0.5 leading-snug">
                             {{ alerte.actionRecommandee }}
                         </p>
                     </div>
-                    <span class="text-[11px] font-mono text-[var(--text-color-secondary)] whitespace-nowrap shrink-0">
+                    <span class="text-[12px] font-mono text-[var(--text-color-secondary)] whitespace-nowrap shrink-0">
                         {{ alerte.dateDetection | date:'dd/MM' }}
                     </span>
                 </div>
@@ -235,13 +243,13 @@
             <div class="flex flex-wrap items-center gap-1.5">
                 <button type="button"
                         (click)="onMainTabChange('objectifs')"
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] text-xs font-semibold border transition-colors cursor-pointer"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] text-[12px] font-semibold border transition-colors cursor-pointer"
                         [ngClass]="activeMainTab === 'objectifs'
                             ? 'bg-[#0084ca] text-white border-[#0084ca]'
                             : 'bg-surface-50 dark:bg-surface-800 text-[var(--heading-color)] border-[#dddddd] dark:border-surface-700 hover:border-[#0084ca]/60'">
-                    <i class="pi pi-bullseye !text-[11px]"></i>
+                    <i class="pi pi-bullseye !text-[12px]"></i>
                     <span>Objectifs</span>
-                    <span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold"
+                    <span class="min-w-[1.25rem] h-5 px-1.5 inline-flex items-center justify-center rounded-full text-[12px] font-bold leading-none"
                           [ngClass]="activeMainTab === 'objectifs' ? 'bg-white/20 text-white' : 'bg-surface-200 dark:bg-surface-700 text-[var(--heading-color)]'">
                         {{ tdb.objectifs.length }}
                     </span>
@@ -249,38 +257,55 @@
 
                 <button type="button"
                         (click)="onMainTabChange('indicateurs')"
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] text-xs font-semibold border transition-colors cursor-pointer"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] text-[12px] font-semibold border transition-colors cursor-pointer"
                         [ngClass]="activeMainTab === 'indicateurs'
                             ? 'bg-[#0084ca] text-white border-[#0084ca]'
                             : 'bg-surface-50 dark:bg-surface-800 text-[var(--heading-color)] border-[#dddddd] dark:border-surface-700 hover:border-[#0084ca]/60'">
-                    <i class="pi pi-chart-line !text-[11px]"></i>
+                    <i class="pi pi-chart-line !text-[12px]"></i>
                     <span>Indicateurs</span>
-                    <span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold"
+                    <span class="min-w-[1.25rem] h-5 px-1.5 inline-flex items-center justify-center rounded-full text-[12px] font-bold leading-none"
                           [ngClass]="activeMainTab === 'indicateurs' ? 'bg-white/20 text-white' : 'bg-surface-200 dark:bg-surface-700 text-[var(--heading-color)]'">
                         {{ tdb.indicateurs.length }}
                     </span>
                 </button>
 
                 <button type="button"
+                        (click)="onMainTabChange('analyse')"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] text-[12px] font-semibold border transition-colors cursor-pointer"
+                        [ngClass]="activeMainTab === 'analyse'
+                            ? 'bg-[#0084ca] text-white border-[#0084ca]'
+                            : 'bg-surface-50 dark:bg-surface-800 text-[var(--heading-color)] border-[#dddddd] dark:border-surface-700 hover:border-[#0084ca]/60'">
+                    <i class="pi pi-sliders-h !text-[12px]"></i>
+                    <span>Analyse</span>
+                </button>
+
+                <button type="button"
                         (click)="onMainTabChange('maitrise')"
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] text-xs font-semibold border transition-colors cursor-pointer"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] text-[12px] font-semibold border transition-colors cursor-pointer"
                         [ngClass]="activeMainTab === 'maitrise'
                             ? 'bg-[#0084ca] text-white border-[#0084ca]'
                             : 'bg-surface-50 dark:bg-surface-800 text-[var(--heading-color)] border-[#dddddd] dark:border-surface-700 hover:border-[#0084ca]/60'">
-                    <i class="pi pi-shield !text-[11px]"></i>
+                    <i class="pi pi-shield !text-[12px]"></i>
                     <span>Maîtrise du processus</span>
                 </button>
             </div>
 
-            <!-- Recherche rapide uniquement sur l'onglet Indicateurs -->
-            <p-iconfield *ngIf="activeMainTab === 'indicateurs' && tdb.indicateurs.length > 0" iconPosition="left">
-                <p-inputicon styleClass="pi pi-search" />
-                <input pInputText
-                       type="text"
-                       [(ngModel)]="filtreIndicateur"
-                       placeholder="Rechercher un indicateur…"
-                       class="!text-xs !py-1.5 w-56" />
-            </p-iconfield>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[5px] text-[12px] font-medium bg-surface-50 dark:bg-surface-800 text-[var(--text-color-secondary)] border border-[#dddddd] dark:border-surface-700">
+                    <i class="pi pi-calendar !text-[12px] text-[#0084ca] dark:text-sky-400"></i>
+                    <span>Période : <strong class="text-[var(--heading-color)]">{{ tdb.fenetre.libelle }}</strong></span>
+                </span>
+
+                <!-- Recherche rapide uniquement sur l'onglet Indicateurs -->
+                <p-iconfield *ngIf="activeMainTab === 'indicateurs' && tdb.indicateurs.length > 0" iconPosition="left">
+                    <p-inputicon styleClass="pi pi-search" />
+                    <input pInputText
+                           type="text"
+                           [(ngModel)]="filtreIndicateur"
+                           placeholder="Rechercher un indicateur…"
+                           class="!text-[12px] !py-1.5 w-56" />
+                </p-iconfield>
+            </div>
         </div>
 
         <!-- ═══ Vue Objectifs ═══ -->
@@ -289,18 +314,19 @@
                 <div class="w-11 h-11 rounded-[5px] bg-surface-100 dark:bg-surface-800 flex items-center justify-center mx-auto mb-2.5">
                     <i class="pi pi-bullseye !text-xl"></i>
                 </div>
-                <p class="text-xs font-medium m-0">Aucun objectif défini pour cette période</p>
+                <p class="text-[12px] font-medium m-0">Aucun objectif défini pour cette période</p>
             </div>
 
             <div *ngIf="tdb.objectifs.length > 0" class="space-y-2.5">
                 <div *ngFor="let obj of tdb.objectifs"
-                     class="rounded-[5px] border border-[#dddddd] dark:border-surface-700 bg-surface-50/60 dark:bg-surface-800/40 px-4 py-3 flex flex-wrap sm:flex-nowrap items-center gap-4 hover:border-[#0084ca]/50 transition-colors">
-                    <span class="font-mono text-xs font-bold text-[#0084ca] dark:text-sky-400 bg-[#0ea5e9]/10 border border-[#0ea5e9]/25 px-2 py-0.5 rounded-[4px] shrink-0">
+                     [routerLink]="['/pilotage/objectifs', obj.id]"
+                     class="rounded-[5px] border border-[#dddddd] dark:border-surface-700 bg-surface-50/60 dark:bg-surface-800/40 px-4 py-3 flex flex-wrap sm:flex-nowrap items-center gap-4 hover:border-[#0084ca]/60 hover:bg-[#0ea5e9]/5 transition-colors cursor-pointer">
+                    <span class="font-mono text-[12px] font-bold text-[#0084ca] dark:text-sky-400 bg-[#0ea5e9]/10 border border-[#0ea5e9]/25 px-2 py-0.5 rounded-[4px] shrink-0">
                         {{ obj.code }}
                     </span>
                     <div class="flex-1 min-w-0">
                         <p class="font-semibold text-[13px] text-[var(--heading-color)] m-0 truncate">{{ obj.intitule }}</p>
-                        <p class="text-xs text-[var(--text-color-secondary)] m-0 mt-0.5">
+                        <p class="text-[12px] text-[var(--text-color-secondary)] m-0 mt-0.5">
                             {{ obj.nbIndicateursMesures }} / {{ obj.nbIndicateurs }} indicateur(s) mesuré(s)
                             <span *ngIf="obj.mesurePartielle" class="ml-2 text-amber-600 dark:text-amber-400 font-medium">· partiel</span>
                         </p>
@@ -311,6 +337,7 @@
                     <div class="shrink-0">
                         <app-pilotage-statut-badge [statut]="obj.statut" />
                     </div>
+                    <i class="pi pi-chevron-right !text-[12px] text-[var(--text-color-secondary)] shrink-0"></i>
                 </div>
             </div>
         </div>
@@ -327,22 +354,22 @@
                 <ng-template pTemplate="header">
                     <tr>
                         <th scope="col">Code / Indicateur</th>
-                        <th scope="col" class="hidden md:table-cell">Objectif</th>
+                        <th scope="col">Objectif</th>
                         <th scope="col" class="text-right">Cible</th>
                         <th scope="col" class="text-right">Valeur</th>
-                        <th scope="col" class="text-right hidden lg:table-cell">Taux</th>
-                        <th scope="col" class="text-center hidden lg:table-cell">Tendance</th>
+                        <th scope="col" class="text-right">Taux</th>
+                        <th scope="col" class="text-center">Tendance</th>
                         <th scope="col">Statut</th>
                     </tr>
                 </ng-template>
                 <ng-template pTemplate="body" let-ind>
-                    <tr>
+                    <tr class="cursor-pointer" [routerLink]="['/pilotage/indicateurs', ind.id]">
                         <td>
-                            <div class="font-mono text-[11px] font-semibold text-[#0084ca] dark:text-sky-400">{{ ind.code }}</div>
-                            <div class="font-medium text-xs text-[var(--heading-color)] max-w-[240px] truncate" [title]="ind.intitule">{{ ind.intitule }}</div>
+                            <div class="font-mono text-[12px] font-semibold text-[#0084ca] dark:text-sky-400">{{ ind.code }}</div>
+                            <div class="font-medium text-[12px] text-[var(--heading-color)] hover:text-[#0084ca] max-w-[240px] truncate" [title]="ind.intitule">{{ ind.intitule }}</div>
                         </td>
-                        <td class="hidden md:table-cell">
-                            <span class="font-mono text-xs text-[var(--text-color-secondary)]">{{ ind.objectifCode }}</span>
+                        <td>
+                            <span class="font-mono text-[12px] text-[var(--text-color-secondary)] whitespace-nowrap">{{ ind.objectifCode }}</span>
                         </td>
                         <td class="text-right">
                             <app-pilotage-valeur-unite [valeur]="ind.cible" [symbole]="ind.uniteSymbole" [nbDecimales]="1" />
@@ -350,19 +377,19 @@
                         <td class="text-right font-semibold">
                             <app-pilotage-valeur-unite [valeur]="ind.valeur" [symbole]="ind.uniteSymbole" [nbDecimales]="1" />
                         </td>
-                        <td class="text-right hidden lg:table-cell">
+                        <td class="text-right">
                             <span *ngIf="ind.tauxAtteinte !== null"
                                   [ngClass]="ind.tauxAtteinte >= 100
                                       ? 'text-emerald-600 dark:text-emerald-400'
                                       : ind.tauxAtteinte >= 70
                                           ? 'text-amber-600 dark:text-amber-400'
                                           : 'text-rose-600 dark:text-rose-400'"
-                                  class="font-bold text-xs tabular-nums">
+                                  class="font-bold text-[12px] tabular-nums">
                                 {{ ind.tauxAtteinte | number:'1.0-1' }} %
                             </span>
-                            <span *ngIf="ind.tauxAtteinte === null" class="text-[var(--text-color-secondary)] text-xs italic">—</span>
+                            <span *ngIf="ind.tauxAtteinte === null" class="text-[var(--text-color-secondary)] text-[12px] italic">—</span>
                         </td>
-                        <td class="text-center hidden lg:table-cell">
+                        <td class="text-center">
                             <app-pilotage-tendance-arrow [tendance]="ind.tendance" [progression]="ind.progression" />
                         </td>
                         <td>
@@ -372,7 +399,7 @@
                 </ng-template>
                 <ng-template pTemplate="emptymessage">
                     <tr>
-                        <td colspan="7" class="text-center py-8 text-xs text-[var(--text-color-secondary)]">
+                        <td colspan="7" class="text-center py-8 text-[12px] text-[var(--text-color-secondary)]">
                             Aucun indicateur ne correspond à « {{ filtreIndicateur }} ».
                         </td>
                     </tr>
@@ -383,11 +410,127 @@
                 <div class="w-11 h-11 rounded-[5px] bg-surface-100 dark:bg-surface-800 flex items-center justify-center mx-auto mb-2.5">
                     <i class="pi pi-chart-line !text-xl"></i>
                 </div>
-                <p class="text-xs font-medium m-0">Aucun indicateur pour cette période</p>
+                <p class="text-[12px] font-medium m-0">Aucun indicateur pour cette période</p>
             </div>
         </div>
 
         <!-- ═══ Vue Maîtrise du processus (pilules légères, sans 3e p-tabs) ═══ -->
+        <!-- ═══ Vue Analyse (Évolution cible/seuil + barres taux & tendance) ═══ -->
+        <div *ngIf="activeMainTab === 'analyse'" class="p-5">
+            <div *ngIf="tdb.indicateurs.length === 0" class="text-center py-10 text-[var(--text-color-secondary)]">
+                <div class="w-11 h-11 rounded-[5px] bg-surface-100 dark:bg-surface-800 flex items-center justify-center mx-auto mb-2.5">
+                    <i class="pi pi-chart-line !text-xl"></i>
+                </div>
+                <p class="text-[12px] font-medium m-0">Aucun indicateur actif à analyser sur cette période.</p>
+            </div>
+
+            <div *ngIf="tdb.indicateurs.length > 0" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+                <!-- Gauche : Évolution par rapport à la cible -->
+                <div class="lg:col-span-6 rounded-[5px] border border-[#dddddd] dark:border-surface-700 bg-[var(--surface-card)] p-4 flex flex-col">
+                    <h4 class="text-[14px] font-bold text-[var(--heading-color)] m-0 mb-3">
+                        Évolution par rapport à la cible
+                    </h4>
+
+                    <!-- Sélecteur rapide par indicateur -->
+                    <div class="flex flex-wrap items-center gap-1.5 mb-3">
+                        <button *ngFor="let ind of tdb.indicateurs"
+                                type="button"
+                                (click)="selectionnerIndicateurAnalyse(ind.id)"
+                                class="px-2.5 py-1 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer"
+                                [ngClass]="selectedAnalyseIndId === ind.id
+                                    ? 'bg-[#0084ca] text-white border-[#0084ca]'
+                                    : 'bg-surface-50 dark:bg-surface-800 text-[var(--heading-color)] border-[#dddddd] dark:border-surface-700 hover:border-[#0084ca]/60'">
+                            {{ codeCourt(ind.code) }}
+                        </button>
+                    </div>
+
+                    <ng-container *ngIf="indAnalyseSelectionne as sel">
+                        <div class="text-[13px] font-semibold text-[var(--heading-color)] mb-2">
+                            <span class="font-mono text-[#0084ca] dark:text-sky-400">{{ sel.code }}</span>
+                            <span> — {{ sel.intitule }}</span>
+                        </div>
+
+                        <div *ngIf="!aPointsSerieAnalyse"
+                             class="flex-1 flex flex-col items-center justify-center text-center py-10 px-4">
+                            <div class="w-11 h-11 rounded-[5px] bg-[#0ea5e9]/10 text-[#0084ca] dark:text-sky-400 flex items-center justify-center mb-2.5">
+                                <i class="pi pi-chart-line !text-xl"></i>
+                            </div>
+                            <div class="text-[13px] font-semibold text-[var(--heading-color)]">Aucune donnée validée sur cet indicateur</div>
+                            <p class="text-[12px] text-[var(--text-color-secondary)] m-0 mt-1 max-w-xs">
+                                La courbe avec les lignes Cible et Seuil critique s'affichera dès la première mesure validée.
+                            </p>
+                        </div>
+
+                        <apx-chart
+                            *ngIf="aPointsSerieAnalyse"
+                            [series]="analyseChartSeries"
+                            [chart]="analyseChartChart"
+                            [xaxis]="analyseChartXAxis"
+                            [yaxis]="analyseChartYAxis"
+                            [stroke]="analyseChartStroke"
+                            [markers]="analyseChartMarkers"
+                            [grid]="analyseChartGrid"
+                            [dataLabels]="analyseChartDataLabels"
+                            [tooltip]="analyseChartTooltip"
+                            [annotations]="analyseChartAnnotations"
+                            [colors]="analyseChartColors">
+                        </apx-chart>
+
+                        <div class="mt-auto pt-3">
+                            <a [routerLink]="['/pilotage/indicateurs', sel.id]"
+                               class="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-[5px] border border-[#dddddd] dark:border-surface-700 bg-surface-50/70 dark:bg-surface-800/50 hover:border-[#0084ca] text-[12px] font-semibold text-[var(--heading-color)] hover:text-[#0084ca] no-underline transition-colors">
+                                <span>Ouvrir la fiche de {{ sel.code }}</span>
+                                <i class="pi pi-arrow-right !text-[12px]"></i>
+                            </a>
+                        </div>
+                    </ng-container>
+                </div>
+
+                <!-- Droite : Taux d'atteinte et tendance par indicateur -->
+                <div class="lg:col-span-6 rounded-[5px] border border-[#dddddd] dark:border-surface-700 bg-[var(--surface-card)] p-4 flex flex-col">
+                    <h4 class="text-[14px] font-bold text-[var(--heading-color)] m-0 mb-3">
+                        Taux d'atteinte et tendance par indicateur
+                    </h4>
+
+                    <div class="flex-1 space-y-2.5">
+                        <a *ngFor="let ind of tdb.indicateurs"
+                           [routerLink]="['/pilotage/indicateurs', ind.id]"
+                           class="grid grid-cols-[76px_1fr_54px_auto] items-center gap-3 px-2 py-1.5 rounded-[5px] hover:bg-surface-50 dark:hover:bg-surface-800/60 no-underline transition-colors">
+                            <span class="font-mono text-[12px] font-semibold text-[var(--heading-color)] truncate" [title]="ind.code + ' — ' + ind.intitule">
+                                {{ codeCourt(ind.code) }}
+                            </span>
+                            <div class="h-3 rounded-full bg-surface-100 dark:bg-surface-800 overflow-hidden">
+                                <div class="h-full rounded-full transition-all duration-300"
+                                     [style.width.%]="ind.tauxAtteinte !== null ? (ind.tauxAtteinte > 100 ? 100 : ind.tauxAtteinte) : 100"
+                                     [style.background-color]="ind.tauxAtteinte !== null ? (ind.statut.couleur || '#0084ca') : '#cbd5e1'"
+                                     [style.opacity]="ind.tauxAtteinte !== null ? 1 : 0.45">
+                                </div>
+                            </div>
+                            <span class="text-right text-[12px] font-bold tabular-nums text-[var(--heading-color)]">
+                                {{ ind.tauxAtteinte !== null ? (ind.tauxAtteinte | number:'1.0-0') + ' %' : '—' }}
+                            </span>
+                            <div class="shrink-0">
+                                <app-pilotage-tendance-arrow [tendance]="ind.tendance" [progression]="ind.progression" />
+                            </div>
+                        </a>
+                    </div>
+
+                    <div class="pt-3 mt-4 border-t border-[#dddddd]/70 dark:border-surface-700 text-[12px] text-[var(--text-color-secondary)]">
+                        <ng-container *ngIf="syntheseTendancesAnalyse as st">
+                            <span>{{ st.progressions }} en progression</span>
+                            <span> · </span>
+                            <span>{{ st.stables }} stable(s)</span>
+                            <span> · </span>
+                            <span>{{ st.degradations }} en dégradation</span>
+                            <span *ngIf="st.sansHistorique > 0"> · {{ st.sansHistorique }} sans historique suffisant</span>
+                        </ng-container>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
         <div *ngIf="activeMainTab === 'maitrise'" class="p-5">
             <div *ngIf="loadingMaitrise" class="space-y-3">
                 <p-skeleton height="3.5rem" borderRadius="5px" *ngFor="let i of [1,2,3]" />
@@ -398,7 +541,7 @@
                 <div class="flex flex-wrap items-center gap-2 mb-4 pb-3 border-b border-[#dddddd]/70 dark:border-surface-700">
                     <button type="button"
                             (click)="activeMaitriseTab = 'nc'"
-                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer"
+                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer"
                             [ngClass]="activeMaitriseTab === 'nc'
                                 ? 'bg-[#1e3a5f] text-white border-[#1e3a5f] dark:bg-sky-600 dark:border-sky-600'
                                 : 'bg-surface-50 dark:bg-surface-800 text-[var(--heading-color)] border-[#dddddd] dark:border-surface-700'">
@@ -411,7 +554,7 @@
 
                     <button type="button"
                             (click)="activeMaitriseTab = 'plans'"
-                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer"
+                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer"
                             [ngClass]="activeMaitriseTab === 'plans'
                                 ? 'bg-[#1e3a5f] text-white border-[#1e3a5f] dark:bg-sky-600 dark:border-sky-600'
                                 : 'bg-surface-50 dark:bg-surface-800 text-[var(--heading-color)] border-[#dddddd] dark:border-surface-700'">
@@ -424,7 +567,7 @@
 
                     <button type="button"
                             (click)="activeMaitriseTab = 'audits'"
-                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer"
+                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer"
                             [ngClass]="activeMaitriseTab === 'audits'
                                 ? 'bg-[#1e3a5f] text-white border-[#1e3a5f] dark:bg-sky-600 dark:border-sky-600'
                                 : 'bg-surface-50 dark:bg-surface-800 text-[var(--heading-color)] border-[#dddddd] dark:border-surface-700'">
@@ -433,7 +576,7 @@
 
                     <button type="button"
                             (click)="activeMaitriseTab = 'documents'"
-                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer"
+                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer"
                             [ngClass]="activeMaitriseTab === 'documents'
                                 ? 'bg-[#1e3a5f] text-white border-[#1e3a5f] dark:bg-sky-600 dark:border-sky-600'
                                 : 'bg-surface-50 dark:bg-surface-800 text-[var(--heading-color)] border-[#dddddd] dark:border-surface-700'">
@@ -443,47 +586,47 @@
 
                 <!-- Non-Conformités -->
                 <ng-container *ngIf="activeMaitriseTab === 'nc'">
-                    <div *ngIf="!maitrise.nonConformites.disponible" class="text-center py-8 text-[var(--text-color-secondary)] text-xs italic">
+                    <div *ngIf="!maitrise.nonConformites.disponible" class="text-center py-8 text-[var(--text-color-secondary)] text-[12px] italic">
                         {{ maitrise.nonConformites.message }}
                     </div>
                     <ng-container *ngIf="maitrise.nonConformites.disponible">
-                        <div *ngIf="maitrise.nonConformites.elements.length === 0" class="text-center py-8 text-[var(--text-color-secondary)] text-xs">
+                        <div *ngIf="maitrise.nonConformites.elements.length === 0" class="text-center py-8 text-[var(--text-color-secondary)] text-[12px]">
                             Aucune non-conformité liée à ce processus.
                         </div>
                         <div *ngFor="let nc of maitrise.nonConformites.elements"
                              class="flex items-start gap-3 py-3 border-b border-[#dddddd]/60 dark:border-surface-700/60 last:border-0">
-                            <span class="font-mono text-xs font-semibold text-[#0084ca] dark:text-sky-400 w-24 shrink-0">{{ nc.numeroReference }}</span>
+                            <span class="font-mono text-[12px] font-semibold text-[#0084ca] dark:text-sky-400 w-24 shrink-0">{{ nc.numeroReference }}</span>
                             <div class="flex-1 min-w-0">
-                                <p class="text-xs font-semibold text-[var(--heading-color)] m-0 truncate">{{ nc.resume }}</p>
+                                <p class="text-[12px] font-semibold text-[var(--heading-color)] m-0 truncate">{{ nc.resume }}</p>
                                 <div class="flex items-center gap-2 mt-1">
-                                    <span class="text-[11px] text-[var(--text-color-secondary)]">{{ nc.typeLibelle }}</span>
-                                    <span class="text-[11px] px-2 py-0.5 rounded-[4px] bg-surface-100 dark:bg-surface-800 text-[var(--heading-color)] border border-[#dddddd] dark:border-surface-700">{{ nc.etape }}</span>
+                                    <span class="text-[12px] text-[var(--text-color-secondary)]">{{ nc.typeLibelle }}</span>
+                                    <span class="text-[12px] px-2 py-0.5 rounded-[4px] bg-surface-100 dark:bg-surface-800 text-[var(--heading-color)] border border-[#dddddd] dark:border-surface-700">{{ nc.etape }}</span>
                                 </div>
                             </div>
-                            <span class="text-[11px] font-mono text-[var(--text-color-secondary)] whitespace-nowrap">{{ nc.dateDeclaration | date:'dd/MM/yy' }}</span>
+                            <span class="text-[12px] font-mono text-[var(--text-color-secondary)] whitespace-nowrap">{{ nc.dateDeclaration | date:'dd/MM/yy' }}</span>
                         </div>
                     </ng-container>
                 </ng-container>
 
                 <!-- Plans d'action -->
                 <ng-container *ngIf="activeMaitriseTab === 'plans'">
-                    <div *ngIf="!maitrise.plansAction.disponible" class="text-center py-8 text-[var(--text-color-secondary)] text-xs italic">
+                    <div *ngIf="!maitrise.plansAction.disponible" class="text-center py-8 text-[var(--text-color-secondary)] text-[12px] italic">
                         {{ maitrise.plansAction.message }}
                     </div>
                     <ng-container *ngIf="maitrise.plansAction.disponible">
-                        <div *ngIf="maitrise.plansAction.elements.length === 0" class="text-center py-8 text-[var(--text-color-secondary)] text-xs">
+                        <div *ngIf="maitrise.plansAction.elements.length === 0" class="text-center py-8 text-[var(--text-color-secondary)] text-[12px]">
                             Aucun plan d'action lié à ce processus.
                         </div>
                         <div *ngFor="let plan of maitrise.plansAction.elements"
                              class="flex items-start gap-3 py-3 border-b border-[#dddddd]/60 dark:border-surface-700/60 last:border-0">
-                            <span class="font-mono text-xs font-semibold text-[#0084ca] dark:text-sky-400 w-24 shrink-0">{{ plan.numeroNc }}</span>
+                            <span class="font-mono text-[12px] font-semibold text-[#0084ca] dark:text-sky-400 w-24 shrink-0">{{ plan.numeroNc }}</span>
                             <div class="flex-1 min-w-0">
-                                <p class="text-xs font-semibold text-[var(--heading-color)] m-0 truncate">{{ plan.action }}</p>
-                                <p class="text-[11px] text-[var(--text-color-secondary)] m-0 mt-0.5">{{ plan.responsableNom }}</p>
+                                <p class="text-[12px] font-semibold text-[var(--heading-color)] m-0 truncate">{{ plan.action }}</p>
+                                <p class="text-[12px] text-[var(--text-color-secondary)] m-0 mt-0.5">{{ plan.responsableNom }}</p>
                             </div>
                             <div class="text-right shrink-0">
-                                <span class="text-[11px] px-2 py-0.5 rounded-[4px] bg-surface-100 dark:bg-surface-800 text-[var(--heading-color)] border border-[#dddddd] dark:border-surface-700">{{ plan.statut }}</span>
-                                <div class="text-[11px] font-mono text-[var(--text-color-secondary)] mt-1">{{ plan.dateEcheance | date:'dd/MM/yy' }}</div>
+                                <span class="text-[12px] px-2 py-0.5 rounded-[4px] bg-surface-100 dark:bg-surface-800 text-[var(--heading-color)] border border-[#dddddd] dark:border-surface-700">{{ plan.statut }}</span>
+                                <div class="text-[12px] font-mono text-[var(--text-color-secondary)] mt-1">{{ plan.dateEcheance | date:'dd/MM/yy' }}</div>
                             </div>
                         </div>
                     </ng-container>
@@ -491,25 +634,25 @@
 
                 <!-- Audits -->
                 <ng-container *ngIf="activeMaitriseTab === 'audits'">
-                    <div *ngIf="!maitrise.audits.disponible" class="text-center py-8 text-[var(--text-color-secondary)] text-xs italic">
+                    <div *ngIf="!maitrise.audits.disponible" class="text-center py-8 text-[var(--text-color-secondary)] text-[12px] italic">
                         {{ maitrise.audits.message }}
                     </div>
                     <ng-container *ngIf="maitrise.audits.disponible">
-                        <div *ngIf="maitrise.audits.elements.length === 0" class="text-center py-8 text-[var(--text-color-secondary)] text-xs">
+                        <div *ngIf="maitrise.audits.elements.length === 0" class="text-center py-8 text-[var(--text-color-secondary)] text-[12px]">
                             Aucun audit lié à ce processus.
                         </div>
                         <div *ngFor="let audit of maitrise.audits.elements"
                              class="flex items-center gap-3 py-3 border-b border-[#dddddd]/60 dark:border-surface-700/60 last:border-0">
                             <div class="flex-1 min-w-0">
-                                <p class="text-xs font-semibold font-mono text-[#0084ca] dark:text-sky-400 m-0">{{ audit.reference }}</p>
-                                <p class="text-[11px] text-[var(--text-color-secondary)] m-0 mt-0.5">{{ audit.typeLibelle }}</p>
+                                <p class="text-[12px] font-semibold font-mono text-[#0084ca] dark:text-sky-400 m-0">{{ audit.reference }}</p>
+                                <p class="text-[12px] text-[var(--text-color-secondary)] m-0 mt-0.5">{{ audit.typeLibelle }}</p>
                             </div>
                             <span *ngIf="audit.enRetard"
-                                  class="text-[11px] bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/25 px-2 py-0.5 rounded-[4px] font-semibold">
+                                  class="text-[12px] bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/25 px-2 py-0.5 rounded-[4px] font-semibold">
                                 {{ audit.joursDeRetard }} j retard
                             </span>
-                            <span class="text-[11px] px-2 py-0.5 rounded-[4px] bg-surface-100 dark:bg-surface-800 text-[var(--heading-color)] border border-[#dddddd] dark:border-surface-700">{{ audit.statut }}</span>
-                            <div class="text-[11px] font-mono text-[var(--text-color-secondary)] whitespace-nowrap">
+                            <span class="text-[12px] px-2 py-0.5 rounded-[4px] bg-surface-100 dark:bg-surface-800 text-[var(--heading-color)] border border-[#dddddd] dark:border-surface-700">{{ audit.statut }}</span>
+                            <div class="text-[12px] font-mono text-[var(--text-color-secondary)] whitespace-nowrap">
                                 {{ audit.dateDebutPrevue | date:'dd/MM/yy' }}
                             </div>
                         </div>
@@ -518,22 +661,22 @@
 
                 <!-- Documents -->
                 <ng-container *ngIf="activeMaitriseTab === 'documents'">
-                    <div *ngIf="!maitrise.documents.disponible" class="text-center py-8 text-[var(--text-color-secondary)] text-xs italic">
+                    <div *ngIf="!maitrise.documents.disponible" class="text-center py-8 text-[var(--text-color-secondary)] text-[12px] italic">
                         {{ maitrise.documents.message }}
                     </div>
                     <ng-container *ngIf="maitrise.documents.disponible">
-                        <div *ngIf="maitrise.documents.elements.length === 0" class="text-center py-8 text-[var(--text-color-secondary)] text-xs">
+                        <div *ngIf="maitrise.documents.elements.length === 0" class="text-center py-8 text-[var(--text-color-secondary)] text-[12px]">
                             Aucune demande documentaire liée à ce processus.
                         </div>
                         <div *ngFor="let doc of maitrise.documents.elements"
                              class="flex items-start gap-3 py-3 border-b border-[#dddddd]/60 dark:border-surface-700/60 last:border-0">
                             <div class="flex-1 min-w-0">
-                                <p class="text-xs font-semibold text-[var(--heading-color)] m-0 truncate">{{ doc.documentTitre }}</p>
-                                <p class="text-[11px] text-[var(--text-color-secondary)] m-0 mt-0.5">{{ doc.type }} · {{ doc.objectif }}</p>
+                                <p class="text-[12px] font-semibold text-[var(--heading-color)] m-0 truncate">{{ doc.documentTitre }}</p>
+                                <p class="text-[12px] text-[var(--text-color-secondary)] m-0 mt-0.5">{{ doc.type }} · {{ doc.objectif }}</p>
                             </div>
                             <div class="text-right shrink-0">
-                                <span class="text-[11px] px-2 py-0.5 rounded-[4px] bg-surface-100 dark:bg-surface-800 text-[var(--heading-color)] border border-[#dddddd] dark:border-surface-700">{{ doc.etat }}</span>
-                                <div class="text-[11px] text-[var(--text-color-secondary)] mt-1">{{ doc.demandeurNom }}</div>
+                                <span class="text-[12px] px-2 py-0.5 rounded-[4px] bg-surface-100 dark:bg-surface-800 text-[var(--heading-color)] border border-[#dddddd] dark:border-surface-700">{{ doc.etat }}</span>
+                                <div class="text-[12px] text-[var(--text-color-secondary)] mt-1">{{ doc.demandeurNom }}</div>
                             </div>
                         </div>
                     </ng-container>
@@ -549,12 +692,24 @@
      Dialog — Détail du calcul de l'indice
      ══════════════════════════════════════════════════════════ -->
 <p-dialog
-    header="Détail du calcul de l'indice"
     [(visible)]="showDetailIndice"
     [modal]="true"
+    maskStyleClass="backdrop-blur-sm"
     [draggable]="false"
     [resizable]="false"
     [style]="{ width: '680px', maxWidth: '95vw' }">
+
+    <ng-template pTemplate="header">
+        <div class="flex items-center gap-4">
+            <div class="flex items-center justify-center w-11 h-11 rounded-[5px] shrink-0 bg-blue-50 dark:bg-[#39bdf82e]">
+                <i class="pi pi-calculator text-blue-500 !text-xl"></i>
+            </div>
+            <div>
+                <h4 class="text-lg font-semibold text-surface-900 dark:text-surface-0 m-0">Détail du calcul de l'indice</h4>
+                <p class="text-sm text-surface-500 m-0 mt-1 leading-snug">Décomposition pondérée par indicateur sur la période</p>
+            </div>
+        </div>
+    </ng-template>
 
     <div *ngIf="loadingDetailIndice" class="space-y-2 py-2">
         <p-skeleton *ngFor="let i of [1,2,3]" height="2.5rem" borderRadius="5px" />
@@ -566,9 +721,9 @@
                 <div class="text-[12px] text-[var(--heading-color)] font-bold mb-1.5">Indice calculé</div>
                 <app-pilotage-indice-gauge [indice]="detailIndice.indice" [couleur]="tdb?.couleurIndice || '#0084ca'" />
             </div>
-            <div class="text-xs text-[var(--text-color-secondary)]">
+            <div class="text-[12px] text-[var(--text-color-secondary)]">
                 <div>Couverture : <strong class="text-[var(--heading-color)]">{{ detailIndice.couverturePct | number:'1.0-0' }} %</strong></div>
-                <div class="mt-1 text-[11px] font-mono">{{ detailIndice.formule }}</div>
+                <div class="mt-1 text-[12px] font-mono">{{ detailIndice.formule }}</div>
             </div>
         </div>
 
@@ -584,13 +739,13 @@
             </ng-template>
             <ng-template pTemplate="body" let-ligne>
                 <tr [class.opacity-50]="ligne.exclu">
-                    <td class="font-mono text-xs text-[#0084ca] dark:text-sky-400">{{ ligne.code }}</td>
-                    <td class="text-xs text-[var(--heading-color)]">
+                    <td class="font-mono text-[12px] text-[#0084ca] dark:text-sky-400">{{ ligne.code }}</td>
+                    <td class="text-[12px] text-[var(--heading-color)]">
                         {{ ligne.intitule }}
-                        <span *ngIf="ligne.exclu" class="ml-1 text-[11px] text-[var(--text-color-secondary)] italic">(exclu)</span>
+                        <span *ngIf="ligne.exclu" class="ml-1 text-[12px] text-[var(--text-color-secondary)] italic">(exclu)</span>
                     </td>
-                    <td class="text-right font-mono text-xs">{{ ligne.poids }}</td>
-                    <td class="text-right font-semibold text-xs tabular-nums">
+                    <td class="text-right font-mono text-[12px]">{{ ligne.poids }}</td>
+                    <td class="text-right font-semibold text-[12px] tabular-nums">
                         {{ ligne.points !== null ? (ligne.points | number:'1.0-1') : '—' }}
                     </td>
                     <td>

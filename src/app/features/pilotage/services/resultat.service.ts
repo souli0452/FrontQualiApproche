@@ -119,12 +119,18 @@ export class ResultatService extends BaseCrudService<ResultatDto, string> {
     }
 
     override findAll(page?: number, size?: number, filters?: Record<string, unknown>): Observable<ApiResponse<ResultatDto>> {
-        const statuts = filters?.['statuts'];
         const processusId = filters?.['processusId'] as string | undefined;
-        if (!processusId) return super.findAll(page, size, filters as Record<string, unknown>);
+        if (!processusId) return super.findAll(page, size, filters);
+        const query: Record<string, unknown> = { ...filters, page, size };
+        const statuts = query['statuts'];
+        delete query['processusId'];
+        delete query['statuts'];
+        if (Array.isArray(statuts) && statuts.length > 0) {
+            query['statut'] = statuts.join(',');
+        }
         return this.http.get<ApiResponse<ResultatDto>>(
             `${this.base}/processus/${processusId}/resultats`,
-            { params: this.buildParams({ ...filters, page, size }) }
+            { params: this.buildParams(query) }
         );
     }
 }

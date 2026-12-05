@@ -1,6 +1,6 @@
 import {
-    ActionJournal, FormatExport, FrequenceMesure, ModeleRapport, ObjetCible,
-    OrigineDonnee, RoleSurLeProcessus, SensPerformance, StatutAlerte,
+    ActionJournal, FormatExport, FrequenceMesure, ModeleRapport, MotifFinHabilitation,
+    ObjetCible, OrigineDonnee, RoleSurLeProcessus, SensPerformance, StatutAlerte,
     StatutExercice, StatutExport, StatutResultat, Tendance, TypeFenetre, UniteSeuil
 } from './pilotage.enums';
 
@@ -613,4 +613,34 @@ export interface NotificationsPilotageResume {
     total: number;
     saisiesEnRetard: number;
     aValider: number;
+}
+
+// ─── Habilitations (pilotes & copilotes multi-processus) ─────────────────────
+
+export interface HabilitationDto {
+    id: string;
+    utilisateurId: string;
+    utilisateurNom: string;
+    utilisateurEmail: string | null;
+    structureId: string;
+    structureLibelle: string;
+    role: RoleSurLeProcessus;
+    dateDebut: string;
+    dateFin: string | null;
+    motifFin: MotifFinHabilitation | null;
+    enCours: boolean;
+}
+
+export interface NominationSaisieDto {
+    utilisateurId: string;
+    structureId: string;
+    role: RoleSurLeProcessus;
+}
+
+export interface RemplacementSaisieDto {
+    utilisateurId: string;
+}
+
+export interface ClotureSaisieDto {
+    motif: MotifFinHabilitation;
 }

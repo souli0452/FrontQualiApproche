@@ -1,52 +1,62 @@
-<div class="card-first overflow-x-clip border-none transition-colors duration-300">
+<div class="card-first overflow-x-clip border-none premium-hub transition-colors duration-300">
     <app-header-page
         title="Réglages du pilotage"
         subtitle="Paramètres généraux de calcul de performance et gestion des exercices de suivi"
         [breadcrumbs]="breadcrumbs"
+        [buttonText]="activeTab === 'exercices' ? 'Nouvel exercice' : undefined"
+        buttonIcon="pi pi-plus"
+        [withLicence]="true"
+        (actionClick)="ouvrirCreerExercice()"
     />
 
-    <p-tabs [(value)]="activeTab">
-        <p-tablist>
-            <p-tab value="reglages">
-                <div class="flex items-center gap-2 px-2 py-1">
-                    <i class="pi pi-sliders-h"></i>
-                    <span>Réglages généraux</span>
-                </div>
-            </p-tab>
-            <p-tab value="exercices">
-                <div class="flex items-center gap-2 px-2 py-1">
-                    <i class="pi pi-calendar"></i>
-                    <span>Exercices</span>
-                </div>
-            </p-tab>
-        </p-tablist>
+    <div class="bg-transparent mb-5">
+        <p-tabs [(value)]="activeTab">
+            <p-tablist>
+                <p-tab value="reglages">
+                    <div class="flex items-center gap-2 px-2 py-1 select-none">
+                        <i class="pi pi-sliders-h"></i>
+                        <span>Réglages généraux</span>
+                    </div>
+                </p-tab>
+                <p-tab value="exercices">
+                    <div class="flex items-center gap-2 px-2 py-1 select-none">
+                        <i class="pi pi-calendar"></i>
+                        <span>Exercices</span>
+                    </div>
+                </p-tab>
+            </p-tablist>
+        </p-tabs>
+    </div>
 
-        <p-tabpanels>
-
-            <!-- ══════════════════ RÉGLAGES GÉNÉRAUX ══════════════════ -->
-            <p-tabpanel value="reglages">
-                <div class="pt-4">
-                    <div *ngIf="loadingReglages" class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-3xl">
-                        <p-skeleton *ngFor="let n of skeletonRange" height="4rem" borderRadius="5px" />
-                        <p-skeleton height="4rem" borderRadius="5px" />
-                        <p-skeleton height="4rem" borderRadius="5px" />
-                        <p-skeleton height="4rem" borderRadius="5px" />
+    <!-- ══════════════════ RÉGLAGES GÉNÉRAUX ══════════════════ -->
+    <div *ngIf="activeTab === 'reglages'">
+                    <div *ngIf="loadingReglages" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                        <div class="lg:col-span-7 grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <p-skeleton *ngFor="let n of skeletonRange" height="4rem" borderRadius="5px" />
+                            <p-skeleton height="4rem" borderRadius="5px" />
+                            <p-skeleton height="4rem" borderRadius="5px" />
+                            <p-skeleton height="4rem" borderRadius="5px" />
+                        </div>
+                        <div class="lg:col-span-5 space-y-3">
+                            <p-skeleton height="6rem" borderRadius="5px" />
+                            <p-skeleton height="10rem" borderRadius="5px" />
+                        </div>
                     </div>
 
-                    <div *ngIf="!loadingReglages" class="max-w-3xl">
-                        <div class="bg-[var(--surface-card)] rounded-[5px] border border-[#dddddd] dark:border-surface-700 shadow-card p-5 space-y-6">
+                    <div *ngIf="!loadingReglages" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                        <div class="lg:col-span-7 bg-[var(--surface-card)] rounded-[5px] border border-[#dddddd] dark:border-surface-700 shadow-card p-5 space-y-6">
 
                             <div>
                                 <h3 class="text-[12px] font-bold text-[var(--heading-color)] m-0 mb-4 flex items-center gap-2">
                                     <span class="w-7 h-7 rounded-[5px] bg-[#0ea5e9]/10 text-[#0084ca] dark:text-sky-400 flex items-center justify-center shrink-0">
-                                        <i class="pi pi-chart-line !text-xs"></i>
+                                        <i class="pi pi-chart-line !text-[12px]"></i>
                                     </span>
                                     <span>Seuils de l'indice de performance</span>
                                 </h3>
 
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div class="flex flex-col gap-1.5">
-                                        <label for="reg-seuil-vert" class="text-xs font-semibold text-[var(--heading-color)]">
+                                        <label for="reg-seuil-vert" class="text-[12px] font-semibold text-[var(--heading-color)]">
                                             Seuil indice vert (%)
                                         </label>
                                         <p-inputnumber
@@ -55,11 +65,11 @@
                                             [min]="0" [max]="100"
                                             suffix=" %"
                                             styleClass="w-full" />
-                                        <span class="text-[11px] text-[var(--text-color-secondary)]">Score ≥ cette valeur → vert</span>
+                                        <span class="text-[12px] text-[var(--text-color-secondary)]">Score ≥ cette valeur → vert</span>
                                     </div>
 
                                     <div class="flex flex-col gap-1.5">
-                                        <label for="reg-seuil-orange" class="text-xs font-semibold text-[var(--heading-color)]">
+                                        <label for="reg-seuil-orange" class="text-[12px] font-semibold text-[var(--heading-color)]">
                                             Seuil indice orange (%)
                                         </label>
                                         <p-inputnumber
@@ -68,7 +78,7 @@
                                             [min]="0" [max]="100"
                                             suffix=" %"
                                             styleClass="w-full" />
-                                        <span class="text-[11px] text-[var(--text-color-secondary)]">Score ≥ cette valeur → orange</span>
+                                        <span class="text-[12px] text-[var(--text-color-secondary)]">Score ≥ cette valeur → orange</span>
                                     </div>
                                 </div>
                             </div>
@@ -76,14 +86,14 @@
                             <div class="pt-5 border-t border-[#dddddd]/70 dark:border-surface-700">
                                 <h3 class="text-[12px] font-bold text-[var(--heading-color)] m-0 mb-4 flex items-center gap-2">
                                     <span class="w-7 h-7 rounded-[5px] bg-[#0ea5e9]/10 text-[#0084ca] dark:text-sky-400 flex items-center justify-center shrink-0">
-                                        <i class="pi pi-calculator !text-xs"></i>
+                                        <i class="pi pi-calculator !text-[12px]"></i>
                                     </span>
                                     <span>Calcul & couverture</span>
                                 </h3>
 
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div class="flex flex-col gap-1.5">
-                                        <label for="reg-couverture-min" class="text-xs font-semibold text-[var(--heading-color)]">
+                                        <label for="reg-couverture-min" class="text-[12px] font-semibold text-[var(--heading-color)]">
                                             Couverture minimale (%)
                                         </label>
                                         <p-inputnumber
@@ -92,20 +102,21 @@
                                             [min]="0" [max]="100"
                                             suffix=" %"
                                             styleClass="w-full" />
-                                        <span class="text-[11px] text-[var(--text-color-secondary)]">% d'indicateurs mesurés minimum pour calcul</span>
+                                        <span class="text-[12px] text-[var(--text-color-secondary)]">% d'indicateurs mesurés minimum pour calcul</span>
                                     </div>
 
                                     <div class="flex flex-col gap-1.5">
-                                        <label for="reg-seuil-tendance" class="text-xs font-semibold text-[var(--heading-color)]">
+                                        <label for="reg-seuil-tendance" class="text-[12px] font-semibold text-[var(--heading-color)]">
                                             Seuil de tendance (%)
                                         </label>
                                         <p-inputnumber
                                             inputId="reg-seuil-tendance"
                                             [(ngModel)]="reglages.seuilTendancePct"
                                             [min]="0" [max]="100"
+                                            [maxFractionDigits]="2"
                                             suffix=" %"
                                             styleClass="w-full" />
-                                        <span class="text-[11px] text-[var(--text-color-secondary)]">Variation minimale pour détecter une tendance</span>
+                                        <span class="text-[12px] text-[var(--text-color-secondary)]">Variation minimale pour détecter une tendance</span>
                                     </div>
                                 </div>
                             </div>
@@ -113,14 +124,14 @@
                             <div class="pt-5 border-t border-[#dddddd]/70 dark:border-surface-700">
                                 <h3 class="text-[12px] font-bold text-[var(--heading-color)] m-0 mb-4 flex items-center gap-2">
                                     <span class="w-7 h-7 rounded-[5px] bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                                        <i class="pi pi-clock !text-xs"></i>
+                                        <i class="pi pi-clock !text-[12px]"></i>
                                     </span>
                                     <span>Saisie & alertes</span>
                                 </h3>
 
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div class="flex flex-col gap-1.5">
-                                        <label for="reg-delai-saisie" class="text-xs font-semibold text-[var(--heading-color)]">
+                                        <label for="reg-delai-saisie" class="text-[12px] font-semibold text-[var(--heading-color)]">
                                             Délai de saisie par défaut (jours)
                                         </label>
                                         <p-inputnumber
@@ -129,11 +140,11 @@
                                             [min]="1" [max]="365"
                                             suffix=" j"
                                             styleClass="w-full" />
-                                        <span class="text-[11px] text-[var(--text-color-secondary)]">Appliqué si l'indicateur n'en définit pas</span>
+                                        <span class="text-[12px] text-[var(--text-color-secondary)]">Appliqué si l'indicateur n'en définit pas</span>
                                     </div>
 
                                     <div class="flex flex-col gap-1.5">
-                                        <label for="reg-nb-alertes" class="text-xs font-semibold text-[var(--heading-color)]">
+                                        <label for="reg-nb-alertes" class="text-[12px] font-semibold text-[var(--heading-color)]">
                                             Nombre d'alertes maximum
                                         </label>
                                         <p-inputnumber
@@ -141,152 +152,412 @@
                                             [(ngModel)]="reglages.nbAlertesMax"
                                             [min]="1" [max]="200"
                                             styleClass="w-full" />
-                                        <span class="text-[11px] text-[var(--text-color-secondary)]">Alertes affichées sur le tableau de bord</span>
+                                        <span class="text-[12px] text-[var(--text-color-secondary)]">Alertes affichées sur le tableau de bord</span>
                                     </div>
                                 </div>
                             </div>
 
-                            <div class="flex justify-end pt-4 border-t border-[#dddddd]/70 dark:border-surface-700">
+                            <div class="flex flex-wrap items-center justify-end gap-2 pt-4 border-t border-[#dddddd]/70 dark:border-surface-700">
+                                <p-button
+                                    label="Annuler les modifications"
+                                    icon="pi pi-undo"
+                                    severity="secondary"
+                                    [outlined]="true"
+                                    size="small"
+                                    [disabled]="!reglagesModifies || savingReglages"
+                                    (onClick)="reinitialiserReglages()" />
                                 <p-button
                                     siLicenceOuverte
                                     label="Enregistrer les réglages"
                                     icon="pi pi-save"
+                                    severity="info"
                                     size="small"
+                                    [disabled]="seuilsInvalides || savingReglages"
                                     [loading]="savingReglages"
                                     (onClick)="sauvegarderReglages()" />
                             </div>
 
                         </div>
-                    </div>
-                </div>
-            </p-tabpanel>
 
-            <!-- ══════════════════ EXERCICES ══════════════════ -->
-            <p-tabpanel value="exercices">
-                <div class="pt-4">
-                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-[#dddddd] dark:border-surface-700">
-                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-[#0084ca] dark:bg-sky-950/40 dark:text-sky-300 border border-blue-200 dark:border-sky-800/40">
-                            <i class="pi pi-calendar text-xs"></i>
-                            <span>{{ exercices.length }} exercice{{ exercices.length > 1 ? 's' : '' }}</span>
-                        </span>
-                        <p-button
-                            siLicenceOuverte
-                            label="Nouvel exercice"
-                            icon="pi pi-plus"
-                            size="small"
-                            (onClick)="ouvrirCreerExercice()" />
-                    </div>
+                        <!-- Panneau droit : Aperçu en temps réel -->
+                        <aside class="lg:col-span-5 lg:sticky lg:top-4 bg-[var(--surface-card)] rounded-[5px] border border-[#dddddd] dark:border-surface-700 shadow-card p-5 space-y-5"
+                               aria-label="Aperçu en temps réel des réglages">
 
-                    <div *ngIf="loadingExercices" class="space-y-3">
-                        <p-skeleton *ngFor="let n of skeletonRange" height="4.5rem" borderRadius="5px" />
-                    </div>
-
-                    <div *ngIf="!loadingExercices && exercices.length === 0"
-                         class="bg-[var(--surface-card)] border border-[#dddddd] dark:border-surface-700 rounded-[5px] shadow-card flex flex-col items-center justify-center py-14 px-4 text-center">
-                        <div class="w-12 h-12 rounded-[5px] bg-[#0ea5e9]/10 text-[#0084ca] dark:text-sky-400 flex items-center justify-center mb-3">
-                            <i class="pi pi-calendar !text-2xl"></i>
-                        </div>
-                        <p class="text-sm font-bold text-[var(--heading-color)] m-0">Aucun exercice défini</p>
-                        <p class="text-xs text-[var(--text-color-secondary)] m-0 mt-1">
-                            Créez un exercice pour ouvrir la collecte des indicateurs.
-                        </p>
-                    </div>
-
-                    <div *ngIf="!loadingExercices && exercices.length > 0" class="space-y-2.5">
-                        <div *ngFor="let ex of exercices"
-                             class="bg-[var(--surface-card)] rounded-[5px] border border-[#dddddd] dark:border-surface-700 shadow-card p-4 flex flex-wrap items-center gap-4">
-
-                            <div class="flex-none w-14 h-12 rounded-[5px] bg-[#0ea5e9]/10 border border-[#0ea5e9]/25 flex items-center justify-center">
-                                <span class="text-base font-bold text-[#0084ca] dark:text-sky-400 tabular-nums">
-                                    {{ ex.annee }}
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-2 h-2 rounded-full bg-[#0084ca]"></span>
+                                    <h3 class="text-[12px] font-bold uppercase tracking-wide text-[var(--heading-color)] m-0">
+                                        Aperçu en temps réel
+                                    </h3>
+                                </div>
+                                <span class="px-2 py-0.5 rounded-full text-[12px] font-semibold bg-[#0ea5e9]/10 text-[#0084ca] dark:text-sky-300">
+                                    Dynamique
                                 </span>
                             </div>
 
-                            <div class="flex-1 min-w-0">
-                                <div class="text-xs font-bold text-[var(--heading-color)]">{{ ex.libelle }}</div>
-                                <div class="text-[11px] text-[var(--text-color-secondary)] mt-0.5 font-mono">
-                                    {{ ex.dateDebut | date: 'dd/MM/yyyy' }} → {{ ex.dateFin | date: 'dd/MM/yyyy' }}
+                            <div *ngIf="seuilsInvalides"
+                                 role="alert"
+                                 class="rounded-[5px] border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 p-3 text-[12px] text-rose-700 dark:text-rose-300 flex items-start gap-2">
+                                <i class="pi pi-exclamation-triangle text-[12px] mt-0.5 shrink-0"></i>
+                                <span>Le seuil orange ({{ seuilOrangeBorne }} %) doit être strictement inférieur au seuil vert ({{ seuilVertBorne }} %).</span>
+                            </div>
+
+                            <!-- Échelle visuelle tricolore -->
+                            <div class="space-y-2.5">
+                                <div class="text-[12px] font-semibold text-[var(--heading-color)]">
+                                    Échelle de l'indice de performance (0 à 100 %)
+                                </div>
+                                <div class="w-full h-3.5 rounded-full overflow-hidden flex border border-[#dddddd] dark:border-surface-700"
+                                     role="img"
+                                     [attr.aria-label]="'Critique de 0 à ' + borneRougeMax + '%, Vigilance de ' + seuilOrangeBorne + ' à ' + borneOrangeMax + '%, Conforme à partir de ' + seuilVertBorne + '%'">
+                                    <div class="bg-rose-500 transition-all duration-200" [style.width.%]="largeurRougePct"></div>
+                                    <div class="bg-amber-400 transition-all duration-200" [style.width.%]="largeurOrangePct"></div>
+                                    <div class="bg-emerald-500 transition-all duration-200" [style.width.%]="largeurVertPct"></div>
+                                </div>
+
+                                <div class="grid grid-cols-3 gap-2 pt-1 text-[12px]">
+                                    <div class="rounded-[5px] bg-surface-50 dark:bg-surface-800/60 border border-[#dddddd]/80 dark:border-surface-700 p-2.5">
+                                        <div class="flex items-center gap-1.5 font-semibold text-rose-600 dark:text-rose-400">
+                                            <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
+                                            <span>Critique</span>
+                                        </div>
+                                        <div class="font-mono text-[var(--heading-color)] mt-1">
+                                            0 – {{ borneRougeMax }} %
+                                        </div>
+                                    </div>
+
+                                    <div class="rounded-[5px] bg-surface-50 dark:bg-surface-800/60 border border-[#dddddd]/80 dark:border-surface-700 p-2.5">
+                                        <div class="flex items-center gap-1.5 font-semibold text-amber-600 dark:text-amber-400">
+                                            <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+                                            <span>Vigilance</span>
+                                        </div>
+                                        <div class="font-mono text-[var(--heading-color)] mt-1">
+                                            {{ seuilsInvalides ? '—' : seuilOrangeBorne + ' – ' + borneOrangeMax + ' %' }}
+                                        </div>
+                                    </div>
+
+                                    <div class="rounded-[5px] bg-surface-50 dark:bg-surface-800/60 border border-[#dddddd]/80 dark:border-surface-700 p-2.5">
+                                        <div class="flex items-center gap-1.5 font-semibold text-emerald-600 dark:text-emerald-400">
+                                            <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                                            <span>Conforme</span>
+                                        </div>
+                                        <div class="font-mono text-[var(--heading-color)] mt-1">
+                                            {{ seuilVertBorne }} – 100 %
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
+                            <!-- Résumé des règles appliquées -->
+                            <div class="pt-4 border-t border-[#dddddd]/70 dark:border-surface-700 space-y-2.5">
+                                <div class="text-[12px] font-semibold text-[var(--heading-color)]">
+                                    Impact sur les tableaux de bord
+                                </div>
+                                <ul class="space-y-2 text-[12px] text-[var(--text-color-secondary)] list-none p-0 m-0">
+                                    <li class="flex items-start gap-2 bg-surface-50 dark:bg-surface-800/60 border border-[#dddddd]/70 dark:border-surface-700 rounded-[5px] p-2.5">
+                                        <i class="pi pi-chart-pie text-[#0084ca] dark:text-sky-400 !text-[12px] mt-0.5 shrink-0"></i>
+                                        <span>
+                                            L'indice est signalé en <strong class="text-[var(--heading-color)]">mesure partielle</strong> tant que moins de
+                                            <strong class="text-[var(--heading-color)]">{{ reglages.couvertureMinimalePct }} %</strong> des indicateurs sont mesurés.
+                                        </span>
+                                    </li>
+                                    <li class="flex items-start gap-2 bg-surface-50 dark:bg-surface-800/60 border border-[#dddddd]/70 dark:border-surface-700 rounded-[5px] p-2.5">
+                                        <i class="pi pi-arrows-h text-[#0084ca] dark:text-sky-400 !text-[12px] mt-0.5 shrink-0"></i>
+                                        <span>
+                                            Entre deux périodes, une variation inférieure à
+                                            <strong class="text-[var(--heading-color)]">±{{ reglages.seuilTendancePct }} %</strong> est considérée comme
+                                            <strong class="text-[var(--heading-color)]">stable</strong>.
+                                        </span>
+                                    </li>
+                                    <li class="flex items-start gap-2 bg-surface-50 dark:bg-surface-800/60 border border-[#dddddd]/70 dark:border-surface-700 rounded-[5px] p-2.5">
+                                        <i class="pi pi-bell text-amber-600 dark:text-amber-400 !text-[12px] mt-0.5 shrink-0"></i>
+                                        <span>
+                                            Une saisie passe en retard après <strong class="text-[var(--heading-color)]">J+{{ reglages.delaiSaisieDefautJours }}</strong>
+                                            ; jusqu'à <strong class="text-[var(--heading-color)]">{{ reglages.nbAlertesMax }}</strong> alertes prioritaires remontent sur le tableau de bord.
+                                        </span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </aside>
+                    </div>
+    </div>
+
+    <!-- ══════════════════ EXERCICES ══════════════════ -->
+    <div *ngIf="activeTab === 'exercices'" class="space-y-5">
+
+        <!-- 1. Cartes KPI de synthèse -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <app-kpi-card
+                label="Exercice actif"
+                [value]="exerciceActif ? exerciceActif.libelle : 'Aucun'"
+                icon="pi pi-calendar"
+                color="blue"
+                [percentage]="exerciceActif ? avancementExercicePct(exerciceActif) : undefined"
+                [subText]="sousTexteExerciceActif"
+                [meterData]="meterExerciceActif"
+                [meterMax]="100"
+                [loading]="loadingExercices" />
+
+            <app-kpi-card
+                label="Exercices ouverts"
+                [value]="nbExercicesOuverts"
+                icon="pi pi-check-circle"
+                color="green"
+                subText="Collecte des indicateurs active"
+                [meterData]="meterExercicesOuverts"
+                [meterMax]="meterMaxExercices"
+                [loading]="loadingExercices" />
+
+            <app-kpi-card
+                label="Exercices clôturés"
+                [value]="nbExercicesClotures"
+                icon="pi pi-lock"
+                color="purple"
+                subText="Archives figées en lecture seule"
+                [meterData]="meterExercicesClotures"
+                [meterMax]="meterMaxExercices"
+                [loading]="loadingExercices" />
+        </div>
+
+        <!-- 2. Tableau standard QualiSira -->
+        <div class="bg-[var(--surface-card)] rounded-[5px] border border-[#dddddd] dark:border-surface-700 shadow-card overflow-hidden">
+
+            <!-- Barre d'outils & filtres -->
+            <div class="px-4 py-3.5 border-b border-[#dddddd]/70 dark:border-surface-700 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-3 flex-1 min-w-[240px]">
+                    <div class="flex items-center gap-2 shrink-0">
+                        <h5 class="m-0 font-bold text-[var(--heading-color)] text-[14px]">Exercices de suivi</h5>
+                        <span class="px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
+                            {{ exercicesFiltres.length }}
+                        </span>
+                    </div>
+
+                    <div class="relative w-64 max-w-full">
+                        <i class="pi pi-search text-[12px] text-[var(--text-color-secondary)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <input
+                            type="text"
+                            pInputText
+                            aria-label="Rechercher un exercice"
+                            [(ngModel)]="rechercheExercice"
+                            placeholder="Rechercher une année, un libellé…"
+                            class="w-full !pl-9 !py-2 !text-[12px] !rounded-full" />
+                    </div>
+                </div>
+
+                <!-- Switch segmenté Tous / En cours / Clôturés -->
+                <div class="inline-flex rounded-[5px] border border-[#dddddd] dark:border-surface-700 bg-surface-50 dark:bg-surface-800 p-0.5 text-[12px] font-semibold shrink-0"
+                     role="group"
+                     aria-label="Filtrer par statut d'exercice">
+                    <button type="button"
+                            (click)="filtreStatutExercice = 'TOUS'"
+                            class="px-3 py-1.5 rounded-[4px] transition-colors cursor-pointer"
+                            [ngClass]="filtreStatutExercice === 'TOUS'
+                                ? 'bg-[#0084ca] text-white'
+                                : 'text-[var(--text-color-secondary)] hover:text-[var(--heading-color)]'">
+                        Tous
+                    </button>
+                    <button type="button"
+                            (click)="filtreStatutExercice = StatutExercice.OUVERT"
+                            class="px-3 py-1.5 rounded-[4px] transition-colors cursor-pointer"
+                            [ngClass]="filtreStatutExercice === StatutExercice.OUVERT
+                                ? 'bg-[#0084ca] text-white'
+                                : 'text-[var(--text-color-secondary)] hover:text-[var(--heading-color)]'">
+                        En cours
+                    </button>
+                    <button type="button"
+                            (click)="filtreStatutExercice = StatutExercice.CLOTURE"
+                            class="px-3 py-1.5 rounded-[4px] transition-colors cursor-pointer"
+                            [ngClass]="filtreStatutExercice === StatutExercice.CLOTURE
+                                ? 'bg-[#0084ca] text-white'
+                                : 'text-[var(--text-color-secondary)] hover:text-[var(--heading-color)]'">
+                        Clôturés
+                    </button>
+                </div>
+            </div>
+
+            <!-- Chargement -->
+            <div *ngIf="loadingExercices" class="p-5 space-y-3">
+                <p-skeleton *ngFor="let n of skeletonRange" height="3.5rem" borderRadius="5px" />
+            </div>
+
+            <!-- État vide -->
+            <div *ngIf="!loadingExercices && exercicesFiltres.length === 0"
+                 class="flex flex-col items-center justify-center py-14 px-4 text-center">
+                <div class="w-12 h-12 rounded-[5px] bg-[#0ea5e9]/10 text-[#0084ca] dark:text-sky-400 flex items-center justify-center mb-3">
+                    <i class="pi pi-calendar !text-2xl"></i>
+                </div>
+                <p class="text-[14px] font-bold text-[var(--heading-color)] m-0">Aucun exercice trouvé</p>
+                <p class="text-[12px] text-[var(--text-color-secondary)] m-0 mt-1">
+                    Créez un exercice pour ouvrir la collecte des indicateurs.
+                </p>
+            </div>
+
+            <!-- Tableau des exercices -->
+            <p-table
+                *ngIf="!loadingExercices && exercicesFiltres.length > 0"
+                [value]="exercicesFiltres"
+                [paginator]="exercicesFiltres.length > 15"
+                [rows]="15"
+                [rowsPerPageOptions]="[15, 30, 50]"
+                styleClass="p-datatable-sm p-datatable-custom">
+
+                <ng-template pTemplate="header">
+                    <tr class="border-b border-[#dddddd]/70 dark:border-surface-700">
+                        <th scope="col" class="py-3 px-4 uppercase text-[13px] font-semibold text-[var(--heading-color)]" style="width: 7rem">
+                            Année
+                        </th>
+                        <th scope="col" class="py-3 px-4 uppercase text-[13px] font-semibold text-[var(--heading-color)]">
+                            Libellé
+                        </th>
+                        <th scope="col" class="py-3 px-4 uppercase text-[13px] font-semibold text-[var(--heading-color)]" style="width: 22rem">
+                            Période &amp; avancement
+                        </th>
+                        <th scope="col" class="py-3 px-4 uppercase text-[13px] font-semibold text-[var(--heading-color)]" style="width: 10rem">
+                            Statut
+                        </th>
+                        <th scope="col" class="py-3 px-4 uppercase text-[13px] font-semibold text-[var(--heading-color)] text-right" style="width: 5.5rem">
+                            Action
+                        </th>
+                    </tr>
+                </ng-template>
+
+                <ng-template pTemplate="body" let-ex>
+                    <tr class="border-b border-[#dddddd]/50 dark:border-surface-700/60 hover:bg-surface-50 dark:hover:bg-surface-800/40 transition-colors">
+                        <td class="py-3.5 px-4">
+                            <span class="inline-flex items-center justify-center px-3 py-1 rounded-[5px] text-[13px] font-bold tabular-nums"
+                                  [ngClass]="ex.statut === StatutExercice.OUVERT
+                                      ? 'bg-[#0ea5e9]/15 text-[#0084ca] dark:text-sky-300 border border-[#0ea5e9]/25'
+                                      : 'bg-surface-100 dark:bg-surface-800 text-[var(--text-color-secondary)] border border-[#dddddd] dark:border-surface-700'">
+                                {{ ex.annee }}
+                            </span>
+                        </td>
+
+                        <td class="py-3.5 px-4">
+                            <div class="text-[13px] font-semibold text-[var(--heading-color)]">{{ ex.libelle }}</div>
+                            <div class="text-[12px] text-[var(--text-color-secondary)]">
+                                {{ ex.statut === StatutExercice.OUVERT ? 'Exercice ouvert aux saisies' : 'Archivé en lecture seule' }}
+                            </div>
+                        </td>
+
+                        <td class="py-3.5 px-4">
+                            <div class="flex items-center justify-between gap-3 text-[12px] mb-1.5">
+                                <span class="font-mono text-[var(--heading-color)]">
+                                    {{ ex.dateDebut | date: 'dd/MM/yyyy' }} → {{ ex.dateFin | date: 'dd/MM/yyyy' }}
+                                </span>
+                                <span class="text-[var(--text-color-secondary)] font-medium">
+                                    {{ ex.statut === StatutExercice.OUVERT
+                                        ? avancementExercicePct(ex) + ' % · ' + libelleAvancementExercice(ex)
+                                        : 'Terminé' }}
+                                </span>
+                            </div>
+                            <div class="w-full h-1.5 rounded-full bg-surface-200/70 dark:bg-surface-800 overflow-hidden">
+                                <div class="h-full rounded-full transition-all"
+                                     [ngClass]="ex.statut === StatutExercice.OUVERT ? 'bg-[#0084ca]' : 'bg-emerald-500/70'"
+                                     [style.width.%]="avancementExercicePct(ex)">
+                                </div>
+                            </div>
+                        </td>
+
+                        <td class="py-3.5 px-4">
                             <p-tag
                                 *ngIf="ex.statut === StatutExercice.OUVERT"
                                 value="En cours" severity="success" icon="pi pi-circle-fill" />
                             <p-tag
                                 *ngIf="ex.statut === StatutExercice.CLOTURE"
                                 value="Clôturé" severity="secondary" icon="pi pi-lock" />
+                        </td>
 
-                            <div class="flex gap-1.5 flex-none">
-                                <p-button
-                                    siLicenceOuverte
-                                    icon="pi pi-pencil"
-                                    ariaLabel="Modifier l'exercice"
-                                    size="small"
-                                    [text]="true"
-                                    severity="secondary"
-                                    pTooltip="Modifier"
-                                    (onClick)="ouvrirEditerExercice(ex)" />
-                                <p-button
-                                    *ngIf="ex.statut === StatutExercice.OUVERT"
-                                    siLicenceOuverte
-                                    icon="pi pi-lock"
-                                    size="small"
-                                    [outlined]="true"
-                                    severity="warn"
-                                    label="Clôturer"
-                                    (onClick)="ouvrirCloturer(ex)" />
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </p-tabpanel>
-
-        </p-tabpanels>
-    </p-tabs>
+                        <td class="py-3.5 px-4 text-right">
+                            <p-button
+                                size="small"
+                                icon="pi pi-ellipsis-v"
+                                [rounded]="true"
+                                [text]="true"
+                                ariaLabel="Actions sur l'exercice"
+                                pTooltip="Actions"
+                                tooltipPosition="bottom"
+                                styleClass="text-[var(--heading-color)] font-bold"
+                                (onClick)="ouvrirMenuExercice($event, menuExercice, ex)" />
+                        </td>
+                    </tr>
+                </ng-template>
+            </p-table>
+        </div>
+    </div>
 </div>
 
+<!-- Menu popup 3 points verticaux (Exercices) -->
+<p-menu #menuExercice [model]="menuActionsExercice" [popup]="true" appendTo="body">
+    <ng-template #item let-item>
+        <div class="w-full px-3.5 py-2.5 text-left text-[13px] flex items-center gap-2.5 transition-colors cursor-pointer"
+             [ngClass]="[
+                 item.disabled ? 'opacity-50 pointer-events-none' : '',
+                 item.state?.['tone'] === 'warn'
+                     ? 'font-semibold text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40'
+                     : 'font-medium text-[var(--heading-color)] hover:bg-surface-100 dark:hover:bg-surface-800'
+             ]">
+            <i *ngIf="item.icon"
+               [class]="item.icon + ' !text-[13px]'"
+               [ngClass]="item.state?.['tone'] === 'warn'
+                   ? 'text-amber-600 dark:text-amber-400'
+                   : 'text-[#0084ca] dark:text-sky-400'"></i>
+            <span>{{ item.label }}</span>
+        </div>
+    </ng-template>
+</p-menu>
+
 <!-- ══════════════════ DIALOG : Exercice ══════════════════ -->
-<p-dialog
+<app-form-modal
     [(visible)]="showExerciceDialog"
-    [header]="exerciceDialogueTitre"
-    [modal]="true"
-    [style]="{ width: '28rem', maxWidth: '95vw' }"
-    [draggable]="false"
-    [resizable]="false">
+    [title]="exerciceDialogueTitre"
+    [description]="editingExerciceId ? 'Mise à jour des informations de l’exercice existant' : 'Création d’une nouvelle période de suivi des indicateurs'"
+    longDescription="Un exercice couvre en principe une année complète (du 1er janvier au 31 décembre). Les bornes sont pré-remplies automatiquement selon l'année choisie."
+    [icon]="editingExerciceId ? 'pi pi-pencil' : 'pi pi-calendar-plus'"
+    [iconBgClass]="editingExerciceId ? 'bg-orange-50 dark:bg-orange-900/30' : 'bg-blue-50 dark:bg-[#39bdf82e]'"
+    [iconColorClass]="editingExerciceId ? 'text-orange-500' : 'text-blue-500'"
+    [width]="'36rem'"
+    submitLabel="Enregistrer"
+    [isSubmitting]="savingExercice"
+    [isSubmitDisabled]="!exerciceForm.libelle || !exerciceDateDebut || !exerciceDateFin || exerciceDatesInvalides || savingExercice"
+    (onCancel)="showExerciceDialog = false"
+    (onSubmit)="sauvegarderExercice()">
 
-    <form #exFormRef="ngForm" class="space-y-4 py-1">
+    <form #exFormRef="ngForm" class="space-y-4">
 
-        <div class="flex flex-col gap-1.5">
-            <label for="ex-annee" class="text-xs font-semibold text-[var(--heading-color)]">
-                Année <span class="text-rose-500">*</span>
-            </label>
-            <p-inputnumber
-                inputId="ex-annee"
-                name="annee"
-                [(ngModel)]="exerciceForm.annee"
-                [min]="2000" [max]="2100"
-                required
-                [useGrouping]="false"
-                styleClass="w-full" />
-        </div>
-
-        <div class="flex flex-col gap-1.5">
-            <label for="ex-libelle" class="text-xs font-semibold text-[var(--heading-color)]">
-                Libellé <span class="text-rose-500">*</span>
-            </label>
-            <input pInputText
-                id="ex-libelle"
-                name="libelle"
-                [(ngModel)]="exerciceForm.libelle"
-                required
-                placeholder="Ex : Exercice 2026"
-                class="w-full">
-        </div>
-
-        <div class="grid grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="flex flex-col gap-1.5">
-                <label for="ex-date-debut" class="text-xs font-semibold text-[var(--heading-color)]">
-                    Début <span class="text-rose-500">*</span>
+                <label for="ex-annee" class="text-[12px] font-semibold text-[var(--heading-color)]">
+                    Année <span class="text-rose-500">*</span>
+                </label>
+                <p-inputnumber
+                    inputId="ex-annee"
+                    name="annee"
+                    [(ngModel)]="exerciceForm.annee"
+                    (ngModelChange)="onExerciceAnneeChange($event)"
+                    [min]="2000" [max]="2100"
+                    required
+                    [useGrouping]="false"
+                    styleClass="w-full" />
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <label for="ex-libelle" class="text-[12px] font-semibold text-[var(--heading-color)]">
+                    Libellé <span class="text-rose-500">*</span>
+                </label>
+                <input pInputText
+                    id="ex-libelle"
+                    name="libelle"
+                    [(ngModel)]="exerciceForm.libelle"
+                    required
+                    placeholder="Ex : Exercice 2026"
+                    class="w-full">
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="flex flex-col gap-1.5">
+                <label for="ex-date-debut" class="text-[12px] font-semibold text-[var(--heading-color)]">
+                    Date de début <span class="text-rose-500">*</span>
                 </label>
                 <p-datepicker
                     inputId="ex-date-debut"
@@ -294,12 +565,13 @@
                     [(ngModel)]="exerciceDateDebut"
                     required
                     dateFormat="dd/mm/yy"
+                    appendTo="body"
                     [showIcon]="true"
                     styleClass="w-full" />
             </div>
             <div class="flex flex-col gap-1.5">
-                <label for="ex-date-fin" class="text-xs font-semibold text-[var(--heading-color)]">
-                    Fin <span class="text-rose-500">*</span>
+                <label for="ex-date-fin" class="text-[12px] font-semibold text-[var(--heading-color)]">
+                    Date de fin <span class="text-rose-500">*</span>
                 </label>
                 <p-datepicker
                     inputId="ex-date-fin"
@@ -307,27 +579,63 @@
                     [(ngModel)]="exerciceDateFin"
                     required
                     dateFormat="dd/mm/yy"
+                    appendTo="body"
                     [showIcon]="true"
                     styleClass="w-full" />
             </div>
         </div>
 
-    </form>
+        <div *ngIf="exerciceDatesInvalides"
+             role="alert"
+             class="rounded-[5px] border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 p-3 text-[12px] text-rose-700 dark:text-rose-300 flex items-start gap-2">
+            <i class="pi pi-exclamation-circle text-[12px] mt-0.5 shrink-0"></i>
+            <span>La date de fin doit être postérieure à la date de début.</span>
+        </div>
 
-    <ng-template pTemplate="footer">
-        <div class="flex justify-end gap-2 pt-2">
-            <p-button label="Annuler" severity="secondary" [outlined]="true" size="small"
-                      (onClick)="showExerciceDialog = false" />
-            <p-button
-                siLicenceOuverte
-                label="Enregistrer"
-                icon="pi pi-save"
-                size="small"
-                [loading]="savingExercice"
-                [disabled]="!exerciceForm.libelle || !exerciceDateDebut || !exerciceDateFin || savingExercice"
-                (onClick)="sauvegarderExercice()" />
+        <div *ngIf="exerciceDureeCourte"
+             class="rounded-[5px] border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3 text-[12px] text-amber-800 dark:text-amber-300 flex items-start gap-2">
+            <i class="pi pi-exclamation-triangle text-[12px] mt-0.5 shrink-0"></i>
+            <span>Cet exercice dure moins de 6 mois : utilisez idéalement une année complète (01/01 → 31/12) pour garantir le calcul de toutes les fenêtres de suivi (mois, trimestre, semestre).</span>
+        </div>
+
+    </form>
+</app-form-modal>
+
+<p-confirmdialog
+    #cdReglages
+    key="pilotageReglages"
+    appendTo="body"
+    maskStyleClass="backdrop-blur-sm"
+    [closable]="false"
+    [draggable]="false"
+    [style]="{ width: '440px', maxWidth: '92vw' }"
+    styleClass="border-none bg-transparent shadow-none">
+    <ng-template pTemplate="headless" let-message>
+        <div class="p-6 bg-[var(--surface-card)] border border-[#dddddd] dark:border-surface-700 rounded-[5px] shadow-2xl flex flex-col items-center text-center whitespace-normal">
+            <div class="w-14 h-14 rounded-full flex items-center justify-center mb-3.5 ring-8 bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 ring-amber-50/70 dark:ring-amber-950/30">
+                <i class="pi !text-2xl" [ngClass]="message.icon || 'pi-exclamation-triangle'"></i>
+            </div>
+            <h3 class="text-[17px] font-bold text-[var(--heading-color)] m-0 mb-1.5">
+                {{ message.header || 'Confirmation' }}
+            </h3>
+            <p class="text-[13px] text-[var(--text-color-secondary)] m-0 leading-relaxed px-1">
+                {{ message.message }}
+            </p>
+            <div class="w-full border-t border-[#dddddd]/70 dark:border-surface-700 my-4"></div>
+            <div class="flex items-center justify-center gap-3 w-full">
+                <button type="button" pButton
+                        [label]="message.rejectLabel || 'Annuler'"
+                        class="p-button-outlined p-button-secondary p-button-sm flex-1 justify-center rounded-[5px]"
+                        (click)="cdReglages.onReject()">
+                </button>
+                <button type="button" pButton
+                        [label]="message.acceptLabel || 'Clôturer'"
+                        [icon]="message.acceptIcon || 'pi pi-lock'"
+                        severity="warn"
+                        class="p-button-sm flex-1 justify-center rounded-[5px]"
+                        (click)="cdReglages.onAccept()">
+                </button>
+            </div>
         </div>
     </ng-template>
-</p-dialog>
-
-<p-confirmdialog key="pilotageReglages" [style]="{ width: '28rem', maxWidth: '95vw' }" />
+</p-confirmdialog>

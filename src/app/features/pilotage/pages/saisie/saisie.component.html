@@ -2,30 +2,25 @@
 <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-[#dddddd] dark:border-surface-700">
     <div class="flex flex-wrap items-center gap-2.5">
         <span *ngIf="aSaisirEnRetard.length > 0"
-              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-800/40">
-            <i class="pi pi-exclamation-triangle text-xs"></i>
+              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-semibold bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-800/40">
+            <i class="pi pi-exclamation-triangle text-[12px]"></i>
             <span>{{ aSaisirEnRetard.length }} saisie{{ aSaisirEnRetard.length > 1 ? 's' : '' }} en retard</span>
         </span>
         <span *ngIf="aSaisirEnRetard.length === 0"
-              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40">
-            <i class="pi pi-check-circle text-xs"></i>
+              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40">
+            <i class="pi pi-check-circle text-[12px]"></i>
             <span>Aucun retard</span>
         </span>
-        <span class="text-xs text-[var(--text-color-secondary)]">
+        <span class="text-[12px] text-[var(--text-color-secondary)]">
             Saisie périodique des mesures et validation des résultats soumis.
         </span>
     </div>
 
-    <app-select-input
-        class="min-w-[240px]"
-        [(ngModel)]="selectedProcessus"
-        [options]="processus"
-        optionLabel="libelleLong"
-        [showClear]="false"
-        [filter]="processus.length > 5"
-        [disabled]="loadingProcessus"
-        placeholder="Sélectionner un processus…"
-        (selectionChange)="onProcessusChange()" />
+    <app-pilotage-processus-selecteur
+        [processus]="processus"
+        [(selected)]="selectedProcessus"
+        [loading]="loadingProcessus"
+        (selectedChange)="onProcessusChange()" />
 </div>
 
 <!-- 2. Carte principale avec navigation segmentée (sans double p-tabs) -->
@@ -36,14 +31,14 @@
         <div class="flex items-center gap-1.5">
             <button type="button"
                     (click)="activeTab = 'saisir'"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] text-xs font-semibold border transition-colors cursor-pointer"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] text-[12px] font-semibold border transition-colors cursor-pointer"
                     [ngClass]="activeTab === 'saisir'
                         ? 'bg-[#0084ca] text-white border-[#0084ca]'
                         : 'bg-surface-50 dark:bg-surface-800 text-[var(--heading-color)] border-[#dddddd] dark:border-surface-700 hover:border-[#0084ca]/60'">
-                <i class="pi pi-pencil !text-[11px]"></i>
+                <i class="pi pi-pencil !text-[12px]"></i>
                 <span>À saisir</span>
                 <span *ngIf="aSaisir.length > 0"
-                      class="px-1.5 py-0.2 rounded-full text-[10px] font-bold"
+                      class="min-w-[1.25rem] h-5 px-1.5 inline-flex items-center justify-center rounded-full text-[12px] font-bold leading-none"
                       [ngClass]="activeTab === 'saisir'
                           ? 'bg-white/20 text-white'
                           : aSaisirEnRetard.length > 0
@@ -56,14 +51,14 @@
             <button *ngIf="peutValider"
                     type="button"
                     (click)="activeTab = 'valider'"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] text-xs font-semibold border transition-colors cursor-pointer"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] text-[12px] font-semibold border transition-colors cursor-pointer"
                     [ngClass]="activeTab === 'valider'
                         ? 'bg-[#0084ca] text-white border-[#0084ca]'
                         : 'bg-surface-50 dark:bg-surface-800 text-[var(--heading-color)] border-[#dddddd] dark:border-surface-700 hover:border-[#0084ca]/60'">
-                <i class="pi pi-check-circle !text-[11px]"></i>
+                <i class="pi pi-check-circle !text-[12px]"></i>
                 <span>À valider</span>
                 <span *ngIf="aValider.length > 0"
-                      class="px-1.5 py-0.2 rounded-full text-[10px] font-bold"
+                      class="min-w-[1.25rem] h-5 px-1.5 inline-flex items-center justify-center rounded-full text-[12px] font-bold leading-none"
                       [ngClass]="activeTab === 'valider'
                           ? 'bg-white/20 text-white'
                           : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'">
@@ -73,21 +68,21 @@
 
             <button type="button"
                     (click)="activeTab = 'valides'"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] text-xs font-semibold border transition-colors cursor-pointer"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] text-[12px] font-semibold border transition-colors cursor-pointer"
                     [ngClass]="activeTab === 'valides' ? 'bg-[#0084ca] text-white border-[#0084ca]' : 'bg-surface-50 dark:bg-surface-800 text-[var(--heading-color)] border-[#dddddd] dark:border-surface-700 hover:border-[#0084ca]/60'">
-                <i class="pi pi-verified !text-[11px]"></i>
+                <i class="pi pi-verified !text-[12px]"></i>
                 <span>Validés</span>
             </button>
 
             <button *ngIf="aConfirmer.length > 0 || activeTab === 'confirmer'"
                     type="button"
                     (click)="activeTab = 'confirmer'"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] text-xs font-semibold border transition-colors cursor-pointer"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] text-[12px] font-semibold border transition-colors cursor-pointer"
                     [ngClass]="activeTab === 'confirmer' ? 'bg-[#0084ca] text-white border-[#0084ca]' : 'bg-surface-50 dark:bg-surface-800 text-[var(--heading-color)] border-[#dddddd] dark:border-surface-700 hover:border-[#0084ca]/60'">
-                <i class="pi pi-shield !text-[11px]"></i>
+                <i class="pi pi-shield !text-[12px]"></i>
                 <span>À confirmer</span>
                 <span *ngIf="aConfirmer.length > 0"
-                      class="px-1.5 py-0.2 rounded-full text-[10px] font-bold"
+                      class="min-w-[1.25rem] h-5 px-1.5 inline-flex items-center justify-center rounded-full text-[12px] font-bold leading-none"
                       [ngClass]="activeTab === 'confirmer' ? 'bg-white/20 text-white' : 'bg-violet-500/15 text-violet-700 dark:text-violet-300'">
                     {{ aConfirmer.length }}
                 </span>
@@ -102,14 +97,27 @@
             <p-skeleton *ngFor="let i of skeletonRange" height="4rem" borderRadius="5px" />
         </div>
 
-        <div *ngIf="!loadingASaisir && aSaisir.length === 0 && selectedProcessus"
+        <div *ngIf="!loadingASaisir && erreurASaisir && selectedProcessus"
+             class="flex flex-col items-center justify-center py-14 px-4 text-center">
+            <div class="w-12 h-12 rounded-[5px] bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center mb-3">
+                <i class="pi pi-exclamation-triangle !text-2xl"></i>
+            </div>
+            <div class="text-[14px] font-bold text-[var(--heading-color)]">Chargement impossible</div>
+            <p class="text-[12px] text-[var(--text-color-secondary)] m-0 mt-1 max-w-md">
+                Impossible de récupérer les périodes à saisir pour ce processus.
+            </p>
+            <p-button label="Réessayer" icon="pi pi-refresh" severity="info" size="small" [outlined]="true" class="mt-3"
+                      (onClick)="chargerASaisir()" />
+        </div>
+
+        <div *ngIf="!loadingASaisir && !erreurASaisir && aSaisir.length === 0 && selectedProcessus"
              class="flex flex-col items-center justify-center py-14 px-4 text-center">
             <div class="w-12 h-12 rounded-[5px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-3">
                 <i class="pi pi-check-circle !text-2xl"></i>
             </div>
-            <div class="text-sm font-bold text-[var(--heading-color)]">Toutes les saisies sont à jour</div>
-            <p class="text-xs text-[var(--text-color-secondary)] m-0 mt-1">
-                Aucune mesure en attente pour ce processus.
+            <div class="text-[14px] font-bold text-[var(--heading-color)]">Toutes les saisies sont à jour</div>
+            <p class="text-[12px] text-[var(--text-color-secondary)] m-0 mt-1 max-w-lg leading-relaxed">
+                Aucune période échue en attente de saisie pour ce processus. Les mesures apparaissent ici dès la fin de leur période (consultez le calendrier dans <strong>Objectifs &amp; indicateurs</strong>).
             </p>
         </div>
 
@@ -121,35 +129,36 @@
                 <!-- Indicateur info -->
                 <div class="flex-1 min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
-                        <span class="font-mono text-xs font-semibold text-[#0084ca] dark:text-sky-400">{{ p.indicateurCode }}</span>
-                        <span class="font-semibold text-xs text-[var(--heading-color)] truncate">{{ p.indicateurIntitule }}</span>
+                        <span class="font-mono text-[12px] font-bold text-[#0084ca] dark:text-sky-400 bg-[#0ea5e9]/10 border border-[#0ea5e9]/25 px-2 py-0.5 rounded-[4px] whitespace-nowrap">{{ p.indicateurCode }}</span>
+                        <span class="font-semibold text-[13px] text-[var(--heading-color)] truncate">{{ p.indicateurIntitule }}</span>
                         <span *ngIf="p.enRetard"
-                              class="text-[10px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/25 px-1.5 py-0.5 rounded-[4px] shrink-0">
+                              class="text-[12px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/25 px-2 py-0.5 rounded-[4px] shrink-0">
                             RETARD
                         </span>
                         <span *ngIf="p.preuveObligatoire"
-                              class="text-[10px] font-medium text-[var(--text-color-secondary)] bg-surface-100 dark:bg-surface-800 border border-[#dddddd] dark:border-surface-700 px-1.5 py-0.5 rounded-[4px] shrink-0">
-                            <i class="pi pi-paperclip !text-[9px]"></i> preuve requise
+                              class="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--text-color-secondary)] bg-surface-100 dark:bg-surface-800 border border-[#dddddd] dark:border-surface-700 px-2 py-0.5 rounded-[4px] shrink-0">
+                            <i class="pi pi-paperclip !text-[12px]"></i> Preuve requise
                         </span>
                     </div>
-                    <div class="flex flex-wrap items-center gap-3 mt-1 text-[11px] text-[var(--text-color-secondary)]">
+                    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-[12px] text-[var(--text-color-secondary)]">
                         <span>{{ p.libelle }}</span>
+                        <span>·</span>
                         <span>Échéance : <strong class="text-[var(--heading-color)]">{{ p.dateEcheance | date:'dd/MM/yyyy' }}</strong></span>
-                        <span class="hidden sm:inline">
-                            Cible : {{ p.cible | number:'1.0-2' }} {{ p.uniteSymbole }}
-                        </span>
-                        <span *ngIf="p.valeurPrecedente !== null" class="hidden md:inline">
-                            Préc. : {{ p.valeurPrecedente | number:'1.0-2' }} {{ p.uniteSymbole }}
-                        </span>
+                        <span>·</span>
+                        <span>Cible : <strong class="text-[var(--heading-color)]">{{ p.cible | number:'1.0-2' }} {{ p.uniteSymbole }}</strong></span>
+                        <ng-container *ngIf="p.valeurPrecedente !== null">
+                            <span>·</span>
+                            <span>Préc. : {{ p.valeurPrecedente | number:'1.0-2' }} {{ p.uniteSymbole }}</span>
+                        </ng-container>
                     </div>
                     <div *ngIf="p.statut === StatutResultat.REJETE && p.motifRejet"
-                         class="mt-1.5 text-xs text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/50 px-2.5 py-1 rounded-[4px]">
+                         class="mt-1.5 text-[12px] text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/50 px-2.5 py-1 rounded-[4px]">
                         <i class="pi pi-times-circle mr-1"></i>Rejeté : {{ p.motifRejet }}
                     </div>
                 </div>
 
                 <!-- Statut badge -->
-                <div class="shrink-0 hidden sm:block">
+                <div class="shrink-0">
                     <p-tag
                         [value]="statutLibelle(p.statut)"
                         [severity]="statutSeverity(p.statut)" />
@@ -175,11 +184,11 @@
                         [label]="p.statut === null ? 'Saisir' : 'Modifier'"
                         icon="pi pi-pencil"
                         size="small"
-                        [severity]="p.statut === StatutResultat.REJETE ? 'danger' : 'primary'"
+                        [severity]="p.statut === StatutResultat.REJETE ? 'danger' : 'info'"
                         (onClick)="ouvrirSaisie(p)" />
 
                     <span *ngIf="p.statut === StatutResultat.SOUMIS"
-                          class="text-xs font-medium text-amber-600 dark:text-amber-400 italic px-2">
+                          class="text-[12px] font-medium text-amber-600 dark:text-amber-400 italic px-2">
                         En attente…
                     </span>
 
@@ -219,73 +228,81 @@
         <div *ngIf="!loadingAValider && aValider.length > 0" class="divide-y divide-[#dddddd]/60 dark:divide-surface-700/60">
 
             <div *ngFor="let r of aValider"
-                 class="flex flex-wrap sm:flex-nowrap items-center gap-3 px-5 py-3 hover:bg-surface-50 dark:hover:bg-surface-800/50 transition-colors">
+                 class="flex flex-wrap md:flex-nowrap items-center gap-4 px-5 py-3.5 hover:bg-surface-50 dark:hover:bg-surface-800/50 transition-colors">
 
                 <div class="flex-1 min-w-0">
-                    <div class="flex items-center gap-2">
-                        <span class="font-mono text-xs font-semibold text-[#0084ca] dark:text-sky-400">{{ r.indicateurCode }}</span>
-                        <span class="font-semibold text-xs text-[var(--heading-color)] truncate">{{ r.indicateurIntitule }}</span>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-mono text-[12px] font-bold text-[#0084ca] dark:text-sky-400 bg-[#0ea5e9]/10 border border-[#0ea5e9]/25 px-2 py-0.5 rounded-[4px] whitespace-nowrap">{{ r.indicateurCode }}</span>
+                        <span class="font-semibold text-[13px] text-[var(--heading-color)] truncate">{{ r.indicateurIntitule }}</span>
                     </div>
-                    <div class="flex flex-wrap items-center gap-3 mt-1 text-[11px] text-[var(--text-color-secondary)]">
+                    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-[12px] text-[var(--text-color-secondary)]">
                         <span>{{ r.periodeLibelle }}</span>
-                        <span>Saisi par {{ r.saisiParNom }}</span>
-                        <span>{{ r.dateSaisie | date:'dd/MM/yy HH:mm' }}</span>
+                        <span>·</span>
+                        <span>Saisi par <strong class="font-medium text-[var(--heading-color)]">{{ r.saisiParNom }}</strong></span>
+                        <span>·</span>
+                        <span class="tabular-nums">{{ r.dateSaisie | date:'dd/MM/yy HH:mm' }}</span>
                     </div>
                     <div *ngIf="r.rectifieId"
-                         class="mt-1.5 text-xs text-sky-800 dark:text-sky-200 bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800/50 px-2.5 py-1 rounded-[4px]">
+                         class="mt-1.5 text-[12px] text-sky-800 dark:text-sky-200 bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800/50 px-2.5 py-1 rounded-[4px]">
                         <i class="pi pi-replay mr-1"></i>Rectification v{{ r.numeroVersion }} : {{ r.motifRectification }}
                         <span *ngIf="r.decisionQualite" class="font-semibold"> · demandée par le pilote, décision du responsable qualité</span>
                     </div>
                     <div *ngIf="r.motifRejet && !r.rectifieId"
-                         class="mt-1.5 text-xs text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 px-2.5 py-1 rounded-[4px]">
+                         class="mt-1.5 text-[12px] text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 px-2.5 py-1 rounded-[4px]">
                         <i class="pi pi-undo mr-1"></i>Renvoyé par l'autorité : {{ r.motifRejet }}
                     </div>
                 </div>
 
-                <div class="text-right hidden md:block shrink-0 tabular-nums">
-                    <div class="text-sm font-bold text-[var(--heading-color)]">
-                        {{ r.valeur !== null ? (r.valeur | number:'1.0-2') : '—' }}
+                <div class="flex items-center gap-3 shrink-0">
+                    <div class="text-right tabular-nums px-3 py-1 rounded-[5px] bg-surface-50 dark:bg-surface-800/60 border border-[#dddddd]/80 dark:border-surface-700 min-w-[4.5rem]">
+                        <div class="text-[14px] font-bold text-[var(--heading-color)] leading-tight">
+                            {{ r.valeur !== null ? (r.valeur | number:'1.0-2') : '—' }}
+                        </div>
+                        <div *ngIf="r.apercu" class="text-[12px] font-semibold leading-tight mt-0.5" [class]="tauxCouleur(r.apercu.tauxAtteinte)">
+                            {{ r.apercu.tauxAtteinte !== null ? (r.apercu.tauxAtteinte | number:'1.0-1') + ' %' : '' }}
+                        </div>
                     </div>
-                    <div *ngIf="r.apercu" class="text-[11px] font-semibold" [class]="tauxCouleur(r.apercu.tauxAtteinte)">
-                        {{ r.apercu.tauxAtteinte !== null ? (r.apercu.tauxAtteinte | number:'1.0-1') + ' %' : '' }}
-                    </div>
-                </div>
 
-                <span *ngIf="r.nbPieces > 0"
-                      class="text-xs text-[var(--text-color-secondary)] shrink-0 hidden sm:inline-flex items-center gap-1">
-                    <i class="pi pi-paperclip !text-[10px]"></i> {{ r.nbPieces }}
-                </span>
-
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <p-button
-                        icon="pi pi-eye"
-                        ariaLabel="Voir le détail du résultat"
-                        size="small"
-                        [text]="true"
-                        severity="secondary"
-                        pTooltip="Voir le détail"
-                        (onClick)="voirDetail(r.id)" />
-                    <span *ngIf="r.decisionQualite && estPilote"
-                          class="text-xs font-medium text-sky-700 dark:text-sky-300 italic px-2">
-                        Décision du responsable qualité
+                    <span *ngIf="r.nbPieces > 0"
+                          class="inline-flex items-center gap-1 px-2 py-1 rounded-[4px] bg-surface-100 dark:bg-surface-800 border border-[#dddddd]/80 dark:border-surface-700 text-[12px] font-medium text-[var(--text-color-secondary)] tabular-nums"
+                          pTooltip="Pièces jointes"
+                          tooltipPosition="top">
+                        <i class="pi pi-paperclip !text-[12px]"></i>
+                        <span>{{ r.nbPieces }}</span>
                     </span>
-                    <ng-container *ngIf="!(r.decisionQualite && estPilote)">
-                    <p-button
-                        siLicenceOuverte
-                        label="Valider"
-                        icon="pi pi-check"
-                        size="small"
-                        severity="success"
-                        (onClick)="ouvrirDecision(r, 'valider')" />
-                    <p-button
-                        siLicenceOuverte
-                        label="Rejeter"
-                        icon="pi pi-times"
-                        size="small"
-                        severity="danger"
-                        [outlined]="true"
-                        (onClick)="ouvrirDecision(r, 'rejeter')" />
-                    </ng-container>
+
+                    <div class="flex items-center gap-1.5">
+                        <p-button
+                            icon="pi pi-eye"
+                            ariaLabel="Voir le détail du résultat"
+                            size="small"
+                            [text]="true"
+                            severity="info"
+                            pTooltip="Voir le détail"
+                            tooltipPosition="top"
+                            (onClick)="voirDetail(r.id)" />
+                        <span *ngIf="r.decisionQualite && estPilote"
+                              class="text-[12px] font-medium text-sky-700 dark:text-sky-300 italic px-2">
+                            Décision du responsable qualité
+                        </span>
+                        <ng-container *ngIf="!(r.decisionQualite && estPilote)">
+                        <p-button
+                            siLicenceOuverte
+                            label="Valider"
+                            icon="pi pi-check"
+                            size="small"
+                            severity="success"
+                            (onClick)="ouvrirDecision(r, 'valider')" />
+                        <p-button
+                            siLicenceOuverte
+                            label="Rejeter"
+                            icon="pi pi-times"
+                            size="small"
+                            severity="danger"
+                            [outlined]="true"
+                            (onClick)="ouvrirDecision(r, 'rejeter')" />
+                        </ng-container>
+                    </div>
                 </div>
 
             </div>
@@ -303,34 +320,40 @@
             <div class="text-sm font-bold text-[var(--heading-color)]">Aucun résultat validé pour ce processus</div>
         </div>
         <div *ngIf="!loadingValides && valides.length > 0" class="divide-y divide-[#dddddd]/60 dark:divide-surface-700/60">
-            <div *ngFor="let r of valides" class="flex flex-wrap sm:flex-nowrap items-center gap-3 px-5 py-3 hover:bg-surface-50 dark:hover:bg-surface-800/50 transition-colors">
+            <div *ngFor="let r of valides" class="flex flex-wrap md:flex-nowrap items-center gap-4 px-5 py-3.5 hover:bg-surface-50 dark:hover:bg-surface-800/50 transition-colors">
                 <div class="flex-1 min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
-                        <span class="font-mono text-xs font-semibold text-[#0084ca] dark:text-sky-400">{{ r.indicateurCode }}</span>
-                        <span class="font-semibold text-xs text-[var(--heading-color)] truncate">{{ r.indicateurIntitule }}</span>
-                        <span *ngIf="r.numeroVersion > 1" class="text-[10px] font-semibold text-[var(--text-color-secondary)]">v{{ r.numeroVersion }}</span>
+                        <span class="font-mono text-[12px] font-bold text-[#0084ca] dark:text-sky-400 bg-[#0ea5e9]/10 border border-[#0ea5e9]/25 px-2 py-0.5 rounded-[4px] whitespace-nowrap">{{ r.indicateurCode }}</span>
+                        <span class="font-semibold text-[13px] text-[var(--heading-color)] truncate">{{ r.indicateurIntitule }}</span>
+                        <span *ngIf="r.numeroVersion > 1" class="text-[12px] font-semibold text-[var(--text-color-secondary)]">v{{ r.numeroVersion }}</span>
                     </div>
-                    <div class="flex flex-wrap items-center gap-3 mt-1 text-[11px] text-[var(--text-color-secondary)]">
+                    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-[12px] text-[var(--text-color-secondary)]">
                         <span>{{ r.periodeLibelle }}</span>
-                        <span *ngIf="r.valideParNom">
-                            {{ r.autoValide ? 'Auto-validé par' : 'Validé par' }} {{ r.valideParNom }}
-                        </span>
-                        <span *ngIf="r.confirmeParNom">Confirmé par {{ r.confirmeParNom }}</span>
+                        <ng-container *ngIf="r.valideParNom">
+                            <span>·</span>
+                            <span>{{ r.autoValide ? 'Auto-validé par' : 'Validé par' }} {{ r.valideParNom }}</span>
+                        </ng-container>
+                        <ng-container *ngIf="r.confirmeParNom">
+                            <span>·</span>
+                            <span>Confirmé par {{ r.confirmeParNom }}</span>
+                        </ng-container>
                     </div>
                 </div>
-                <div class="text-sm font-bold text-[var(--heading-color)] tabular-nums shrink-0">
-                    {{ r.valeur !== null ? (r.valeur | number:'1.0-2') : '—' }}
-                </div>
-                <p-tag [value]="statutLibelle(r.statut)" [severity]="statutSeverity(r.statut)" />
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <p-button icon="pi pi-eye" ariaLabel="Voir le détail et les versions" size="small" [text]="true" severity="secondary"
-                              pTooltip="Voir le détail et les versions" (onClick)="voirDetail(r.id)" />
-                    <p-button *ngIf="r.statut === StatutResultat.VALIDE"
-                              siLicenceOuverte
-                              label="Demander une rectification" icon="pi pi-replay" size="small"
-                              severity="info" [outlined]="true" (onClick)="ouvrirRectification(r)" />
-                    <span *ngIf="r.statut === StatutResultat.EN_RECTIFICATION"
-                          class="text-xs font-medium text-sky-700 dark:text-sky-300 italic px-2">Rectification en cours…</span>
+                <div class="flex items-center gap-3 shrink-0">
+                    <div class="text-[14px] font-bold text-[var(--heading-color)] tabular-nums px-3 py-1 rounded-[5px] bg-surface-50 dark:bg-surface-800/60 border border-[#dddddd]/80 dark:border-surface-700">
+                        {{ r.valeur !== null ? (r.valeur | number:'1.0-2') : '—' }}
+                    </div>
+                    <p-tag [value]="statutLibelle(r.statut)" [severity]="statutSeverity(r.statut)" />
+                    <div class="flex items-center gap-1.5">
+                        <p-button icon="pi pi-eye" ariaLabel="Voir le détail et les versions" size="small" [text]="true" severity="info"
+                                  pTooltip="Voir le détail et les versions" tooltipPosition="top" (onClick)="voirDetail(r.id)" />
+                        <p-button *ngIf="r.statut === StatutResultat.VALIDE"
+                                  siLicenceOuverte
+                                  label="Demander une rectification" icon="pi pi-replay" size="small"
+                                  severity="info" [outlined]="true" (onClick)="ouvrirRectification(r)" />
+                        <span *ngIf="r.statut === StatutResultat.EN_RECTIFICATION"
+                              class="text-[12px] font-medium text-sky-700 dark:text-sky-300 italic px-2">Rectification en cours…</span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -348,11 +371,11 @@
             <div *ngFor="let r of aConfirmer" class="flex flex-wrap sm:flex-nowrap items-center gap-3 px-5 py-3 hover:bg-surface-50 dark:hover:bg-surface-800/50 transition-colors">
                 <div class="flex-1 min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
-                        <span class="font-mono text-xs font-semibold text-[#0084ca] dark:text-sky-400">{{ r.indicateurCode }}</span>
-                        <span class="font-semibold text-xs text-[var(--heading-color)] truncate">{{ r.indicateurIntitule }}</span>
+                        <span class="font-mono text-[12px] font-semibold text-[#0084ca] dark:text-sky-400">{{ r.indicateurCode }}</span>
+                        <span class="font-semibold text-[12px] text-[var(--heading-color)] truncate">{{ r.indicateurIntitule }}</span>
                         <span *ngIf="r.rectifieId" class="text-[10px] font-semibold text-sky-700 dark:text-sky-300">rectification v{{ r.numeroVersion }}</span>
                     </div>
-                    <div class="flex flex-wrap items-center gap-3 mt-1 text-[11px] text-[var(--text-color-secondary)]">
+                    <div class="flex flex-wrap items-center gap-3 mt-1 text-[12px] text-[var(--text-color-secondary)]">
                         <span>{{ r.periodeLibelle }}</span>
                         <span>{{ r.autoValide ? 'Auto-validé par' : 'Validé par' }} {{ r.valideParNom }}</span>
                         <span>{{ r.dateValidation | date:'dd/MM/yy HH:mm' }}</span>
@@ -379,12 +402,24 @@
      Dialog — Saisie du résultat
      ══════════════════════════════════════════════════════════════════════ -->
 <p-dialog
-    header="Saisie du résultat"
     [(visible)]="showSaisieDialog"
     [modal]="true"
+    maskStyleClass="backdrop-blur-sm"
     [draggable]="false"
     [resizable]="false"
-    [style]="{ width: '600px', maxWidth: '95vw' }">
+    [style]="{ width: '54rem', maxWidth: '95vw' }">
+
+    <ng-template pTemplate="header">
+        <div class="flex items-center gap-4">
+            <div class="flex items-center justify-center w-11 h-11 rounded-[5px] shrink-0 bg-blue-50 dark:bg-[#39bdf82e]">
+                <i class="pi pi-pencil text-blue-500 !text-xl"></i>
+            </div>
+            <div>
+                <h4 class="text-lg font-semibold text-surface-900 dark:text-surface-0 m-0">Saisie du résultat</h4>
+                <p class="text-sm text-surface-500 m-0 mt-1 leading-snug">Enregistrement de la mesure périodique et pièces justificatives</p>
+            </div>
+        </div>
+    </ng-template>
 
     <ng-container *ngIf="saisieEnCours">
 
@@ -394,24 +429,24 @@
         </div>
 
         <div *ngIf="!loadingFormDetail"
-             class="bg-surface-50 dark:bg-surface-800/60 border border-[#dddddd] dark:border-surface-700 rounded-[5px] p-3.5 mb-4">
-            <div class="flex items-start justify-between gap-2">
-                <div>
-                    <span class="font-mono text-xs font-semibold text-[#0084ca] dark:text-sky-400 mr-2">{{ saisieEnCours.indicateurCode }}</span>
-                    <span class="font-bold text-xs text-[var(--heading-color)]">{{ saisieEnCours.indicateurIntitule }}</span>
+             class="bg-surface-50 dark:bg-surface-800/60 border border-[#dddddd] dark:border-surface-700 rounded-[5px] px-4 py-3 mb-4">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2 flex-wrap min-w-0">
+                    <span class="font-mono text-[12px] font-bold text-[#0084ca] dark:text-sky-400 bg-[#0ea5e9]/10 border border-[#0ea5e9]/25 px-2 py-0.5 rounded-[4px] whitespace-nowrap">{{ saisieEnCours.indicateurCode }}</span>
+                    <span class="font-bold text-[13px] text-[var(--heading-color)] truncate">{{ saisieEnCours.indicateurIntitule }}</span>
                 </div>
                 <span *ngIf="saisieEnCours.enRetard"
-                      class="text-[10px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/25 px-2 py-0.5 rounded-[4px] shrink-0">
+                      class="text-[12px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/25 px-2 py-0.5 rounded-[4px] shrink-0">
                     RETARD
                 </span>
             </div>
-            <div class="flex flex-wrap gap-4 mt-2 text-[11px] text-[var(--text-color-secondary)]">
+            <div class="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-[12px] text-[var(--text-color-secondary)]">
                 <span><i class="pi pi-calendar mr-1"></i>{{ saisieEnCours.libelle }}</span>
-                <span>Échéance : {{ saisieEnCours.dateEcheance | date:'dd/MM/yyyy' }}</span>
+                <span>Échéance : <strong class="text-[var(--heading-color)]">{{ saisieEnCours.dateEcheance | date:'dd/MM/yyyy' }}</strong></span>
                 <span class="font-semibold text-[var(--heading-color)]">
                     Cible : {{ saisieEnCours.cible | number:'1.0-2' }} {{ saisieEnCours.uniteSymbole }}
                 </span>
-                <span class="text-amber-600 dark:text-amber-400 font-medium">
+                <span class="text-amber-600 dark:text-amber-400 font-semibold">
                     Seuil : {{ saisieEnCours.seuilCritique | number:'1.0-2' }} {{ saisieEnCours.uniteSymbole }}
                 </span>
                 <span *ngIf="saisieEnCours.valeurPrecedente !== null">
@@ -420,114 +455,133 @@
             </div>
         </div>
 
-        <form *ngIf="!loadingFormDetail" #saisieFormRef="ngForm" class="space-y-4">
+        <form *ngIf="!loadingFormDetail" #saisieFormRef="ngForm" class="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
 
-            <div>
-                <label for="saisie-valeur" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
-                    Valeur mesurée <span class="text-rose-500">*</span>
-                </label>
-                <div class="flex items-center gap-3">
-                    <p-inputnumber
-                        inputId="saisie-valeur"
-                        [(ngModel)]="saisieForm.valeur"
-                        name="valeur"
-                        required
-                        [minFractionDigits]="0"
-                        [maxFractionDigits]="4"
-                        (ngModelChange)="onValeurSaisieChange($event)"
-                        styleClass="flex-1" />
-                    <span class="text-xs font-semibold text-[var(--text-color-secondary)] shrink-0">
-                        {{ saisieEnCours.uniteSymbole }}
-                    </span>
-                </div>
+            <!-- Colonne gauche : Valeur + aperçu + analyse -->
+            <div class="md:col-span-7 space-y-3.5 flex flex-col">
 
-                <div class="mt-2 min-h-[2rem] flex items-center">
-                    <div *ngIf="apercuLoading" class="flex items-center gap-2 text-xs text-[var(--text-color-secondary)]">
-                        <p-progressSpinner [style]="{ width: '16px', height: '16px' }" strokeWidth="4" />
-                        <span>Calcul en cours…</span>
-                    </div>
-                    <div *ngIf="!apercuLoading && apercu"
-                         class="flex flex-wrap items-center gap-4 text-xs font-medium">
-                        <span class="text-[var(--text-color-secondary)]">
-                            Écart :
-                            <span class="ml-1 font-bold"
-                                  [ngClass]="(apercu.ecart ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
-                                {{ apercu.ecart !== null ? ((apercu.ecart >= 0 ? '+' : '') + (apercu.ecart | number:'1.0-2')) : '—' }}
-                                {{ saisieEnCours.uniteSymbole }}
-                            </span>
-                        </span>
-                        <span class="text-[var(--text-color-secondary)]">
-                            Taux :
-                            <span class="ml-1 font-bold" [class]="tauxCouleur(apercu.tauxAtteinte)">
-                                {{ apercu.tauxAtteinte !== null ? (apercu.tauxAtteinte | number:'1.0-1') + ' %' : '—' }}
-                            </span>
-                        </span>
-                        <span class="px-2 py-0.5 rounded-[4px] bg-surface-200 dark:bg-surface-700 text-[var(--heading-color)] text-[10px] font-semibold">
-                            {{ apercu.statut }}
-                        </span>
-                    </div>
-                </div>
-            </div>
-
-            <div>
-                <div class="flex items-center justify-between gap-2 mb-1">
-                    <label for="saisie-commentaire" class="block text-xs font-semibold text-[var(--heading-color)]">Commentaire</label>
-                    <app-ai-assist-button
-                        typeAssistance="REFORMULATION"
-                        [source]="sourceCommentaire"
-                        [contexte]="contexteIaSaisie"
-                        (accepter)="saisieForm.commentaire = $event" />
-                </div>
-                <textarea
-                    id="saisie-commentaire"
-                    pTextarea
-                    [(ngModel)]="saisieForm.commentaire"
-                    name="commentaire"
-                    rows="2"
-                    placeholder="Explication de la valeur mesurée…"
-                    class="w-full resize-none">
-                </textarea>
-            </div>
-
-            <div>
-                <div class="flex items-center justify-between gap-2 mb-1">
-                    <label for="saisie-facteurs" class="block text-xs font-semibold text-[var(--heading-color)]">Facteurs de contribution</label>
-                    <app-ai-assist-button
-                        typeAssistance="REFORMULATION"
-                        [source]="sourceFacteurs"
-                        [contexte]="contexteIaSaisie"
-                        (accepter)="saisieForm.facteursContribution = $event" />
-                </div>
-                <textarea
-                    id="saisie-facteurs"
-                    pTextarea
-                    [(ngModel)]="saisieForm.facteursContribution"
-                    name="facteursContribution"
-                    rows="2"
-                    placeholder="Facteurs ayant influencé ce résultat…"
-                    class="w-full resize-none">
-                </textarea>
-            </div>
-
-            <div class="border border-dashed border-[#dddddd] dark:border-surface-600 rounded-[5px] p-3 bg-surface-50/50 dark:bg-surface-800/30">
-                <div class="flex items-center gap-2 mb-1.5">
-                    <i class="pi pi-paperclip text-xs text-[var(--text-color-secondary)]"></i>
-                    <span class="text-xs font-semibold text-[var(--heading-color)]">
-                        Pièce justificative
-                        <span *ngIf="saisieEnCours.preuveObligatoire" class="text-rose-500 ml-1">*</span>
-                    </span>
-                </div>
-                <div class="flex items-center gap-3">
-                    <label for="saisie-preuve" class="cursor-pointer">
-                        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[var(--surface-card)] border border-[#dddddd] dark:border-surface-600 hover:border-[#0084ca] rounded-[4px] transition-colors">
-                            <i class="pi pi-upload !text-[10px]"></i>
-                            Choisir un fichier
-                        </span>
-                        <input id="saisie-preuve" type="file" class="hidden" (change)="onFichierChange($event)" />
+                <div>
+                    <label for="saisie-valeur" class="block text-[12px] font-semibold text-[var(--heading-color)] mb-1">
+                        Valeur mesurée <span class="text-rose-500">*</span>
                     </label>
-                    <span *ngIf="nomFichierChoisi" class="text-xs text-[var(--heading-color)] truncate flex-1">{{ nomFichierChoisi }}</span>
-                    <span *ngIf="!nomFichierChoisi" class="text-xs text-[var(--text-color-secondary)] italic">Aucun fichier</span>
+                    <div class="flex items-center gap-2.5">
+                        <p-inputnumber
+                            inputId="saisie-valeur"
+                            [(ngModel)]="saisieForm.valeur"
+                            name="valeur"
+                            required
+                            [minFractionDigits]="0"
+                            [maxFractionDigits]="4"
+                            (ngModelChange)="onValeurSaisieChange($event)"
+                            styleClass="flex-1" />
+                        <span *ngIf="saisieEnCours.uniteSymbole"
+                              class="px-2.5 h-[38px] inline-flex items-center rounded-[5px] border border-[#dddddd] dark:border-surface-700 bg-surface-50 dark:bg-surface-800 text-[12px] font-semibold text-[var(--text-color-secondary)] shrink-0">
+                            {{ saisieEnCours.uniteSymbole }}
+                        </span>
+                    </div>
+
+                    <div *ngIf="apercuLoading || apercu" class="mt-2">
+                        <div *ngIf="apercuLoading" class="flex items-center gap-2 text-[12px] text-[var(--text-color-secondary)]">
+                            <p-progressSpinner [style]="{ width: '16px', height: '16px' }" strokeWidth="4" />
+                            <span>Calcul en cours…</span>
+                        </div>
+                        <div *ngIf="!apercuLoading && apercu"
+                             class="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-[5px] border border-[#dddddd] dark:border-surface-700 bg-surface-50/70 dark:bg-surface-800/50 text-[12px] font-medium">
+                            <div class="flex flex-wrap items-center gap-4 tabular-nums">
+                                <span class="text-[var(--text-color-secondary)]">
+                                    Écart :
+                                    <span class="ml-1 font-bold"
+                                          [ngClass]="(apercu.ecart ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+                                        {{ apercu.ecart !== null ? ((apercu.ecart >= 0 ? '+' : '') + (apercu.ecart | number:'1.0-2')) : '—' }}
+                                        {{ saisieEnCours.uniteSymbole }}
+                                    </span>
+                                </span>
+                                <span class="text-[var(--text-color-secondary)]">
+                                    Taux :
+                                    <span class="ml-1 font-bold" [class]="tauxCouleur(apercu.tauxAtteinte)">
+                                        {{ apercu.tauxAtteinte !== null ? (apercu.tauxAtteinte | number:'1.0-1') + ' %' : '—' }}
+                                    </span>
+                                </span>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-[4px] bg-surface-200 dark:bg-surface-700 text-[var(--heading-color)] text-[12px] font-semibold">
+                                {{ apercu.statut }}
+                            </span>
+                        </div>
+                    </div>
                 </div>
+
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <label for="saisie-commentaire" class="block text-[12px] font-semibold text-[var(--heading-color)]">Commentaire</label>
+                        <app-ai-assist-button
+                            typeAssistance="REFORMULATION"
+                            [source]="sourceCommentaire"
+                            [contexte]="contexteIaSaisie"
+                            (accepter)="saisieForm.commentaire = $event" />
+                    </div>
+                    <textarea
+                        id="saisie-commentaire"
+                        pTextarea
+                        [(ngModel)]="saisieForm.commentaire"
+                        name="commentaire"
+                        rows="2"
+                        placeholder="Explication de la valeur mesurée…"
+                        class="w-full resize-none">
+                    </textarea>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <label for="saisie-facteurs" class="block text-[12px] font-semibold text-[var(--heading-color)]">Facteurs de contribution</label>
+                        <app-ai-assist-button
+                            typeAssistance="REFORMULATION"
+                            [source]="sourceFacteurs"
+                            [contexte]="contexteIaSaisie"
+                            (accepter)="saisieForm.facteursContribution = $event" />
+                    </div>
+                    <textarea
+                        id="saisie-facteurs"
+                        pTextarea
+                        [(ngModel)]="saisieForm.facteursContribution"
+                        name="facteursContribution"
+                        rows="2"
+                        placeholder="Facteurs ayant influencé ce résultat…"
+                        class="w-full resize-none">
+                    </textarea>
+                </div>
+
+            </div>
+
+            <!-- Colonne droite : Panneau Pièces justificatives (<app-file-upload>) -->
+            <div class="md:col-span-5 flex flex-col justify-between p-4 rounded-[6px] bg-surface-50/80 dark:bg-surface-800/45 border border-[#dddddd] dark:border-surface-700">
+                <div class="flex items-center justify-between gap-1.5 mb-2">
+                    <span class="inline-flex items-center gap-1.5 text-[12px] font-bold text-[var(--heading-color)]">
+                        <i class="pi pi-paperclip !text-[12px] text-[#0084ca] dark:text-sky-400"></i>
+                        Pièces justificatives
+                        <span *ngIf="saisieEnCours.preuveObligatoire" class="text-rose-500 ml-0.5">*</span>
+                    </span>
+                    <span class="text-[12px] text-[var(--text-color-secondary)] tabular-nums">
+                        {{ saisiePiecesExistantes.length + fichiersPreuve.length }} / 10
+                    </span>
+                </div>
+                <app-file-upload
+                    #saisieUploader
+                    class="flex-1 flex flex-col"
+                    styleClass="flex-1 min-h-[168px] !bg-[var(--surface-card)]"
+                    [existingFiles]="saisiePiecesExistantes"
+                    [maxFiles]="10"
+                    [maxFileSizeMB]="tailleMaxPreuveMo"
+                    [allowedExts]="extensionsPreuves"
+                    [showDownload]="true"
+                    [showPreview]="true"
+                    [hint]="hintPreuves"
+                    [pendingHint]="fichiersPreuve.length > 0 ? 'Ces fichiers seront joints automatiquement à l’enregistrement.' : ''"
+                    emptyMessage="Glissez-déposez vos pièces justificatives ici"
+                    (fileUploaded)="onSaisieFilesChange($event)"
+                    (previewExisting)="visualiserPieceSaisie($event)"
+                    (downloadExisting)="telechargerPieceSaisie($event)"
+                    (removeExisting)="supprimerPieceSaisie($event)">
+                </app-file-upload>
             </div>
 
         </form>
@@ -535,36 +589,42 @@
     </ng-container>
 
     <ng-template pTemplate="footer">
-        <div class="flex justify-end gap-2 pt-2">
-            <p-button label="Annuler" severity="secondary" [outlined]="true" size="small"
-                      (onClick)="showSaisieDialog = false" />
-            <p-button siLicenceOuverte
-                      label="Enregistrer"
-                      icon="pi pi-save"
-                      severity="secondary"
-                      size="small"
-                      [loading]="saving"
-                      [disabled]="loadingFormDetail"
-                      (onClick)="sauvegarder('brouillon')" />
-            <p-button *ngIf="!estPilote"
-                      siLicenceOuverte
-                      label="Enregistrer & soumettre"
-                      icon="pi pi-send"
-                      size="small"
-                      [loading]="saving"
-                      [disabled]="loadingFormDetail"
-                      (onClick)="sauvegarder('soumettre')" />
-            <p-button *ngIf="estPilote"
-                      siLicenceOuverte
-                      label="Enregistrer et valider"
-                      icon="pi pi-check"
-                      severity="success"
-                      size="small"
-                      pTooltip="Vous êtes le pilote : votre saisie est validée d'un geste (« auto-validé »)."
-                      tooltipPosition="top"
-                      [loading]="saving"
-                      [disabled]="loadingFormDetail"
-                      (onClick)="sauvegarder('valider')" />
+        <div class="w-full flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#dddddd]/80 dark:border-surface-700">
+            <span class="text-[12px] text-[var(--text-color-secondary)]">
+                {{ estPilote ? 'En tant que pilote, votre saisie peut être validée en un clic.' : 'La mesure sera transmise au pilote pour validation.' }}
+            </span>
+            <div class="flex items-center gap-2 ml-auto">
+                <p-button label="Annuler" severity="secondary" [outlined]="true" size="small"
+                          (onClick)="showSaisieDialog = false" />
+                <p-button siLicenceOuverte
+                          label="Enregistrer"
+                          icon="pi pi-save"
+                          severity="secondary"
+                          size="small"
+                          [loading]="saving"
+                          [disabled]="loadingFormDetail"
+                          (onClick)="sauvegarder('brouillon')" />
+                <p-button *ngIf="!estPilote"
+                          siLicenceOuverte
+                          label="Enregistrer & soumettre"
+                          icon="pi pi-send"
+                          severity="info"
+                          size="small"
+                          [loading]="saving"
+                          [disabled]="loadingFormDetail"
+                          (onClick)="sauvegarder('soumettre')" />
+                <p-button *ngIf="estPilote"
+                          siLicenceOuverte
+                          label="Enregistrer et valider"
+                          icon="pi pi-check"
+                          severity="success"
+                          size="small"
+                          pTooltip="Vous êtes le pilote : votre saisie est validée d'un geste (« auto-validé »)."
+                          tooltipPosition="top"
+                          [loading]="saving"
+                          [disabled]="loadingFormDetail"
+                          (onClick)="sauvegarder('valider')" />
+            </div>
         </div>
     </ng-template>
 
@@ -574,19 +634,41 @@
      Dialog — Décision (Valider / Rejeter)
      ══════════════════════════════════════════════════════════════════════ -->
 <p-dialog
-    [header]="titreDecision"
     [(visible)]="showDecisionDialog"
     [modal]="true"
+    maskStyleClass="backdrop-blur-sm"
     [draggable]="false"
     [resizable]="false"
-    [style]="{ width: '480px', maxWidth: '95vw' }">
+    [style]="{ width: '500px', maxWidth: '95vw' }">
+
+    <ng-template pTemplate="header">
+        <div class="flex items-center gap-4">
+            <div class="flex items-center justify-center w-11 h-11 rounded-[5px] shrink-0"
+                 [ngClass]="modeDecision === 'rejeter'
+                     ? 'bg-rose-50 dark:bg-rose-900/30'
+                     : modeDecision === 'renvoyer'
+                         ? 'bg-amber-50 dark:bg-amber-900/30'
+                         : 'bg-emerald-50 dark:bg-emerald-900/30'">
+                <i class="pi !text-xl"
+                   [ngClass]="modeDecision === 'rejeter'
+                       ? 'pi-times-circle text-rose-600'
+                       : modeDecision === 'renvoyer'
+                           ? 'pi-undo text-amber-600'
+                           : 'pi-check-circle text-emerald-600'"></i>
+            </div>
+            <div>
+                <h4 class="text-lg font-semibold text-surface-900 dark:text-surface-0 m-0">{{ titreDecision }}</h4>
+                <p class="text-sm text-surface-500 m-0 mt-1 leading-snug">Décision sur le résultat soumis</p>
+            </div>
+        </div>
+    </ng-template>
 
     <ng-container *ngIf="decisionResultat">
 
         <div class="bg-surface-50 dark:bg-surface-800/60 border border-[#dddddd] dark:border-surface-700 rounded-[5px] p-3 mb-4">
-            <div class="font-mono text-xs font-semibold text-[#0084ca] dark:text-sky-400">{{ decisionResultat.indicateurCode }}</div>
-            <div class="font-bold text-xs text-[var(--heading-color)] mt-0.5">{{ decisionResultat.indicateurIntitule }}</div>
-            <div class="mt-1.5 flex items-center gap-4 text-[11px] text-[var(--text-color-secondary)]">
+            <div class="font-mono text-[12px] font-semibold text-[#0084ca] dark:text-sky-400">{{ decisionResultat.indicateurCode }}</div>
+            <div class="font-bold text-[12px] text-[var(--heading-color)] mt-0.5">{{ decisionResultat.indicateurIntitule }}</div>
+            <div class="mt-1.5 flex items-center gap-4 text-[12px] text-[var(--text-color-secondary)]">
                 <span>{{ decisionResultat.periodeLibelle }}</span>
                 <span class="font-bold text-[var(--heading-color)]">
                     {{ decisionResultat.valeur !== null ? (decisionResultat.valeur | number:'1.0-2') : '—' }}
@@ -598,25 +680,25 @@
         </div>
 
         <div *ngIf="modeDecision === 'rejeter'"
-             class="mb-4 flex items-start gap-2 p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/50 rounded-[5px] text-xs text-rose-700 dark:text-rose-300">
+             class="mb-4 flex items-start gap-2 p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/50 rounded-[5px] text-[12px] text-rose-700 dark:text-rose-300">
             <i class="pi pi-info-circle mt-0.5 shrink-0"></i>
             <span>Le saisissant sera notifié du rejet et pourra corriger sa saisie.</span>
         </div>
 
         <div *ngIf="modeDecision === 'renvoyer'"
-             class="mb-4 flex items-start gap-2 p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 rounded-[5px] text-xs text-amber-800 dark:text-amber-200">
+             class="mb-4 flex items-start gap-2 p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 rounded-[5px] text-[12px] text-amber-800 dark:text-amber-200">
             <i class="pi pi-info-circle mt-0.5 shrink-0"></i>
             <span>La validation du pilote est défaite : le résultat lui revient avec votre motif, et il ne compte pas.</span>
         </div>
 
         <div *ngIf="modeDecision === 'confirmer'"
-             class="mb-4 flex items-start gap-2 p-3 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/50 rounded-[5px] text-xs text-emerald-800 dark:text-emerald-200">
+             class="mb-4 flex items-start gap-2 p-3 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/50 rounded-[5px] text-[12px] text-emerald-800 dark:text-emerald-200">
             <i class="pi pi-info-circle mt-0.5 shrink-0"></i>
             <span>Confirmé, le résultat est pris en compte dans le tableau de bord.</span>
         </div>
 
         <form #decisionFormRef="ngForm">
-            <label for="decision-commentaire" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">
+            <label for="decision-commentaire" class="block text-[12px] font-semibold text-[var(--heading-color)] mb-1">
                 Commentaire
                 <span *ngIf="motifObligatoire" class="text-rose-500 ml-1">*</span>
             </label>
@@ -683,12 +765,24 @@
      Dialog — Détail du résultat (lecture + pièces)
      ══════════════════════════════════════════════════════════════════════ -->
 <p-dialog
-    header="Détail du résultat"
     [(visible)]="showDetailDialog"
     [modal]="true"
+    maskStyleClass="backdrop-blur-sm"
     [draggable]="false"
     [resizable]="false"
-    [style]="{ width: '580px', maxWidth: '95vw' }">
+    [style]="{ width: '600px', maxWidth: '95vw' }">
+
+    <ng-template pTemplate="header">
+        <div class="flex items-center gap-4">
+            <div class="flex items-center justify-center w-11 h-11 rounded-[5px] shrink-0 bg-blue-50 dark:bg-[#39bdf82e]">
+                <i class="pi pi-eye text-blue-500 !text-xl"></i>
+            </div>
+            <div>
+                <h4 class="text-lg font-semibold text-surface-900 dark:text-surface-0 m-0">Détail du résultat</h4>
+                <p class="text-sm text-surface-500 m-0 mt-1 leading-snug">Consultation, pièces justificatives et historique des versions</p>
+            </div>
+        </div>
+    </ng-template>
 
     <div *ngIf="loadingDetail" class="space-y-2 py-2">
         <p-skeleton *ngFor="let i of [1,2,3]" height="2.5rem" borderRadius="5px" />
@@ -696,23 +790,46 @@
 
     <div *ngIf="!loadingDetail && resultatDetail" class="space-y-4">
 
-        <div class="bg-surface-50 dark:bg-surface-800/60 border border-[#dddddd] dark:border-surface-700 rounded-[5px] p-3.5">
-            <div class="font-mono text-xs font-semibold text-[#0084ca] dark:text-sky-400">{{ resultatDetail.resultat.indicateurCode }}</div>
-            <div class="font-bold text-xs text-[var(--heading-color)] mt-0.5">{{ resultatDetail.resultat.indicateurIntitule }}</div>
-            <div class="mt-1.5 flex flex-wrap gap-4 text-[11px] text-[var(--text-color-secondary)]">
-                <span>{{ resultatDetail.resultat.periodeLibelle }}</span>
-                <span class="font-bold text-[var(--heading-color)]">
-                    {{ resultatDetail.resultat.valeur !== null ? (resultatDetail.resultat.valeur | number:'1.0-2') : '—' }}
-                </span>
-                <span *ngIf="resultatDetail.resultat.apercu"
-                      [class]="tauxCouleur(resultatDetail.resultat.apercu.tauxAtteinte)">
-                    {{ resultatDetail.resultat.apercu.tauxAtteinte !== null ?
-                       (resultatDetail.resultat.apercu.tauxAtteinte | number:'1.0-1') + ' %' : '' }}
-                </span>
-                <span>Saisi par {{ resultatDetail.resultat.saisiParNom }}</span>
-                <p-tag [value]="statutLibelle(resultatDetail.resultat.statut)" [severity]="statutSeverity(resultatDetail.resultat.statut)" />
+        <div class="bg-surface-50 dark:bg-surface-800/60 border border-[#dddddd] dark:border-surface-700 rounded-[5px] px-4 py-3 space-y-2">
+            <div class="flex items-center justify-between gap-3 flex-wrap">
+                <div class="flex items-center gap-2 min-w-0 flex-wrap">
+                    <span class="font-mono text-[12px] font-bold text-[#0084ca] dark:text-sky-400 bg-[#0ea5e9]/10 border border-[#0ea5e9]/25 px-2 py-0.5 rounded-[4px] whitespace-nowrap">
+                        {{ resultatDetail.resultat.indicateurCode }}
+                    </span>
+                    <span class="font-bold text-[13px] text-[var(--heading-color)] truncate">
+                        {{ resultatDetail.resultat.indicateurIntitule }}
+                    </span>
+                </div>
+                <p-tag class="shrink-0" [value]="statutLibelle(resultatDetail.resultat.statut)" [severity]="statutSeverity(resultatDetail.resultat.statut)" />
             </div>
-            <div class="mt-1.5 flex flex-wrap gap-4 text-[11px] text-[var(--text-color-secondary)]">
+
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-[var(--text-color-secondary)] tabular-nums">
+                <span class="inline-flex items-center gap-1">
+                    <i class="pi pi-calendar !text-[12px]"></i>
+                    {{ resultatDetail.resultat.periodeLibelle }}
+                </span>
+                <span>·</span>
+                <span>
+                    Valeur :
+                    <strong class="text-[var(--heading-color)]">
+                        {{ resultatDetail.resultat.valeur !== null ? (resultatDetail.resultat.valeur | number:'1.0-2') : '—' }}
+                    </strong>
+                </span>
+                <ng-container *ngIf="resultatDetail.resultat.apercu && resultatDetail.resultat.apercu.tauxAtteinte !== null">
+                    <span>·</span>
+                    <span>
+                        Taux :
+                        <strong [class]="tauxCouleur(resultatDetail.resultat.apercu.tauxAtteinte)">
+                            {{ resultatDetail.resultat.apercu.tauxAtteinte | number:'1.0-1' }} %
+                        </strong>
+                    </span>
+                </ng-container>
+                <span>·</span>
+                <span>Saisi par <strong class="font-medium text-[var(--heading-color)]">{{ resultatDetail.resultat.saisiParNom }}</strong></span>
+            </div>
+
+            <div *ngIf="(resultatDetail.resultat.valideParNom && !resultatDetail.resultat.motifRejet) || resultatDetail.resultat.confirmeParNom || resultatDetail.resultat.rectifieId"
+                 class="pt-1.5 border-t border-[#dddddd]/70 dark:border-surface-700 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[var(--text-color-secondary)]">
                 <span *ngIf="resultatDetail.resultat.valideParNom && !resultatDetail.resultat.motifRejet">
                     {{ resultatDetail.resultat.autoValide ? 'Auto-validé par' : 'Validé par' }} {{ resultatDetail.resultat.valideParNom }}
                 </span>
@@ -726,11 +843,11 @@
         </div>
 
         <div *ngIf="resultatDetail.versions && resultatDetail.versions.length > 1">
-            <div class="text-[11px] font-bold text-[var(--text-color-secondary)] uppercase tracking-wide mb-2">
+            <div class="text-[15px] font-bold text-[var(--heading-color)] mb-2">
                 Versions ({{ resultatDetail.versions.length }})
             </div>
             <div *ngFor="let v of resultatDetail.versions"
-                 class="flex items-center gap-3 py-1.5 border-b border-[#dddddd]/60 dark:border-surface-700/60 last:border-0 text-xs">
+                 class="flex items-center gap-3 py-1.5 border-b border-[#dddddd]/60 dark:border-surface-700/60 last:border-0 text-[13px]">
                 <span class="font-mono font-semibold w-8">v{{ v.numeroVersion }}</span>
                 <span class="font-bold tabular-nums w-16">{{ v.valeur !== null ? (v.valeur | number:'1.0-2') : '—' }}</span>
                 <p-tag [value]="statutLibelle(v.statut)" [severity]="statutSeverity(v.statut)" />
@@ -738,18 +855,18 @@
             </div>
         </div>
 
-        <div *ngIf="resultatDetail.resultat.commentaire" class="text-xs">
-            <span class="text-[11px] font-bold text-[var(--text-color-secondary)] uppercase tracking-wide">Commentaire</span>
-            <p class="mt-1 text-[var(--heading-color)] m-0">{{ resultatDetail.resultat.commentaire }}</p>
+        <div *ngIf="resultatDetail.resultat.commentaire">
+            <div class="text-[15px] font-bold text-[var(--heading-color)] mb-1">Commentaire</div>
+            <p class="text-[13px] text-[var(--text-color-secondary)] m-0 leading-relaxed">{{ resultatDetail.resultat.commentaire }}</p>
         </div>
 
-        <div *ngIf="resultatDetail.resultat.facteursContribution" class="text-xs">
-            <span class="text-[11px] font-bold text-[var(--text-color-secondary)] uppercase tracking-wide">Facteurs de contribution</span>
-            <p class="mt-1 text-[var(--heading-color)] m-0">{{ resultatDetail.resultat.facteursContribution }}</p>
+        <div *ngIf="resultatDetail.resultat.facteursContribution">
+            <div class="text-[15px] font-bold text-[var(--heading-color)] mb-1">Facteurs de contribution</div>
+            <p class="text-[13px] text-[var(--text-color-secondary)] m-0 leading-relaxed">{{ resultatDetail.resultat.facteursContribution }}</p>
         </div>
 
         <div *ngIf="resultatDetail.resultat.motifRejet"
-             class="flex items-start gap-2 p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/50 rounded-[5px] text-xs text-rose-700 dark:text-rose-300">
+             class="flex items-start gap-2 p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/50 rounded-[5px] text-[13px] text-rose-700 dark:text-rose-300">
             <i class="pi pi-times-circle mt-0.5 shrink-0"></i>
             <div>
                 <span class="font-bold">{{ resultatDetail.resultat.valideParNom ? 'Rejeté par ' + resultatDetail.resultat.valideParNom : 'Renvoyé' }}</span>
@@ -758,28 +875,36 @@
         </div>
 
         <div>
-            <div class="text-[11px] font-bold text-[var(--text-color-secondary)] uppercase tracking-wide mb-2">
+            <div class="text-[15px] font-bold text-[var(--heading-color)] mb-2">
                 Pièces jointes ({{ resultatDetail.pieces.length }})
             </div>
-            <div *ngIf="resultatDetail.pieces.length === 0"
-                 class="text-xs text-[var(--text-color-secondary)] italic">Aucune pièce jointe</div>
-            <div *ngFor="let piece of resultatDetail.pieces"
-                 class="flex items-center gap-3 py-2 border-b border-[#dddddd]/60 dark:border-surface-700/60 last:border-0">
-                <i class="pi pi-file text-[var(--text-color-secondary)]"></i>
-                <span class="flex-1 text-xs font-medium text-[var(--heading-color)] truncate">{{ piece.nom }}</span>
-                <span class="text-[11px] text-[var(--text-color-secondary)]">{{ piece.deposeePar }}</span>
-                <div class="flex items-center gap-1">
-                    <p-button icon="pi pi-download" ariaLabel="Télécharger la pièce jointe" size="small" [text]="true" severity="secondary"
-                              pTooltip="Télécharger" (onClick)="telechargerPiece(piece)" />
-                    <p-button siLicenceOuverte icon="pi pi-trash" ariaLabel="Supprimer la pièce jointe" size="small" [text]="true" severity="danger"
-                              pTooltip="Supprimer"
-                              [loading]="suppressingPiece === piece.id"
-                              (onClick)="supprimerPiece(piece)" />
-                </div>
-            </div>
+            <app-file-upload
+                [existingFiles]="resultatDetail.pieces"
+                [maxFiles]="10"
+                [maxFileSizeMB]="tailleMaxPreuveMo"
+                [allowedExts]="extensionsPreuves"
+                [readonly]="!peutModifierPiecesDetail"
+                [showDownload]="true"
+                [showPreview]="true"
+                [immediate]="true"
+                [uploading]="uploadingPiece"
+                [hint]="hintPreuves"
+                emptyMessage="Glissez-déposez vos pièces justificatives ici"
+                disabledMessage="Aucune pièce jointe."
+                (filesAdded)="ajouterPiecesDetail($event)"
+                (previewExisting)="visualiserPieceDetail($event)"
+                (downloadExisting)="telechargerPieceDetail($event)"
+                (removeExisting)="supprimerPieceDetail($event)">
+            </app-file-upload>
         </div>
 
     </div>
+
+    <ng-template pTemplate="footer">
+        <div class="w-full flex justify-end pt-3 border-t border-[#dddddd]/80 dark:border-surface-700">
+            <p-button label="Fermer" severity="secondary" [outlined]="true" size="small" (onClick)="showDetailDialog = false" />
+        </div>
+    </ng-template>
 
 </p-dialog>
 
@@ -787,68 +912,177 @@
      Dialog — Demande de rectification d'un résultat validé
      ══════════════════════════════════════════════════════════════════════ -->
 <p-dialog
-    header="Demander une rectification"
     [(visible)]="showRectifDialog"
     [modal]="true"
+    maskStyleClass="backdrop-blur-sm"
     [draggable]="false"
     [resizable]="false"
-    [style]="{ width: '560px', maxWidth: '95vw' }">
+    [style]="{ width: '54rem', maxWidth: '95vw' }">
+
+    <ng-template pTemplate="header">
+        <div class="flex items-center gap-4">
+            <div class="flex items-center justify-center w-11 h-11 rounded-[5px] shrink-0 bg-amber-50 dark:bg-amber-900/30">
+                <i class="pi pi-history text-amber-600 !text-xl"></i>
+            </div>
+            <div>
+                <h4 class="text-lg font-semibold text-surface-900 dark:text-surface-0 m-0">Demander une rectification</h4>
+                <p class="text-sm text-surface-500 m-0 mt-1 leading-snug">Création d'une nouvelle version soumise à validation</p>
+            </div>
+        </div>
+    </ng-template>
 
     <ng-container *ngIf="rectifCible">
-        <div class="bg-surface-50 dark:bg-surface-800/60 border border-[#dddddd] dark:border-surface-700 rounded-[5px] p-3 mb-4">
-            <div class="font-mono text-xs font-semibold text-[#0084ca] dark:text-sky-400">{{ rectifCible.indicateurCode }}</div>
-            <div class="font-bold text-xs text-[var(--heading-color)] mt-0.5">{{ rectifCible.indicateurIntitule }}</div>
-            <div class="mt-1.5 text-[11px] text-[var(--text-color-secondary)]">
-                {{ rectifCible.periodeLibelle }} · valeur validée :
-                <strong class="text-[var(--heading-color)]">{{ rectifCible.valeur | number:'1.0-2' }}</strong>
+        <!-- Bandeau contexte unique et compact -->
+        <div class="bg-surface-50 dark:bg-surface-800/60 border border-[#dddddd] dark:border-surface-700 rounded-[5px] px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap min-w-0">
+                <span class="font-mono text-[12px] font-bold text-[#0084ca] dark:text-sky-400 bg-[#0ea5e9]/10 border border-[#0ea5e9]/25 px-2 py-0.5 rounded-[4px] whitespace-nowrap">{{ rectifCible.indicateurCode }}</span>
+                <span class="font-bold text-[13px] text-[var(--heading-color)] truncate">{{ rectifCible.indicateurIntitule }}</span>
+                <span class="text-[12px] text-[var(--text-color-secondary)]">· {{ rectifCible.periodeLibelle }}</span>
             </div>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-[4px] text-[12px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/40 tabular-nums shrink-0">
+                v{{ rectifCible.numeroVersion }} → v{{ rectifCible.numeroVersion + 1 }}
+            </span>
         </div>
 
-        <div class="mb-4 flex items-start gap-2 p-3 bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800/50 rounded-[5px] text-xs text-sky-800 dark:text-sky-200">
-            <i class="pi pi-info-circle mt-0.5 shrink-0"></i>
-            <span>Une valeur validée ne se modifie pas : la demande crée une nouvelle version, soumise à validation.
-                L'ancienne valeur compte jusqu'à la décision.</span>
-        </div>
+        <form #rectifFormRef="ngForm" class="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+            <!-- Colonne gauche : Comparatif Avant/Après + Motif + Commentaire -->
+            <div class="md:col-span-7 flex flex-col gap-3.5">
+                <div class="rounded-[5px] border border-[#dddddd] dark:border-surface-700 bg-surface-50/70 dark:bg-surface-800/40 p-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto_1.35fr] items-center gap-3">
+                        <div>
+                            <div class="text-[12px] text-[var(--text-color-secondary)]">Valeur validée (v{{ rectifCible.numeroVersion }})</div>
+                            <div class="text-[18px] font-bold text-[var(--heading-color)] mt-0.5 tabular-nums">
+                                {{ rectifCible.valeur !== null ? (rectifCible.valeur | number:'1.0-2') : '—' }}
+                            </div>
+                        </div>
 
-        <form #rectifFormRef="ngForm" class="space-y-4">
-            <div>
-                <label for="rectif-valeur" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">Nouvelle valeur <span class="text-rose-500">*</span></label>
-                <p-inputnumber inputId="rectif-valeur" [(ngModel)]="rectifForm.valeur" name="valeur" required
-                               [minFractionDigits]="0" [maxFractionDigits]="4" styleClass="w-full" />
-            </div>
-            <div>
-                <label for="rectif-motif" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">Motif de la rectification <span class="text-rose-500">*</span></label>
-                <textarea id="rectif-motif" pTextarea [(ngModel)]="rectifForm.motif" name="motif" required rows="2"
-                          placeholder="Pourquoi la valeur validée est-elle erronée…" class="w-full resize-none"></textarea>
-            </div>
-            <div>
-                <label for="rectif-commentaire" class="block text-xs font-semibold text-[var(--heading-color)] mb-1">Commentaire</label>
-                <textarea id="rectif-commentaire" pTextarea [(ngModel)]="rectifForm.commentaire" name="commentaire" rows="2" class="w-full resize-none"></textarea>
-            </div>
-            <div class="border border-dashed border-[#dddddd] dark:border-surface-600 rounded-[5px] p-3">
-                <div class="text-xs font-semibold text-[var(--heading-color)] mb-1.5"><i class="pi pi-paperclip mr-1"></i>Nouvelle pièce justificative</div>
-                <div class="flex items-center gap-3">
-                    <label for="rectif-preuve" class="cursor-pointer">
-                        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[var(--surface-card)] border border-[#dddddd] dark:border-surface-600 hover:border-[#0084ca] rounded-[4px]">
-                            <i class="pi pi-upload !text-[10px]"></i> Choisir un fichier
-                        </span>
-                        <input id="rectif-preuve" type="file" class="hidden" (change)="onRectifFichierChange($event)" />
+                        <div class="flex items-center justify-center w-8 h-8 rounded-full bg-[var(--surface-card)] border border-[#dddddd] dark:border-surface-700 text-[var(--text-color-secondary)] mx-auto">
+                            <i class="pi pi-arrow-right !text-[12px]"></i>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-1">
+                                <label for="rectif-valeur" class="text-[12px] font-semibold text-[var(--heading-color)]">
+                                    Nouvelle valeur <span class="text-rose-500">*</span>
+                                </label>
+                                <span *ngIf="ecartRectification as ec"
+                                      class="text-[12px] font-bold px-2 py-0.5 rounded-[4px] tabular-nums"
+                                      [ngClass]="ec.tone === 'up'
+                                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                          : ec.tone === 'down'
+                                              ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                                              : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'">
+                                    {{ ec.texte }}
+                                </span>
+                            </div>
+                            <p-inputnumber inputId="rectif-valeur" [(ngModel)]="rectifForm.valeur" name="valeur" required
+                                           [minFractionDigits]="0" [maxFractionDigits]="4" styleClass="w-full" />
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="rectif-motif" class="block text-[12px] font-semibold text-[var(--heading-color)] mb-1">
+                        Motif de la rectification <span class="text-rose-500">*</span>
                     </label>
-                    <span class="text-xs truncate flex-1" [class.italic]="!rectifNomFichier">{{ rectifNomFichier || 'Aucun fichier' }}</span>
+                    <textarea id="rectif-motif" pTextarea [(ngModel)]="rectifForm.motif" name="motif" required rows="3"
+                              placeholder="Pourquoi la valeur validée est-elle erronée…" class="w-full resize-none"></textarea>
+                </div>
+
+                <div class="flex-1 flex flex-col">
+                    <label for="rectif-commentaire" class="block text-[12px] font-semibold text-[var(--heading-color)] mb-1">Commentaire</label>
+                    <textarea id="rectif-commentaire" pTextarea [(ngModel)]="rectifForm.commentaire" name="commentaire" rows="3"
+                              placeholder="Précisions complémentaires pour la validation…" class="w-full flex-1 resize-none"></textarea>
+                </div>
+            </div>
+
+            <!-- Colonne droite : Panneau distinct Pièces justificatives & Traçabilité -->
+            <div class="md:col-span-5 flex flex-col justify-between gap-3 p-4 rounded-[6px] bg-surface-50/80 dark:bg-surface-800/45 border border-[#dddddd] dark:border-surface-700">
+                <div class="flex-1 flex flex-col">
+                    <div class="flex items-center justify-between gap-1.5 mb-2">
+                        <span class="inline-flex items-center gap-1.5 text-[12px] font-bold text-[var(--heading-color)]">
+                            <i class="pi pi-paperclip !text-[12px] text-[#0084ca] dark:text-sky-400"></i>
+                            Pièces justificatives
+                        </span>
+                        <span class="text-[12px] text-[var(--text-color-secondary)] tabular-nums">
+                            {{ rectifFichiers.length }} / 10
+                        </span>
+                    </div>
+                    <app-file-upload
+                        #rectifUploader
+                        class="flex-1 flex flex-col"
+                        styleClass="flex-1 min-h-[168px] !bg-[var(--surface-card)]"
+                        [maxFiles]="10"
+                        [maxFileSizeMB]="tailleMaxPreuveMo"
+                        [allowedExts]="extensionsPreuves"
+                        [hint]="hintPreuves"
+                        [pendingHint]="rectifFichiers.length > 0 ? 'Ces fichiers seront joints automatiquement à la demande.' : ''"
+                        emptyMessage="Glissez-déposez vos pièces justificatives ici"
+                        (fileUploaded)="onRectifFilesChange($event)">
+                    </app-file-upload>
+                </div>
+
+                <div class="p-2.5 rounded-[5px] bg-[var(--surface-card)] border border-[#dddddd]/80 dark:border-surface-700 text-[12px] text-[var(--text-color-secondary)] leading-snug">
+                    <strong class="text-[var(--heading-color)]">Traçabilité :</strong> la v{{ rectifCible.numeroVersion }} ({{ rectifCible.valeur | number:'1.0-2' }}) reste active jusqu'à la validation de la v{{ rectifCible.numeroVersion + 1 }}.
                 </div>
             </div>
         </form>
     </ng-container>
 
     <ng-template pTemplate="footer">
-        <div class="flex justify-end gap-2 pt-2">
-            <p-button label="Annuler" severity="secondary" [outlined]="true" size="small" (onClick)="showRectifDialog = false" />
-            <p-button siLicenceOuverte label="Enregistrer" icon="pi pi-save" severity="secondary" size="small"
-                      [loading]="savingRectif" [disabled]="!rectifForm.motif" (onClick)="sauvegarderRectification(false)" />
-            <p-button siLicenceOuverte label="Enregistrer & soumettre" icon="pi pi-send" size="small"
-                      [loading]="savingRectif" [disabled]="!rectifForm.motif" (onClick)="sauvegarderRectification(true)" />
+        <div class="w-full flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#dddddd]/80 dark:border-surface-700">
+            <span class="inline-flex items-center gap-1.5 text-[12px] text-[var(--text-color-secondary)]">
+                <i class="pi pi-info-circle text-[#0084ca] dark:text-sky-400 !text-[12px]"></i>
+                <span>Une valeur validée n'est jamais écrasée : une nouvelle version est soumise.</span>
+            </span>
+            <div class="flex items-center gap-2 ml-auto">
+                <p-button label="Annuler" severity="secondary" [outlined]="true" size="small" (onClick)="showRectifDialog = false" />
+                <p-button siLicenceOuverte label="Enregistrer" icon="pi pi-save" severity="secondary" size="small"
+                          [loading]="savingRectif" [disabled]="!rectifForm.motif" (onClick)="sauvegarderRectification(false)" />
+                <p-button siLicenceOuverte label="Enregistrer & soumettre" icon="pi pi-send" severity="info" size="small"
+                          [loading]="savingRectif" [disabled]="!rectifForm.motif" (onClick)="sauvegarderRectification(true)" />
+            </div>
         </div>
     </ng-template>
 </p-dialog>
 
-<p-confirmdialog key="pilotageSaisie" [style]="{ width: '26rem', maxWidth: '95vw' }" />
+<p-confirmdialog
+    #cdSaisie
+    key="pilotageSaisie"
+    appendTo="body"
+    maskStyleClass="backdrop-blur-sm"
+    [closable]="false"
+    [draggable]="false"
+    [style]="{ width: '440px', maxWidth: '92vw' }"
+    styleClass="border-none bg-transparent shadow-none">
+    <ng-template pTemplate="headless" let-message>
+        <div class="p-6 bg-[var(--surface-card)] border border-[#dddddd] dark:border-surface-700 rounded-[5px] shadow-2xl flex flex-col items-center text-center whitespace-normal">
+            <div class="w-14 h-14 rounded-full flex items-center justify-center mb-3.5 ring-8 bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 ring-rose-50/70 dark:ring-rose-950/30">
+                <i class="pi !text-2xl" [ngClass]="message.icon || 'pi-trash'"></i>
+            </div>
+            <h3 class="text-[17px] font-bold text-[var(--heading-color)] m-0 mb-1.5">
+                {{ message.header || 'Confirmation' }}
+            </h3>
+            <p class="text-[13px] text-[var(--text-color-secondary)] m-0 leading-relaxed px-1">
+                {{ message.message }}
+            </p>
+            <div class="w-full border-t border-[#dddddd]/70 dark:border-surface-700 my-4"></div>
+            <div class="flex items-center justify-center gap-3 w-full">
+                <button type="button" pButton
+                        [label]="message.rejectLabel || 'Annuler'"
+                        class="p-button-outlined p-button-secondary p-button-sm flex-1 justify-center rounded-[5px]"
+                        (click)="cdSaisie.onReject()">
+                </button>
+                <button type="button" pButton
+                        [label]="message.acceptLabel || 'Confirmer'"
+                        [icon]="message.acceptIcon || 'pi pi-trash'"
+                        severity="danger"
+                        class="p-button-sm flex-1 justify-center rounded-[5px]"
+                        (click)="cdSaisie.onAccept()">
+                </button>
+            </div>
+        </div>
+    </ng-template>
+</p-confirmdialog>
+
+<app-lightbox #lightbox></app-lightbox>

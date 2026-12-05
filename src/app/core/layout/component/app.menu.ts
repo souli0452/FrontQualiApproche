@@ -264,6 +264,10 @@ export class AppMenu {
                     visible: this.peutVoir(['pilotage-config', 'CONFIG_GLOBAL_MANAGE'])
                 },
                 {
+                    label: 'Habilitations', routerLink: ['/parametrage-pilotage/habilitations'],
+                    visible: this.peutVoir(['pilotage-config', 'CONFIG_GLOBAL_MANAGE'])
+                },
+                {
                     label: "Types d'objectif", routerLink: ['/parametrage-pilotage/types-objectif'],
                     visible: this.peutVoir(['pilotage-config', 'CONFIG_GLOBAL_MANAGE'])
                 },

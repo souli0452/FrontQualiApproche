@@ -1,0 +1,417 @@
+<div class="card-first overflow-x-clip border-none premium-hub transition-colors duration-300">
+    <app-header-page
+        title="Habilitations du pilotage"
+        subtitle="Nomination, remplacement et historique des pilotes et copilotes par processus"
+        [breadcrumbs]="breadcrumbs"
+        buttonText="Nommer un pilote / copilote"
+        buttonIcon="pi pi-user-plus"
+        [withLicence]="true"
+        (actionClick)="ouvrirNommer()"
+    />
+
+    <!-- 1. Cartes KPI de synthèse (composant standard QualiSira) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
+        <app-kpi-card
+            label="Pilotes actifs"
+            [value]="nbPilotesActifs"
+            icon="pi pi-user"
+            color="blue"
+            subText="Responsables de processus"
+            [meterData]="meterPilotes"
+            [meterMax]="meterMaxProcessus"
+            [loading]="loading" />
+
+        <app-kpi-card
+            label="Copilotes actifs"
+            [value]="nbCopilotesActifs"
+            icon="pi pi-users"
+            color="purple"
+            subText="Suppléants et contributeurs"
+            [meterData]="meterCopilotes"
+            [meterMax]="meterMaxProcessus"
+            [loading]="loading" />
+
+        <app-kpi-card
+            label="Processus couverts"
+            [value]="nbProcessusCouverts + ' / ' + nbTotalProcessus"
+            icon="pi pi-check-circle"
+            color="green"
+            [percentage]="couverturePilotesPct"
+            subText="Processus avec pilote nommé"
+            [meterData]="meterCouverts"
+            [meterMax]="meterMaxProcessus"
+            [loading]="loading" />
+
+        <app-kpi-card
+            label="Sans pilote"
+            [value]="nbProcessusSansPilote"
+            [icon]="nbProcessusSansPilote > 0 ? 'pi pi-exclamation-triangle' : 'pi pi-verified'"
+            [color]="nbProcessusSansPilote > 0 ? 'red' : 'green'"
+            [subText]="nbProcessusSansPilote > 0 ? 'Processus à pourvoir' : 'Tous les processus couverts'"
+            [meterData]="meterSansPilote"
+            [meterMax]="meterMaxProcessus"
+            [loading]="loading" />
+    </div>
+
+    <!-- 2. Carte Tableau standard QualiSira (polices ≥ 12 px effectifs) -->
+    <div class="bg-[var(--surface-card)] rounded-[5px] border border-[#dddddd] dark:border-surface-700 shadow-card overflow-hidden">
+
+        <!-- Barre d'outils & filtres -->
+        <div class="px-4 py-3.5 border-b border-[#dddddd]/70 dark:border-surface-700 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-3 flex-1 min-w-[240px]">
+                <div class="flex items-center gap-2 shrink-0">
+                    <h5 class="m-0 font-bold text-[var(--heading-color)] text-[14px]">Nominations</h5>
+                    <span class="px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
+                        {{ habilitationsFiltrees.length }}
+                    </span>
+                </div>
+
+                <div class="relative w-64 max-w-full">
+                    <i class="pi pi-search text-[12px] text-[var(--text-color-secondary)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input
+                        type="text"
+                        pInputText
+                        aria-label="Rechercher un utilisateur ou un processus"
+                        [(ngModel)]="recherche"
+                        placeholder="Rechercher un nom, email…"
+                        class="w-full !pl-9 !py-2 !text-[12px] !rounded-full" />
+                </div>
+
+                <app-select-input
+                    class="min-w-[230px]"
+                    ariaLabel="Filtrer par processus"
+                    [options]="processusOptions"
+                    [(ngModel)]="filtreStructureId"
+                    optionLabel="label"
+                    optionValue="id"
+                    [showClear]="true"
+                    [filter]="processusOptions.length > 5"
+                    [disabled]="loadingRefs"
+                    placeholder="Tous les processus"
+                    (selectionChange)="onFiltreChange()" />
+            </div>
+
+            <!-- Switch segmenté En cours / Avec historique -->
+            <div class="inline-flex rounded-[5px] border border-[#dddddd] dark:border-surface-700 bg-surface-50 dark:bg-surface-800 p-0.5 text-[12px] font-semibold shrink-0"
+                 role="group"
+                 aria-label="Affichage de l'historique">
+                <button type="button"
+                        (click)="definirModeHistorique(false)"
+                        class="px-3 py-1.5 rounded-[4px] transition-colors cursor-pointer"
+                        [ngClass]="!afficherHistorique
+                            ? 'bg-[#0084ca] text-white'
+                            : 'text-[var(--text-color-secondary)] hover:text-[var(--heading-color)]'">
+                    En cours
+                </button>
+                <button type="button"
+                        (click)="definirModeHistorique(true)"
+                        class="px-3 py-1.5 rounded-[4px] transition-colors cursor-pointer"
+                        [ngClass]="afficherHistorique
+                            ? 'bg-[#0084ca] text-white'
+                            : 'text-[var(--text-color-secondary)] hover:text-[var(--heading-color)]'">
+                    Avec historique
+                </button>
+            </div>
+        </div>
+
+        <!-- Contenu -->
+        <div *ngIf="loading" class="p-5 space-y-3">
+            <p-skeleton *ngFor="let n of skeletonRange" height="3.5rem" borderRadius="5px" />
+        </div>
+
+        <!-- État vide -->
+        <div *ngIf="!loading && habilitationsFiltrees.length === 0"
+             class="flex flex-col items-center justify-center py-14 px-4 text-center">
+            <div class="w-12 h-12 rounded-[5px] bg-[#0ea5e9]/10 text-[#0084ca] dark:text-sky-400 flex items-center justify-center mb-3">
+                <i class="pi pi-users !text-xl"></i>
+            </div>
+            <p class="text-[14px] font-bold text-[var(--heading-color)] m-0">
+                Aucune habilitation trouvée
+            </p>
+            <p class="text-[12px] text-[var(--text-color-secondary)] m-0 mt-1 max-w-md">
+                Nommez un pilote ou un copilote pour lui donner accès au pilotage de son processus (un même collaborateur peut être nommé sur plusieurs processus).
+            </p>
+        </div>
+
+        <!-- Liste des habilitations (polices effectives : 13 px en-têtes/cellules, 12 px secondaire) -->
+        <p-table
+            *ngIf="!loading && habilitationsFiltrees.length > 0"
+            [value]="habilitationsFiltrees"
+            [paginator]="habilitationsFiltrees.length > 15"
+            [rows]="15"
+            [rowsPerPageOptions]="[15, 30, 50]"
+            styleClass="p-datatable-sm p-datatable-custom">
+
+            <ng-template pTemplate="header">
+                <tr class="border-b border-[#dddddd]/70 dark:border-surface-700">
+                    <th scope="col" class="py-3 px-4 uppercase text-[13px] font-semibold text-[var(--heading-color)]">
+                        Processus
+                    </th>
+                    <th scope="col" class="py-3 px-4 uppercase text-[13px] font-semibold text-[var(--heading-color)]">
+                        Utilisateur
+                    </th>
+                    <th scope="col" class="py-3 px-4 uppercase text-[13px] font-semibold text-[var(--heading-color)]" style="width: 8.5rem">
+                        Rôle
+                    </th>
+                    <th scope="col" class="py-3 px-4 uppercase text-[13px] font-semibold text-[var(--heading-color)]" style="width: 13.5rem">
+                        Période
+                    </th>
+                    <th scope="col" class="py-3 px-4 uppercase text-[13px] font-semibold text-[var(--heading-color)]" style="width: 12.5rem">
+                        Statut
+                    </th>
+                    <th scope="col" class="py-3 px-4 uppercase text-[13px] font-semibold text-[var(--heading-color)] text-right" style="width: 5.5rem">
+                        Action
+                    </th>
+                </tr>
+            </ng-template>
+
+            <ng-template pTemplate="body" let-hab>
+                <tr class="border-b border-[#dddddd]/50 dark:border-surface-700/60 hover:bg-surface-50 dark:hover:bg-surface-800/40 transition-colors">
+                    <td class="py-3.5 px-4 text-[13px] font-semibold text-[var(--heading-color)]">
+                        {{ hab.structureLibelle }}
+                    </td>
+                    <td class="py-3.5 px-4">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-full bg-[#0ea5e9]/15 text-[#0084ca] dark:text-sky-300 text-[12px] font-bold flex items-center justify-center shrink-0">
+                                {{ initialesDe(hab.utilisateurNom) }}
+                            </span>
+                            <div class="min-w-0">
+                                <div class="text-[13px] font-semibold text-[var(--heading-color)] truncate">
+                                    {{ hab.utilisateurNom }}
+                                </div>
+                                <div *ngIf="hab.utilisateurEmail" class="text-[12px] text-[var(--text-color-secondary)] truncate">
+                                    {{ hab.utilisateurEmail }}
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-4">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-semibold"
+                              [ngClass]="hab.role === RoleSurLeProcessus.PILOTE
+                                  ? 'bg-[#0ea5e9]/15 text-[#0084ca] dark:text-sky-300'
+                                  : hab.role === RoleSurLeProcessus.COPILOTE
+                                      ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300'
+                                      : 'bg-surface-200 dark:bg-surface-700 text-[var(--text-color-secondary)]'">
+                            {{ roleLibelle(hab.role) }}
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-4 text-[12px] text-[var(--text-color-secondary)]">
+                        <div>
+                            Depuis le <span class="font-medium text-[var(--heading-color)]">{{ hab.dateDebut | date: 'dd/MM/yyyy' }}</span>
+                        </div>
+                        <div *ngIf="hab.dateFin" class="mt-0.5">
+                            Clôturée le {{ hab.dateFin | date: 'dd/MM/yyyy' }}
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-4">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <p-tag *ngIf="hab.enCours" value="En cours" severity="success" />
+                            <p-tag *ngIf="!hab.enCours" value="Clôturée" severity="secondary" />
+                            <span *ngIf="!hab.enCours && hab.motifFin"
+                                  class="text-[12px] text-[var(--text-color-secondary)]">
+                                ({{ motifLibelle(hab.motifFin) }})
+                            </span>
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-4 text-right">
+                        <p-button
+                            *ngIf="hab.enCours"
+                            size="small"
+                            icon="pi pi-ellipsis-v"
+                            [rounded]="true"
+                            [text]="true"
+                            ariaLabel="Actions sur l'habilitation"
+                            pTooltip="Actions"
+                            tooltipPosition="bottom"
+                            styleClass="text-[var(--heading-color)] font-bold"
+                            (onClick)="ouvrirMenuActions($event, menuHab, hab)" />
+                        <span *ngIf="!hab.enCours" class="text-[12px] text-[var(--text-color-secondary)]">—</span>
+                    </td>
+                </tr>
+            </ng-template>
+        </p-table>
+    </div>
+</div>
+
+<!-- Menu popup 3 points verticaux -->
+<p-menu #menuHab [model]="menuActions" [popup]="true" appendTo="body">
+    <ng-template #item let-item>
+        <div class="w-full px-3.5 py-2.5 text-left text-[13px] flex items-center gap-2.5 transition-colors cursor-pointer"
+             [ngClass]="[
+                 item.disabled ? 'opacity-50 pointer-events-none' : '',
+                 item.state?.['tone'] === 'warn'
+                     ? 'font-semibold text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40'
+                     : 'font-medium text-[var(--heading-color)] hover:bg-surface-100 dark:hover:bg-surface-800'
+             ]">
+            <i *ngIf="item.icon"
+               [class]="item.icon + ' !text-[13px]'"
+               [ngClass]="item.state?.['tone'] === 'warn'
+                   ? 'text-amber-600 dark:text-amber-400'
+                   : 'text-[#0084ca] dark:text-sky-400'"></i>
+            <span>{{ item.label }}</span>
+        </div>
+    </ng-template>
+</p-menu>
+
+<!-- ══════════════════ DIALOG : Nommer un pilote ou un copilote ══════════════════ -->
+<app-form-modal
+    [(visible)]="showNommerDialog"
+    title="Nommer un pilote ou un copilote"
+    description="Attribution d'un rôle de pilotage sur un processus"
+    longDescription="La nomination prend effet immédiatement. Si le processus a déjà un pilote actif, utilisez l'action « Remplacer le pilote »."
+    icon="pi pi-user-plus"
+    iconBgClass="bg-blue-50 dark:bg-[#39bdf82e]"
+    iconColorClass="text-blue-500"
+    width="36rem"
+    submitLabel="Nommer"
+    [isSubmitting]="savingNommer"
+    [isSubmitDisabled]="!nommerForm.structureId || !nommerForm.utilisateurId || !nommerForm.role || savingNommer"
+    (onCancel)="showNommerDialog = false"
+    (onSubmit)="confirmerNomination()">
+
+    <form class="space-y-4">
+        <div class="flex flex-col gap-1.5">
+            <label for="hab-structure" class="text-[12px] font-semibold text-[var(--heading-color)]">
+                Processus <span class="text-rose-500">*</span>
+            </label>
+            <app-select-input
+                inputId="hab-structure"
+                name="structureId"
+                [options]="processusOptions"
+                [(ngModel)]="nommerForm.structureId"
+                optionLabel="label"
+                optionValue="id"
+                [showClear]="false"
+                [filter]="true"
+                placeholder="Sélectionner un processus…" />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+            <label for="hab-utilisateur" class="text-[12px] font-semibold text-[var(--heading-color)]">
+                Utilisateur <span class="text-rose-500">*</span>
+            </label>
+            <app-select-input
+                inputId="hab-utilisateur"
+                name="utilisateurId"
+                [options]="personnesOptions"
+                [(ngModel)]="nommerForm.utilisateurId"
+                optionLabel="label"
+                optionValue="id"
+                [showClear]="false"
+                [filter]="true"
+                placeholder="Sélectionner un utilisateur…" />
+        </div>
+
+        <fieldset class="flex flex-col gap-1.5 border-0 p-0 m-0">
+            <legend class="text-[12px] font-semibold text-[var(--heading-color)] mb-1.5 p-0">
+                Rôle sur le processus <span class="text-rose-500">*</span>
+            </legend>
+            <div class="flex gap-3">
+                <label *ngFor="let opt of roleOptions"
+                       [for]="'hab-role-' + opt.value"
+                       class="flex items-center gap-2 cursor-pointer p-3 rounded-[5px] border flex-1 transition-colors"
+                       [ngClass]="nommerForm.role === opt.value
+                           ? 'border-[#0084ca] bg-[#0ea5e9]/10 text-[var(--heading-color)]'
+                           : 'border-[#dddddd] dark:border-surface-700 hover:border-[#0084ca]/60 text-[var(--heading-color)]'">
+                    <input type="radio"
+                           [id]="'hab-role-' + opt.value"
+                           name="role"
+                           [value]="opt.value"
+                           [(ngModel)]="nommerForm.role"
+                           class="accent-[#0084ca]">
+                    <span class="text-[13px] font-semibold">{{ opt.label }}</span>
+                </label>
+            </div>
+        </fieldset>
+    </form>
+</app-form-modal>
+
+<!-- ══════════════════ DIALOG : Remplacer le pilote ══════════════════ -->
+<app-form-modal
+    [(visible)]="showRemplacerDialog"
+    title="Remplacer le pilote du processus"
+    description="Passation atomique sans interruption de pilotage"
+    longDescription="L'habilitation de l'ancien pilote sera automatiquement clôturée (motif « Remplacement ») et le nouveau pilote prendra effet immédiatement."
+    icon="pi pi-sync"
+    iconBgClass="bg-blue-50 dark:bg-[#39bdf82e]"
+    iconColorClass="text-blue-500"
+    width="34rem"
+    submitLabel="Confirmer le remplacement"
+    [isSubmitting]="savingRemplacer"
+    [isSubmitDisabled]="!nouveauPiloteId || savingRemplacer"
+    (onCancel)="showRemplacerDialog = false"
+    (onSubmit)="confirmerRemplacement()">
+
+    <div *ngIf="cibleRemplacement" class="space-y-4">
+        <div class="text-[12px] bg-surface-50 dark:bg-surface-800/60 border border-[#dddddd] dark:border-surface-700 rounded-[5px] p-3 space-y-1">
+            <div>
+                <span class="text-[var(--text-color-secondary)]">Processus : </span>
+                <span class="font-bold text-[var(--heading-color)]">{{ cibleRemplacement.structureLibelle }}</span>
+            </div>
+            <div>
+                <span class="text-[var(--text-color-secondary)]">Pilote actuel : </span>
+                <span class="font-semibold text-[var(--heading-color)]">{{ cibleRemplacement.utilisateurNom }}</span>
+            </div>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+            <label for="hab-nouveau-pilote" class="text-[12px] font-semibold text-[var(--heading-color)]">
+                Nouveau pilote <span class="text-rose-500">*</span>
+            </label>
+            <app-select-input
+                inputId="hab-nouveau-pilote"
+                name="nouveauPiloteId"
+                [options]="personnesPourRemplacement"
+                [(ngModel)]="nouveauPiloteId"
+                optionLabel="label"
+                optionValue="id"
+                [showClear]="false"
+                [filter]="true"
+                placeholder="Sélectionner le nouveau pilote…" />
+        </div>
+    </div>
+</app-form-modal>
+
+<!-- ══════════════════ DIALOG : Clôturer une habilitation ══════════════════ -->
+<app-form-modal
+    [(visible)]="showCloturerDialog"
+    title="Clôturer une habilitation"
+    description="Mettre fin au rôle sur le processus tout en conservant l'historique"
+    icon="pi pi-lock"
+    iconBgClass="bg-amber-50 dark:bg-amber-900/30"
+    iconColorClass="text-amber-600"
+    width="32rem"
+    submitLabel="Clôturer"
+    [isSubmitting]="savingCloturer"
+    [isSubmitDisabled]="!motifCloture || savingCloturer"
+    (onCancel)="showCloturerDialog = false"
+    (onSubmit)="confirmerCloture()">
+
+    <div *ngIf="cibleCloture" class="space-y-4">
+        <div class="text-[12px] bg-surface-50 dark:bg-surface-800/60 border border-[#dddddd] dark:border-surface-700 rounded-[5px] p-3 space-y-1">
+            <div>
+                <span class="text-[var(--text-color-secondary)]">Utilisateur : </span>
+                <span class="font-bold text-[var(--heading-color)]">{{ cibleCloture.utilisateurNom }}</span>
+            </div>
+            <div>
+                <span class="text-[var(--text-color-secondary)]">Rôle : </span>
+                <span class="font-semibold text-[var(--heading-color)]">{{ roleLibelle(cibleCloture.role) }}</span>
+                <span class="text-[var(--text-color-secondary)]"> — {{ cibleCloture.structureLibelle }}</span>
+            </div>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+            <label for="hab-motif-cloture" class="text-[12px] font-semibold text-[var(--heading-color)]">
+                Motif de clôture <span class="text-rose-500">*</span>
+            </label>
+            <app-select-input
+                inputId="hab-motif-cloture"
+                name="motifCloture"
+                [options]="motifClotureOptions"
+                [(ngModel)]="motifCloture"
+                optionLabel="label"
+                optionValue="value"
+                [showClear]="false" />
+        </div>
+    </div>
+</app-form-modal>

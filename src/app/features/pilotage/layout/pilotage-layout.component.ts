@@ -78,6 +78,9 @@ export class PilotageLayoutComponent implements OnInit, OnDestroy {
         const clean = (url || '').split('?')[0];
         const exact = this.items.find(i => i.routerLink === clean);
         if (exact) return exact.routerLink as string;
+        if (clean.startsWith('/pilotage/objectifs/') || clean.startsWith('/pilotage/indicateurs/')) {
+            return '/pilotage/objectifs-indicateurs';
+        }
         const prefix = this.items.find(
             i => i.routerLink && clean.startsWith((i.routerLink as string) + '/')
         );

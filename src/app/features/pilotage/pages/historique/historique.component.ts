@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NgPrimeModule } from '@prime-ng';
@@ -6,6 +6,7 @@ import { Subject, interval } from 'rxjs';
 import { takeUntil, finalize, takeWhile, switchMap } from 'rxjs/operators';
 
 import { AlertService } from '@shared/alert-message/alert-message.service';
+import { FormModal } from '@shared/form-modal/form-modal';
 import { LicenceOuverteDirective } from '@shared/licence/licence-ouverte.directive';
 import { SelectInputComponent } from '@shared/ui/select-input/select-input.component';
 
@@ -24,6 +25,8 @@ import {
     ActionJournal, FormatExport, ModeleRapport, StatutAlerte, StatutExport
 } from '../../models/pilotage.enums';
 import { AlerteBadgeComponent } from '../../components/alerte-badge/alerte-badge.component';
+import { ProcessusSelecteurComponent } from '../../components/processus-selecteur/processus-selecteur.component';
+import { LightboxComponent } from '@features/non-conformite/components/lightbox/lightbox';
 
 @Component({
     selector: 'app-pilotage-historique',
@@ -33,7 +36,10 @@ import { AlerteBadgeComponent } from '../../components/alerte-badge/alerte-badge
         FormsModule,
         NgPrimeModule,
         AlerteBadgeComponent,
+        ProcessusSelecteurComponent,
         SelectInputComponent,
+        FormModal,
+        LightboxComponent,
         LicenceOuverteDirective
     ],
     templateUrl: './historique.component.html'
@@ -41,6 +47,7 @@ import { AlerteBadgeComponent } from '../../components/alerte-badge/alerte-badge
 export class HistoriqueComponent implements OnInit, OnDestroy {
 
     private destroy$ = new Subject<void>();
+    @ViewChild('lightbox') lightbox?: LightboxComponent;
 
     // ─── Listes de référence ─────────────────────────────────────────────────
     processus: ProcessusPiloteDto[] = [];
@@ -62,6 +69,7 @@ export class HistoriqueComponent implements OnInit, OnDestroy {
     showExportForm = false;
     generatingExport = false;
     loadingFenetresExport = false;
+    visualisantExportId: string | null = null;
     exportForm: ExportSaisieDto = this.viergeExport();
 
     // ─── Alertes ──────────────────────────────────────────────────────────────
@@ -78,15 +86,13 @@ export class HistoriqueComponent implements OnInit, OnDestroy {
     readonly StatutExport = StatutExport;
     readonly StatutAlerte = StatutAlerte;
     readonly ActionJournal = ActionJournal;
+    readonly FormatExport = FormatExport;
 
-    readonly actionTypeOptions = [
-        { label: 'Toutes les actions', value: null },
-        { label: 'Création', value: ActionJournal.CREATION },
-        { label: 'Modification', value: ActionJournal.MODIFICATION },
-        { label: 'Soumission', value: ActionJournal.SOUMISSION },
-        { label: 'Validation', value: ActionJournal.VALIDATION },
-        { label: 'Rejet', value: ActionJournal.REJET },
-        { label: 'Désactivation', value: ActionJournal.DESACTIVATION }
+    entiteTypeOptions: { label: string; value: string | null }[] = [
+        { label: 'Tous les objets', value: null },
+        { label: 'Objectifs', value: 'Objectif' },
+        { label: 'Indicateurs', value: 'Indicateur' },
+        { label: 'Résultats', value: 'ResultatMesure' }
     ];
 
     readonly modeleOptions = [
@@ -149,8 +155,6 @@ export class HistoriqueComponent implements OnInit, OnDestroy {
     private chargerJournal(): void {
         if (!this.selectedProcessus) return;
         this.loadingJournal = true;
-        const filters: Record<string, unknown> = { page: this.journalPage, size: this.journalSize };
-        if (this.journalFiltreType) filters['type'] = this.journalFiltreType;
 
         this.journalService.getByProcessus(this.selectedProcessus.id, {
             type: this.journalFiltreType ?? undefined,
@@ -159,10 +163,25 @@ export class HistoriqueComponent implements OnInit, OnDestroy {
         }).pipe(takeUntil(this.destroy$), finalize(() => this.loadingJournal = false))
             .subscribe({
                 next: (res) => {
-                    this.journalEntries = res.data.content;
-                    this.journalTotal = res.data.totalElements;
+                    this.journalEntries = res.content;
+                    this.journalTotal = res.totalElements;
+                    this.completerOptionsEntiteType(res.content);
                 }
             });
+    }
+
+    private completerOptionsEntiteType(entries: JournalDto[]): void {
+        const connus = new Set(this.entiteTypeOptions.map(o => o.value));
+        const ajouts: { label: string; value: string | null }[] = [];
+        for (const e of entries) {
+            if (e.entiteType && !connus.has(e.entiteType)) {
+                connus.add(e.entiteType);
+                ajouts.push({ label: e.entiteType, value: e.entiteType });
+            }
+        }
+        if (ajouts.length > 0) {
+            this.entiteTypeOptions = [...this.entiteTypeOptions, ...ajouts];
+        }
     }
 
     onJournalPage(event: { first?: number; rows?: number }): void {
@@ -193,14 +212,22 @@ export class HistoriqueComponent implements OnInit, OnDestroy {
 
     ouvrirFormulaireExport(): void {
         this.exportForm = this.viergeExport();
-        this.fenetresExport = [];
         this.showExportForm = true;
-        if (this.selectedProcessus) {
-            this.loadingFenetresExport = true;
-            this.tdbService.getFenetres(this.selectedProcessus.id)
-                .pipe(takeUntil(this.destroy$), finalize(() => this.loadingFenetresExport = false))
-                .subscribe({ next: (f) => this.fenetresExport = f });
-        }
+        this.chargerFenetresExport();
+    }
+
+    onExportExerciceChange(): void {
+        this.exportForm.fenetre = '';
+        this.chargerFenetresExport();
+    }
+
+    private chargerFenetresExport(): void {
+        this.fenetresExport = [];
+        if (!this.selectedProcessus) return;
+        this.loadingFenetresExport = true;
+        this.tdbService.getFenetres(this.selectedProcessus.id, this.exportForm.exerciceId || undefined)
+            .pipe(takeUntil(this.destroy$), finalize(() => this.loadingFenetresExport = false))
+            .subscribe({ next: (f) => this.fenetresExport = f });
     }
 
     genererRapport(): void {
@@ -219,6 +246,21 @@ export class HistoriqueComponent implements OnInit, OnDestroy {
             });
     }
 
+    visualiser(exp: ExportDto): void {
+        if (exp.format !== FormatExport.PDF) return;
+        this.visualisantExportId = exp.id;
+        this.exportService.telecharger(exp.id)
+            .pipe(takeUntil(this.destroy$), finalize(() => this.visualisantExportId = null))
+            .subscribe({
+                next: (blob) => {
+                    const nomFichier = exp.nomFichier ?? `rapport-${exp.id}.pdf`;
+                    const titre = `${exp.modeleLibelle} — ${exp.fenetre}`;
+                    this.lightbox?.openBlob(blob, nomFichier, titre);
+                },
+                error: (err) => this.alertService.handleHttpError(err, 'La visualisation du PDF a échoué.')
+            });
+    }
+
     telecharger(exp: ExportDto): void {
         this.exportService.telecharger(exp.id)
             .pipe(takeUntil(this.destroy$))
@@ -226,13 +268,20 @@ export class HistoriqueComponent implements OnInit, OnDestroy {
                 next: (blob) => {
                     const url = URL.createObjectURL(blob);
                     const a = document.createElement('a');
+                    const ext = exp.format === FormatExport.WORD ? 'docx' : 'pdf';
                     a.href = url;
-                    a.download = exp.nomFichier ?? `rapport-${exp.id}.${exp.format.toLowerCase()}`;
+                    a.download = exp.nomFichier ?? `rapport-${exp.id}.${ext}`;
                     a.click();
                     URL.revokeObjectURL(url);
                 },
                 error: (err) => this.alertService.handleHttpError(err, 'Le téléchargement a échoué.')
             });
+    }
+
+    exportIcon(format: FormatExport): string {
+        return format === FormatExport.PDF
+            ? 'assets/images/pdf-file.png'
+            : 'assets/images/doc-file.png';
     }
 
     relancer(exp: ExportDto): void {
@@ -264,9 +313,14 @@ export class HistoriqueComponent implements OnInit, OnDestroy {
     private chargerAlertes(): void {
         if (!this.selectedProcessus) return;
         this.loadingAlertes = true;
-        this.alerteService.getByProcessus(this.selectedProcessus.id)
+        this.alerteService.getByProcessus(this.selectedProcessus.id, this.afficherToutesAlertes)
             .pipe(takeUntil(this.destroy$), finalize(() => this.loadingAlertes = false))
             .subscribe({ next: (a) => this.alertes = a });
+    }
+
+    toggleAfficherToutesAlertes(): void {
+        this.afficherToutesAlertes = !this.afficherToutesAlertes;
+        this.chargerAlertes();
     }
 
     traiterAlerte(alerte: AlerteDto): void {
@@ -294,25 +348,49 @@ export class HistoriqueComponent implements OnInit, OnDestroy {
 
     actionIcon(action: ActionJournal): string {
         switch (action) {
-            case ActionJournal.CREATION:      return 'pi-plus-circle';
-            case ActionJournal.MODIFICATION:  return 'pi-pencil';
-            case ActionJournal.SOUMISSION:    return 'pi-send';
-            case ActionJournal.VALIDATION:    return 'pi-check-circle';
-            case ActionJournal.REJET:         return 'pi-times-circle';
-            case ActionJournal.DESACTIVATION: return 'pi-ban';
+            case ActionJournal.CREATION:        return 'pi-plus-circle';
+            case ActionJournal.MODIFICATION:    return 'pi-pencil';
+            case ActionJournal.SOUMISSION:      return 'pi-send';
+            case ActionJournal.VALIDATION:      return 'pi-check-circle';
+            case ActionJournal.AUTO_VALIDATION: return 'pi-verified';
+            case ActionJournal.CONFIRMATION:    return 'pi-shield';
+            case ActionJournal.RECTIFICATION:   return 'pi-history';
+            case ActionJournal.RENVOI:          return 'pi-replay';
+            case ActionJournal.REJET:           return 'pi-times-circle';
+            case ActionJournal.DESACTIVATION:   return 'pi-ban';
             default: return 'pi-circle';
         }
     }
 
     actionColor(action: ActionJournal): string {
         switch (action) {
-            case ActionJournal.CREATION:      return 'text-green-500';
-            case ActionJournal.MODIFICATION:  return 'text-blue-500';
-            case ActionJournal.SOUMISSION:    return 'text-orange-500';
-            case ActionJournal.VALIDATION:    return 'text-green-600';
-            case ActionJournal.REJET:         return 'text-red-500';
-            case ActionJournal.DESACTIVATION: return 'text-surface-400';
+            case ActionJournal.CREATION:        return 'text-green-500';
+            case ActionJournal.MODIFICATION:    return 'text-blue-500';
+            case ActionJournal.SOUMISSION:      return 'text-orange-500';
+            case ActionJournal.VALIDATION:      return 'text-green-600';
+            case ActionJournal.AUTO_VALIDATION: return 'text-emerald-600';
+            case ActionJournal.CONFIRMATION:    return 'text-violet-600';
+            case ActionJournal.RECTIFICATION:   return 'text-amber-600';
+            case ActionJournal.RENVOI:          return 'text-amber-500';
+            case ActionJournal.REJET:           return 'text-red-500';
+            case ActionJournal.DESACTIVATION:   return 'text-surface-400';
             default: return 'text-surface-400';
+        }
+    }
+
+    actionLabel(action: ActionJournal): string {
+        switch (action) {
+            case ActionJournal.CREATION:        return 'Création';
+            case ActionJournal.MODIFICATION:    return 'Modification';
+            case ActionJournal.SOUMISSION:      return 'Soumission';
+            case ActionJournal.VALIDATION:      return 'Validation';
+            case ActionJournal.AUTO_VALIDATION: return 'Auto-validation';
+            case ActionJournal.CONFIRMATION:    return 'Confirmation';
+            case ActionJournal.RECTIFICATION:   return 'Rectification';
+            case ActionJournal.RENVOI:          return 'Renvoi au pilote';
+            case ActionJournal.REJET:           return 'Rejet';
+            case ActionJournal.DESACTIVATION:   return 'Désactivation';
+            default: return String(action).toLowerCase();
         }
     }
 

@@ -18,6 +18,16 @@ export const PILOTAGE_ROUTES: Routes = [
                 title: 'Objectifs & indicateurs'
             },
             {
+                path: 'objectifs/:id',
+                loadComponent: () => import('./pages/objectif-detail/objectif-detail.component').then(m => m.ObjectifDetailComponent),
+                title: 'Fiche objectif — Pilotage'
+            },
+            {
+                path: 'indicateurs/:id',
+                loadComponent: () => import('./pages/indicateur-detail/indicateur-detail.component').then(m => m.IndicateurDetailComponent),
+                title: 'Fiche indicateur — Pilotage'
+            },
+            {
                 path: 'saisie',
                 loadComponent: () => import('./pages/saisie/saisie.component').then(m => m.SaisieComponent),
                 title: 'Saisie des résultats'

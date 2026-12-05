@@ -1,13 +1,18 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { NgPrimeModule } from '@prime-ng';
-import { Subject, forkJoin } from 'rxjs';
-import { takeUntil, finalize } from 'rxjs/operators';
+import { MenuItem } from 'primeng/api';
+import { Menu } from 'primeng/menu';
+import { Subject, forkJoin, of } from 'rxjs';
+import { catchError, takeUntil, finalize } from 'rxjs/operators';
 
 import { AlertService } from '@shared/alert-message/alert-message.service';
 import { AiAssistButtonComponent } from '@shared/ia/ai-assist-button.component';
+import { FormModal } from '@shared/form-modal/form-modal';
 import { LicenceOuverteDirective } from '@shared/licence/licence-ouverte.directive';
+import { LicenceService } from '@core/licence/services/licence.service';
 import { SelectInputComponent } from '@shared/ui/select-input/select-input.component';
 
 import { ProcessusPilotageService } from '../../services/processus-pilotage.service';
@@ -18,11 +23,13 @@ import { ParametragePilotageService } from '../../services/parametrage-pilotage.
 import {
     ProcessusPiloteDto,
     ObjectifDto, ObjectifSaisieDto,
-    IndicateurDto, IndicateurSaisieDto, DesactivationSaisieDto,
-    ExerciceDto, TypeObjectifDto, UniteMesureDto, ListesPilotageDto
+    IndicateurDto, IndicateurDetailDto, IndicateurSaisieDto, DesactivationSaisieDto,
+    PeriodeMesureDto, ExerciceDto, TypeObjectifDto, UniteMesureDto, ListesPilotageDto
 } from '../../models/pilotage.models';
 import { FrequenceMesure, OrigineDonnee, SensPerformance, StatutExercice } from '../../models/pilotage.enums';
 import { AuthService } from '@core/auth/auth.service';
+import { currentUserState } from '@core/auth/auth.state';
+import { ProcessusSelecteurComponent } from '../../components/processus-selecteur/processus-selecteur.component';
 
 /** Une personne de l'annuaire, pour choisir le responsable de la mesure ou l'autorité de validation. */
 interface PersonneChoix {
@@ -38,6 +45,8 @@ interface PersonneChoix {
         FormsModule,
         NgPrimeModule,
         SelectInputComponent,
+        ProcessusSelecteurComponent,
+        FormModal,
         LicenceOuverteDirective,
         AiAssistButtonComponent
     ],
@@ -82,6 +91,11 @@ export class ObjectifsIndicateursComponent implements OnInit, OnDestroy {
     indForm: IndicateurSaisieDto = this.viergeInd();
     indDateActivation: Date | null = null;
     personnes: PersonneChoix[] = [];
+    membresProcessus: PersonneChoix[] = [];
+    private pilotePrincipalId: string | null = null;
+    private copilotePrincipalId: string | null = null;
+    etendreAnnuaireObj = false;
+    etendreAnnuaireInd = false;
 
     // ─── Dialog — Désactivation ──────────────────────────────────────────────
     showDesactDialog = false;
@@ -90,13 +104,24 @@ export class ObjectifsIndicateursComponent implements OnInit, OnDestroy {
     desactForm: DesactivationSaisieDto = { dateArret: '', motif: '' };
     desactDate: Date | null = null;
 
+    // ─── Menu contextuel 3 points ────────────────────────────────────────────
+    menuActions: MenuItem[] = [];
+
+    // ─── Dialog — Fiche & périodes de l'indicateur ───────────────────────────
+    showDetailIndDialog = false;
+    loadingDetailInd = false;
+    detailIndicateur: IndicateurDetailDto | null = null;
+
     constructor(
         private processusService: ProcessusPilotageService,
         private objectifService: ObjectifService,
         private indicateurService: IndicateurService,
         private parametrageService: ParametragePilotageService,
         private alertService: AlertService,
-        private authService: AuthService
+        private authService: AuthService,
+        private licenceService: LicenceService,
+        private router: Router,
+        private route: ActivatedRoute
     ) {}
 
     readonly sourceObjDescription = (): string => this.objForm.description ?? '';
@@ -132,6 +157,7 @@ export class ObjectifsIndicateursComponent implements OnInit, OnDestroy {
                     this.selectedProcessus = res.processus[0];
                     const ouvert = res.exercices.find(e => e.statut === StatutExercice.OUVERT);
                     this.selectedExerciceId = ouvert?.id ?? res.exercices[0]?.id ?? null;
+                    this.chargerMembresProcessus(this.selectedProcessus.id);
                     this.chargerObjectifsEtIndicateurs();
                 }
             },
@@ -142,7 +168,13 @@ export class ObjectifsIndicateursComponent implements OnInit, OnDestroy {
     onProcessusChange(): void {
         this.objectifs = [];
         this.indicateurs = [];
+        this.membresProcessus = [];
+        this.pilotePrincipalId = null;
+        this.copilotePrincipalId = null;
         this.expandedObjectifs.clear();
+        if (this.selectedProcessus) {
+            this.chargerMembresProcessus(this.selectedProcessus.id);
+        }
         this.chargerObjectifsEtIndicateurs();
     }
 
@@ -164,8 +196,107 @@ export class ObjectifsIndicateursComponent implements OnInit, OnDestroy {
             next: (res) => {
                 this.objectifs = res.objectifs;
                 this.indicateurs = res.indicateurs;
+                this.appliquerActionQueryParams();
             }
         });
+    }
+
+    private appliquerActionQueryParams(): void {
+        const qp = this.route.snapshot.queryParamMap;
+        const editObj = qp.get('editObj');
+        const addIndFor = qp.get('addIndFor');
+        const editInd = qp.get('editInd');
+        if (!editObj && !addIndFor && !editInd) return;
+
+        if (editObj) {
+            const obj = this.objectifs.find(o => o.id === editObj);
+            if (obj) this.ouvrirEditerObjectif(obj);
+        } else if (addIndFor) {
+            if (this.objectifs.some(o => o.id === addIndFor)) {
+                this.expandedObjectifs.add(addIndFor);
+                this.ouvrirCreerIndicateur(addIndFor);
+            }
+        } else if (editInd) {
+            const ind = this.indicateurs.find(i => i.id === editInd);
+            if (ind) {
+                this.expandedObjectifs.add(ind.objectifId);
+                this.ouvrirEditerIndicateur(ind);
+            }
+        }
+        this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+    }
+
+    ouvrirFicheObjectif(obj: ObjectifDto): void {
+        this.router.navigate(['/pilotage/objectifs', obj.id]);
+    }
+
+    ouvrirFicheIndicateur(ind: IndicateurDto): void {
+        this.router.navigate(['/pilotage/indicateurs', ind.id]);
+    }
+
+    ouvrirMenuObjectif(event: Event, menu: Menu, obj: ObjectifDto): void {
+        event.stopPropagation();
+        const etat = this.licenceService.etat$.value;
+        const lectureSeule = !(etat === null ? true : etat.actionsOuvertes);
+        this.menuActions = [
+            {
+                label: "Voir la fiche de l'objectif",
+                icon: 'pi pi-eye',
+                state: { tone: 'primary' },
+                command: () => this.ouvrirFicheObjectif(obj)
+            },
+            {
+                label: 'Ajouter un indicateur',
+                icon: 'pi pi-plus',
+                disabled: lectureSeule,
+                state: { tone: 'primary' },
+                command: () => this.ouvrirCreerIndicateur(obj.id)
+            },
+            { separator: true },
+            {
+                label: "Modifier l'objectif",
+                icon: 'pi pi-pencil',
+                disabled: lectureSeule,
+                state: { tone: 'neutral' },
+                command: () => this.ouvrirEditerObjectif(obj)
+            }
+        ];
+        menu.toggle(event);
+    }
+
+    ouvrirMenuIndicateur(event: Event, menu: Menu, ind: IndicateurDto): void {
+        event.stopPropagation();
+        const etat = this.licenceService.etat$.value;
+        const lectureSeule = !(etat === null ? true : etat.actionsOuvertes);
+        const items: MenuItem[] = [
+            {
+                label: 'Ouvrir la fiche',
+                icon: 'pi pi-eye',
+                state: { tone: 'primary' },
+                command: () => this.ouvrirFicheIndicateur(ind)
+            }
+        ];
+        if (ind.actif) {
+            items.push(
+                {
+                    label: 'Modifier',
+                    icon: 'pi pi-pencil',
+                    disabled: lectureSeule,
+                    state: { tone: 'neutral' },
+                    command: () => this.ouvrirEditerIndicateur(ind)
+                },
+                { separator: true },
+                {
+                    label: 'Désactiver',
+                    icon: 'pi pi-ban',
+                    disabled: lectureSeule,
+                    state: { tone: 'warn' },
+                    command: () => this.ouvrirDesactiver(ind)
+                }
+            );
+        }
+        this.menuActions = items;
+        menu.toggle(event);
     }
 
     // ─── Expandable ──────────────────────────────────────────────────────────
@@ -183,6 +314,9 @@ export class ObjectifsIndicateursComponent implements OnInit, OnDestroy {
 
     ouvrirCreerObjectif(): void {
         this.editingObjId = null;
+        this.etendreAnnuaireObj = false;
+        if (this.selectedProcessus) this.chargerMembresProcessus(this.selectedProcessus.id);
+        this.chargerPersonnes();
         this.objForm = this.viergeObj();
         this.objDateDebut = null;
         this.objDateFin = null;
@@ -191,19 +325,52 @@ export class ObjectifsIndicateursComponent implements OnInit, OnDestroy {
 
     ouvrirEditerObjectif(obj: ObjectifDto): void {
         this.editingObjId = obj.id;
+        if (this.selectedProcessus) this.chargerMembresProcessus(this.selectedProcessus.id);
+        this.chargerPersonnes();
+        this.etendreAnnuaireObj = Boolean(
+            obj.responsableId && !this.membresProcessus.some(m => m.id === obj.responsableId)
+        );
         this.objForm = {
             intitule: obj.intitule,
             description: obj.description ?? '',
             typeObjectifId: obj.typeObjectifId,
             exerciceId: obj.exerciceId,
             objectifParentId: obj.objectifParentId ?? null,
-            responsableId: null,
+            responsableId: obj.responsableId ?? null,
             dateDebut: null,
             dateFin: null
         };
         this.objDateDebut = obj.dateDebut ? new Date(obj.dateDebut) : null;
         this.objDateFin = obj.dateFin ? new Date(obj.dateFin) : null;
         this.showObjDialog = true;
+    }
+
+    get responsablesObjectifOptions(): PersonneChoix[] {
+        return this.optionsPersonnes(this.etendreAnnuaireObj);
+    }
+
+    get responsablesMesureOptions(): PersonneChoix[] {
+        return this.optionsPersonnes(this.etendreAnnuaireInd);
+    }
+
+    get autoritesValidationOptions(): PersonneChoix[] {
+        return this.optionsPersonnes(true).filter(p => p.id !== this.pilotePrincipalId);
+    }
+
+    private optionsPersonnes(inclureAnnuaire: boolean): PersonneChoix[] {
+        if (!inclureAnnuaire && this.membresProcessus.length > 0) {
+            return this.membresProcessus;
+        }
+        const parId = new Map<string, PersonneChoix>();
+        for (const m of this.membresProcessus) parId.set(m.id, m);
+        for (const p of this.personnes) {
+            if (!parId.has(p.id)) parId.set(p.id, p);
+        }
+        return Array.from(parId.values());
+    }
+
+    get peutEtendreAnnuaireObj(): boolean {
+        return this.membresProcessus.length > 0 && this.personnes.length > this.membresProcessus.length;
     }
 
     sauvegarderObjectif(): void {
@@ -233,6 +400,9 @@ export class ObjectifsIndicateursComponent implements OnInit, OnDestroy {
 
     ouvrirCreerIndicateur(objectifId: string): void {
         this.editingIndId = null;
+        this.etendreAnnuaireInd = false;
+        if (this.selectedProcessus) this.chargerMembresProcessus(this.selectedProcessus.id);
+        this.chargerPersonnes();
         this.indForm = { ...this.viergeInd(), objectifId };
         this.indDateActivation = null;
         this.showIndDialog = true;
@@ -240,6 +410,11 @@ export class ObjectifsIndicateursComponent implements OnInit, OnDestroy {
 
     ouvrirEditerIndicateur(ind: IndicateurDto): void {
         this.editingIndId = ind.id;
+        if (this.selectedProcessus) this.chargerMembresProcessus(this.selectedProcessus.id);
+        this.chargerPersonnes();
+        this.etendreAnnuaireInd = Boolean(
+            ind.responsableMesureId && !this.membresProcessus.some(m => m.id === ind.responsableMesureId)
+        );
         this.indForm = {
             objectifId: ind.objectifId,
             intitule: ind.intitule,
@@ -284,6 +459,35 @@ export class ObjectifsIndicateursComponent implements OnInit, OnDestroy {
                 },
                 error: (err) => this.alertService.handleHttpError(err, "L'enregistrement a échoué.")
             });
+    }
+
+    // ─── Dialog — Fiche & périodes de l'indicateur ───────────────────────────
+
+    voirDetailIndicateur(ind: IndicateurDto): void {
+        this.detailIndicateur = { indicateur: ind, periodes: [] };
+        this.loadingDetailInd = true;
+        this.showDetailIndDialog = true;
+        this.indicateurService.getDetail(ind.id)
+            .pipe(takeUntil(this.destroy$), finalize(() => this.loadingDetailInd = false))
+            .subscribe({
+                next: (detail) => this.detailIndicateur = detail,
+                error: (err) => this.alertService.handleHttpError(err, 'Impossible de charger les périodes de cet indicateur.')
+            });
+    }
+
+    etatPeriode(p: PeriodeMesureDto): 'echue' | 'en_cours' | 'a_venir' {
+        const auj = this.toISO(new Date()) ?? '';
+        if (p.dateFin < auj) return 'echue';
+        if (p.dateDebut <= auj && auj <= p.dateFin) return 'en_cours';
+        return 'a_venir';
+    }
+
+    libelleFrequence(f: FrequenceMesure): string {
+        return this.listes?.frequences?.find(o => o.code === f)?.libelle ?? f;
+    }
+
+    libelleOrigine(o: OrigineDonnee): string {
+        return this.listes?.origines?.find(opt => opt.code === o)?.libelle ?? o;
     }
 
     // ─── Dialogs — Désactivation ──────────────────────────────────────────────
@@ -339,32 +543,52 @@ export class ObjectifsIndicateursComponent implements OnInit, OnDestroy {
         return this.editingIndId ? 'Modifier l\'indicateur' : 'Nouvel indicateur';
     }
 
+    get exercicesPourObjectif(): ExerciceDto[] {
+        if (this.editingObjId) return this.exercices;
+        const ouverts = this.exercices.filter(e => e.statut === StatutExercice.OUVERT);
+        return ouverts.length > 0 ? ouverts : this.exercices;
+    }
+
     // ─── Utilitaires ────────────────────────────────────────────────────────
     private toISO(d: Date | null): string | null {
-        return d ? d.toISOString().split('T')[0] : null;
+        if (!d) return null;
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
     }
 
     private viergeObj(): ObjectifSaisieDto {
+        const membres = this.membresProcessus ?? [];
+        const annuaire = this.personnes ?? [];
+        const idConnecte = currentUserState.value?.user?.userId ?? sessionStorage.getItem('userId');
+        const source = membres.length > 0 ? membres : annuaire;
+        const responsableDefaut = this.pilotePrincipalId
+            ?? (idConnecte && source.some(p => p.id === idConnecte) ? idConnecte : null)
+            ?? membres[0]?.id
+            ?? null;
         return {
             intitule: '',
             description: '',
-            typeObjectifId: this.typesObjectif[0]?.id ?? '',
+            typeObjectifId: this.typesObjectif?.[0]?.id ?? '',
             exerciceId: this.selectedExerciceId ?? '',
             objectifParentId: null,
-            responsableId: null,
+            responsableId: responsableDefaut,
             dateDebut: null,
             dateFin: null
         };
     }
 
     private viergeInd(): IndicateurSaisieDto {
+        const membres = this.membresProcessus ?? [];
+        const responsableDefaut = this.copilotePrincipalId ?? this.pilotePrincipalId ?? membres[0]?.id ?? null;
         return {
             objectifId: '',
             intitule: '',
             definition: '',
             modeCalcul: '',
             sourceDonnees: '',
-            uniteMesureId: this.unitesMesure[0]?.id ?? '',
+            uniteMesureId: this.unitesMesure?.[0]?.id ?? '',
             sens: SensPerformance.MAXIMISER,
             frequence: FrequenceMesure.MENSUELLE,
             poids: this.listes?.ponderations[0] ?? 1,
@@ -373,11 +597,55 @@ export class ObjectifsIndicateursComponent implements OnInit, OnDestroy {
             seuilCritique: 0,
             preuveObligatoire: false,
             delaiSaisieJours: null,
-            responsableMesureId: null,
+            responsableMesureId: responsableDefaut,
             dateActivation: null,
             doubleValidation: false,
             autoriteValidationId: null
         };
+    }
+
+    /** Pilotes, copilotes et agents rattachés au processus sélectionné. */
+    private chargerMembresProcessus(processusId: string): void {
+        forkJoin({
+            equipe: this.processusService.getEquipe(processusId).pipe(catchError(() => of(null))),
+            agents: this.authService.loadAgentPublicByService(processusId).pipe(catchError(() => of(null)))
+        }).pipe(takeUntil(this.destroy$))
+            .subscribe(({ equipe, agents }) => {
+                const parId = new Map<string, PersonneChoix>();
+                this.pilotePrincipalId = equipe?.pilotes?.[0]?.userId ?? null;
+                this.copilotePrincipalId = equipe?.copilotes?.[0]?.userId ?? null;
+
+                for (const p of equipe?.pilotes ?? []) {
+                    if (p.userId) {
+                        parId.set(p.userId, {
+                            id: p.userId,
+                            nom: `${p.nomComplet || p.email} (Pilote)`
+                        });
+                    }
+                }
+                for (const c of equipe?.copilotes ?? []) {
+                    if (c.userId && !parId.has(c.userId)) {
+                        parId.set(c.userId, {
+                            id: c.userId,
+                            nom: `${c.nomComplet || c.email} (Copilote)`
+                        });
+                    }
+                }
+
+                const r = agents as { data?: { content?: unknown[] } | unknown[] } | null;
+                const brut = Array.isArray(r?.data)
+                    ? r.data
+                    : (r?.data as { content?: unknown[] } | undefined)?.content ?? [];
+                for (const u of brut as Array<Record<string, string>>) {
+                    const id = u['userId'] ?? u['id'];
+                    if (id && !parId.has(id)) {
+                        const nom = [u['firstName'], u['lastName']].filter(Boolean).join(' ') || u['email'] || u['username'];
+                        parId.set(id, { id, nom });
+                    }
+                }
+
+                this.membresProcessus = Array.from(parId.values());
+            });
     }
 
     /** L'annuaire, pour les choix de personnes ; son échec n'empêche pas d'ouvrir la page. */
@@ -397,9 +665,11 @@ export class ObjectifsIndicateursComponent implements OnInit, OnDestroy {
             });
     }
 
-    /** Le nom d'une personne choisie, pour l'afficher dans la liste des indicateurs. */
+    /** Le nom d'une personne choisie, pour l'afficher dans la liste des objectifs et indicateurs. */
     nomDe(id: string | null): string {
         if (!id) return '—';
+        const membre = this.membresProcessus.find(p => p.id === id);
+        if (membre) return membre.nom.replace(/\s+\((Pilote|Copilote)\)$/, '');
         return this.personnes.find(p => p.id === id)?.nom ?? id;
     }
 

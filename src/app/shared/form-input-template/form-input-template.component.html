@@ -27,6 +27,7 @@
                     [formControlName]="col.field"
                     [placeholder]="col.placeholder || ''"
                     autocomplete="off"
+                    class="w-full"
                 />
             </div>
         </ng-container>
@@ -49,26 +50,24 @@
 
         <!-- Type Number -->
         <ng-container *ngIf="col.type === 'number' || col.type === 'float'">
-            <div class="mt-2">
-                <p-floatlabel variant="on" class="w-full">
-                    <p-inputNumber
-                        [showButtons]="true"
-                        [readonly]="col.readonly"
-                        [placeholder]="col.placeholder || ''"
-                        [min]="col.min ?? 0"
-                        [max]="col.max ?? null"
-                        mode="decimal"
-                        class="w-full"
-                        styleClass="w-full"
-                        [formControlName]="col.field"
-                        [id]="col.field"
-                        [name]="col.field">
-                    </p-inputNumber>
-                    <label [for]="col.field" class="font-semibold" >
-                        {{ col.header }}
-                        <span *ngIf="col.required" class="text-red-500 ml-1">*</span>
-                    </label>
-                </p-floatlabel>
+            <div class="flex flex-col gap-2 font-normal mb-1">
+                <label [for]="col.field" class="font-semibold" [ngClass]="{'text-red-500': form.get(col.field!)?.invalid && form.get(col.field!)?.touched}">
+                    {{ col.header }}
+                    <span *ngIf="col.required" class="text-red-500 ml-1">*</span>
+                </label>
+                <p-inputNumber
+                    [showButtons]="true"
+                    [readonly]="col.readonly"
+                    [placeholder]="col.placeholder || ''"
+                    [min]="col.min ?? 0"
+                    [max]="col.max ?? null"
+                    mode="decimal"
+                    class="w-full"
+                    styleClass="w-full"
+                    [formControlName]="col.field"
+                    [inputId]="col.field"
+                    [name]="col.field">
+                </p-inputNumber>
             </div>
         </ng-container>
 

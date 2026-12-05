@@ -7,6 +7,7 @@ import { takeUntil, finalize } from 'rxjs/operators';
 
 import { AlertService } from '@shared/alert-message/alert-message.service';
 import { AiAssistButtonComponent } from '@shared/ia/ai-assist-button.component';
+import { FormModal } from '@shared/form-modal/form-modal';
 import { LicenceOuverteDirective } from '@shared/licence/licence-ouverte.directive';
 import { SelectInputComponent } from '@shared/ui/select-input/select-input.component';
 
@@ -20,6 +21,7 @@ import {
 } from '../../models/pilotage.models';
 import { ObjetCible, StatutAlerte } from '../../models/pilotage.enums';
 import { AlerteBadgeComponent } from '../../components/alerte-badge/alerte-badge.component';
+import { ProcessusSelecteurComponent } from '../../components/processus-selecteur/processus-selecteur.component';
 
 @Component({
     selector: 'app-pilotage-declaration-nc',
@@ -29,7 +31,9 @@ import { AlerteBadgeComponent } from '../../components/alerte-badge/alerte-badge
         FormsModule,
         NgPrimeModule,
         AlerteBadgeComponent,
+        ProcessusSelecteurComponent,
         SelectInputComponent,
+        FormModal,
         LicenceOuverteDirective,
         AiAssistButtonComponent
     ],

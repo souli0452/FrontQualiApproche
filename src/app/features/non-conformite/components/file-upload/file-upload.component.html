@@ -9,25 +9,45 @@
         <div *ngFor="let f of existingFiles; let i = index"
              class="file-item flex items-center justify-between gap-2 px-2.5 py-2 rounded-[5px] border border-[#0084ca]/25 dark:border-sky-500/30 bg-[#0084ca]/5 dark:bg-sky-950/30">
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                <i class="pi pi-file text-[#0084ca] dark:text-sky-400 !text-[15px] shrink-0"></i>
-                <button *ngIf="showDownload; else readonlyName"
+                <img [src]="getExistingFileIcon(f)" alt="Icône fichier" width="22" height="22" class="shrink-0 object-contain" />
+                <button *ngIf="showPreview && canPreviewExisting(f); else readonlyOrDownload"
                         type="button"
-                        (click)="onDownloadExisting(i)"
-                        class="bg-transparent border-0 p-0 text-left font-medium text-[12px] text-[var(--heading-color)] hover:text-[#0084ca] dark:hover:text-sky-400 hover:underline truncate cursor-pointer min-w-0"
+                        (click)="onPreviewExisting(i)"
+                        class="bg-transparent border-0 p-0 text-left font-medium text-[13px] text-[var(--heading-color)] hover:text-[#0084ca] dark:hover:text-sky-400 hover:underline truncate cursor-pointer min-w-0"
                         [title]="getExistingFileName(f)">
                     {{ getExistingFileName(f) }}
                 </button>
-                <ng-template #readonlyName>
-                    <span class="font-medium text-[12px] text-[var(--heading-color)] truncate" [title]="getExistingFileName(f)">
+                <ng-template #readonlyOrDownload>
+                    <button *ngIf="showDownload; else readonlyName"
+                            type="button"
+                            (click)="onDownloadExisting(i)"
+                            class="bg-transparent border-0 p-0 text-left font-medium text-[13px] text-[var(--heading-color)] hover:text-[#0084ca] dark:hover:text-sky-400 hover:underline truncate cursor-pointer min-w-0"
+                            [title]="getExistingFileName(f)">
                         {{ getExistingFileName(f) }}
-                    </span>
+                    </button>
+                    <ng-template #readonlyName>
+                        <span class="font-medium text-[13px] text-[var(--heading-color)] truncate" [title]="getExistingFileName(f)">
+                            {{ getExistingFileName(f) }}
+                        </span>
+                    </ng-template>
                 </ng-template>
             </div>
-            <p-button *ngIf="showDownload"
-                      [rounded]="true" [text]="true" size="small" icon="pi pi-download"
-                      severity="secondary" (onClick)="onDownloadExisting(i)"
-                      pTooltip="Télécharger" tooltipPosition="left">
-            </p-button>
+            <div class="flex items-center gap-0.5 shrink-0">
+                <button *ngIf="showPreview && canPreviewExisting(f)"
+                        type="button"
+                        (click)="onPreviewExisting(i)"
+                        pTooltip="Visualiser"
+                        tooltipPosition="left"
+                        aria-label="Visualiser le document"
+                        class="w-8 h-8 rounded-full inline-flex items-center justify-center text-[#0084ca] dark:text-sky-400 hover:bg-[#0084ca]/10 border-0 bg-transparent cursor-pointer transition-colors">
+                    <i class="pi pi-eye !text-[14px]"></i>
+                </button>
+                <p-button *ngIf="showDownload"
+                          [rounded]="true" [text]="true" size="small" icon="pi pi-download"
+                          severity="secondary" (onClick)="onDownloadExisting(i)"
+                          pTooltip="Télécharger" tooltipPosition="left">
+                </p-button>
+            </div>
         </div>
     </div>
 </ng-container>
@@ -67,25 +87,43 @@
                      *ngFor="let f of existingFiles; let i = index">
                     <div class="flex items-center gap-2.5 min-w-0 flex-1">
                         <div class="file-icon shrink-0">
-                            <i class="pi pi-file text-[#0084ca] dark:text-sky-400 !text-[16px]"></i>
+                            <img [src]="getExistingFileIcon(f)" alt="Icône fichier" width="22" height="22" class="object-contain" />
                         </div>
                         <div class="details min-w-0 flex-1">
-                            <button *ngIf="showDownload; else plainExistingName"
+                            <button *ngIf="showPreview && canPreviewExisting(f); else editableDownloadOrPlain"
                                     type="button"
-                                    (click)="onDownloadExisting(i)"
+                                    (click)="onPreviewExisting(i)"
                                     class="bg-transparent border-0 p-0 text-left font-semibold text-[12px] text-[var(--heading-color)] hover:text-[#0084ca] dark:hover:text-sky-400 hover:underline truncate block w-full cursor-pointer"
                                     [title]="getExistingFileName(f)">
                                 {{ getExistingFileName(f) }}
                             </button>
-                            <ng-template #plainExistingName>
-                                <span class="font-semibold text-[12px] text-[var(--heading-color)] truncate block" [title]="getExistingFileName(f)">
+                            <ng-template #editableDownloadOrPlain>
+                                <button *ngIf="showDownload; else plainExistingName"
+                                        type="button"
+                                        (click)="onDownloadExisting(i)"
+                                        class="bg-transparent border-0 p-0 text-left font-semibold text-[12px] text-[var(--heading-color)] hover:text-[#0084ca] dark:hover:text-sky-400 hover:underline truncate block w-full cursor-pointer"
+                                        [title]="getExistingFileName(f)">
                                     {{ getExistingFileName(f) }}
-                                </span>
+                                </button>
+                                <ng-template #plainExistingName>
+                                    <span class="font-semibold text-[12px] text-[var(--heading-color)] truncate block" [title]="getExistingFileName(f)">
+                                        {{ getExistingFileName(f) }}
+                                    </span>
+                                </ng-template>
                             </ng-template>
-                            <small class="text-[#0084ca] dark:text-sky-400 font-medium text-[10px]">Déjà enregistré</small>
+                            <small class="text-[#0084ca] dark:text-sky-400 font-medium text-[11px]">Déjà enregistré</small>
                         </div>
                     </div>
                     <div class="flex items-center gap-0.5 shrink-0">
+                        <button *ngIf="showPreview && canPreviewExisting(f)"
+                                type="button"
+                                (click)="onPreviewExisting(i)"
+                                pTooltip="Visualiser"
+                                tooltipPosition="left"
+                                aria-label="Visualiser le document"
+                                class="w-8 h-8 rounded-full inline-flex items-center justify-center text-[#0084ca] dark:text-sky-400 hover:bg-[#0084ca]/10 border-0 bg-transparent cursor-pointer transition-colors">
+                            <i class="pi pi-eye !text-[14px]"></i>
+                        </button>
                         <p-button *ngIf="showDownload"
                                   [rounded]="true" [text]="true" size="small" icon="pi pi-download"
                                   severity="secondary" (onClick)="onDownloadExisting(i)"

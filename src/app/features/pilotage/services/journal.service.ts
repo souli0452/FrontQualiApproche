@@ -1,10 +1,14 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { BaseCrudService } from '@core/services/base-crud.service';
 import { UrlConfig } from '@core/services/url-config';
 import { JournalDto } from '../models/pilotage.models';
-import { ApiResponse } from '../../../models/response.model';
+
+export interface PageJournalResult {
+    content: JournalDto[];
+    totalElements: number;
+}
 
 @Injectable({ providedIn: 'root' })
 export class JournalService extends BaseCrudService<JournalDto, string> {
@@ -18,10 +22,17 @@ export class JournalService extends BaseCrudService<JournalDto, string> {
     getByProcessus(
         processusId: string,
         filters?: { type?: string; page?: number; size?: number }
-    ): Observable<ApiResponse<JournalDto>> {
-        return this.http.get<ApiResponse<JournalDto>>(
+    ): Observable<PageJournalResult> {
+        return this.http.get<unknown>(
             `${this.base}/processus/${processusId}/journal`,
             { params: this.buildParams(filters) }
-        );
+        ).pipe(map(res => {
+            const r = res as Record<string, unknown>;
+            const page = (r?.['data'] ?? r) as Partial<PageJournalResult>;
+            return {
+                content: Array.isArray(page?.content) ? page.content : [],
+                totalElements: typeof page?.totalElements === 'number' ? page.totalElements : 0
+            };
+        }));
     }
 }

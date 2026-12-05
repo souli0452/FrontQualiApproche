@@ -536,6 +536,15 @@ export default [
         }
     },
     {
+        path: 'parametrage-pilotage/habilitations',
+        loadComponent: () => import('../features/pilotage/pages/parametrage/habilitations/habilitations.component').then(m => m.HabilitationsComponent),
+        title: 'Habilitations du pilotage',
+        canActivate: [permissionGuard],
+        data: {
+            permissions: ['pilotage-config', 'CONFIG_GLOBAL_MANAGE']
+        }
+    },
+    {
         path: 'parametrage-pilotage/:liste',
         loadComponent: () => import('../features/pilotage/pages/parametrage/listes/parametrage-pilotage-liste.component').then(m => m.ParametragePilotageListe),
         title: 'Paramétrage du pilotage',
