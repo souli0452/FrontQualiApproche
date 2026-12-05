@@ -132,7 +132,7 @@ export class AppMenu {
             },
             {
                 label: 'Pilotage du processus', icon: 'pi pi-fw pi-chart-line', routerLink: ['/pilotage'],
-                visible: this.peutVoir(['pilotage-read', 'pilotage-write', 'pilotage-validate', 'CONFIG_GLOBAL_MANAGE'])
+                visible: this.peutVoir(['pilotage-read', 'pilotage-write', 'pilotage-validate', 'pilotage-config', 'CONFIG_GLOBAL_MANAGE'])
             },
             {
                 label: 'Non-Conformités', icon: 'pi pi-fw pi-briefcase', routerLink: ['/non-conformite'],

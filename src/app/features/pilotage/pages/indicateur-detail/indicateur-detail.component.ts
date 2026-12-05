@@ -565,7 +565,30 @@ export class IndicateurDetailComponent implements OnInit, OnDestroy {
     }
 
     declarerNc(): void {
-        this.router.navigate(['/pilotage/declaration-nc']);
+        if (!this.detail) {
+            this.router.navigate(['/pilotage/declaration-nc']);
+            return;
+        }
+        const ind = this.detail.indicateur;
+        const evalDerniere = this.derniereEvaluation;
+        this.router.navigate(['/pilotage/declaration-nc'], {
+            queryParams: {
+                indicateurId: ind.id,
+                processusId: ind.structureId
+            },
+            state: {
+                indicateurContexte: {
+                    id: ind.id,
+                    code: ind.code,
+                    intitule: ind.intitule,
+                    cible: ind.cible,
+                    seuilCritique: ind.seuilCritique,
+                    uniteSymbole: ind.uniteSymbole,
+                    valeur: evalDerniere?.valeur ?? null,
+                    periodeLibelle: this.dernierePeriodeLibelle
+                }
+            }
+        });
     }
 
     retour(): void {

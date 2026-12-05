@@ -2,11 +2,11 @@
 <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-[#dddddd] dark:border-surface-700">
     <div class="flex flex-wrap items-center gap-2.5">
         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-semibold"
-              [ngClass]="alertesIndicateurs.length > 0
+              [ngClass]="totalEligibles > 0
                   ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800/40'
                   : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40'">
-            <i class="pi text-[12px]" [ngClass]="alertesIndicateurs.length > 0 ? 'pi-exclamation-triangle' : 'pi-check-circle'"></i>
-            <span>{{ alertesIndicateurs.length }} alerte{{ alertesIndicateurs.length > 1 ? 's' : '' }} éligible{{ alertesIndicateurs.length > 1 ? 's' : '' }}</span>
+            <i class="pi text-[12px]" [ngClass]="totalEligibles > 0 ? 'pi-exclamation-triangle' : 'pi-check-circle'"></i>
+            <span>{{ totalEligibles }} situation{{ totalEligibles > 1 ? 's' : '' }} éligible{{ totalEligibles > 1 ? 's' : '' }}</span>
         </span>
         <span class="text-[12px] text-[var(--text-color-secondary)]">
             Déclarez directement une non-conformité à partir des dérives d'indicateurs.
@@ -34,7 +34,7 @@
 </div>
 
 <!-- 3. État vide -->
-<div *ngIf="!loadingAlertes && alertesIndicateurs.length === 0 && selectedProcessus"
+<div *ngIf="!loadingAlertes && totalEligibles === 0 && selectedProcessus"
      class="bg-[var(--surface-card)] rounded-[5px] border border-[#dddddd] dark:border-surface-700 shadow-card flex flex-col items-center justify-center py-14 px-4 text-center">
     <div class="w-12 h-12 rounded-[5px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-3">
         <i class="pi pi-check-circle !text-2xl"></i>
@@ -105,6 +105,68 @@
     </div>
 </div>
 
+<!-- 4b. Indicateurs actuellement hors seuil critique (même sans alerte AL-01 active) -->
+<div *ngIf="!loadingAlertes && indicateursNonAtteintsSansAlerte.length > 0"
+     class="bg-[var(--surface-card)] rounded-[5px] border border-[#dddddd] dark:border-surface-700 shadow-card overflow-hidden"
+     [class.mt-5]="alertesIndicateurs.length > 0">
+
+    <div class="px-5 py-3.5 border-b border-[#dddddd]/70 dark:border-surface-700 flex items-center justify-between gap-2">
+        <h3 class="text-[12px] font-bold text-[var(--heading-color)] m-0">
+            Indicateurs hors seuil critique (non atteints)
+        </h3>
+        <span class="text-[12px] font-mono text-[var(--text-color-secondary)]">
+            {{ indicateursNonAtteintsSansAlerte.length }} indicateur{{ indicateursNonAtteintsSansAlerte.length > 1 ? 's' : '' }}
+        </span>
+    </div>
+
+    <div class="p-4 space-y-2.5">
+        <div *ngFor="let ind of indicateursNonAtteintsSansAlerte"
+             class="bg-surface-50/60 dark:bg-surface-800/40 rounded-[5px] border border-[#dddddd] dark:border-surface-700 border-l-4 border-l-rose-500 p-4">
+
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div class="flex-1 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="font-mono text-[12px] font-bold text-[#0084ca] dark:text-sky-400 bg-[#0ea5e9]/10 border border-[#0ea5e9]/25 px-2 py-0.5 rounded-[4px]">
+                            {{ ind.code }}
+                        </span>
+                        <span class="text-[13px] font-bold text-[var(--heading-color)]">
+                            {{ ind.intitule }}
+                        </span>
+                        <span class="text-[12px] font-semibold px-2 py-0.5 rounded-[4px] bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/25">
+                            Non atteint
+                        </span>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-[12px] text-[var(--text-color-secondary)] tabular-nums">
+                        <span *ngIf="ind.periodeLibelle">
+                            <i class="pi pi-calendar mr-1"></i>{{ ind.periodeLibelle }}
+                        </span>
+                        <span *ngIf="ind.valeur !== null && ind.valeur !== undefined">
+                            Mesuré : <strong class="text-rose-600 dark:text-rose-400">{{ ind.valeur | number:'1.0-2' }}&nbsp;{{ ind.uniteSymbole }}</strong>
+                        </span>
+                        <span *ngIf="ind.cible !== null && ind.cible !== undefined">
+                            Cible : <strong class="text-[var(--heading-color)]">{{ ind.cible | number:'1.0-2' }}&nbsp;{{ ind.uniteSymbole }}</strong>
+                        </span>
+                        <span *ngIf="ind.seuilCritique !== null && ind.seuilCritique !== undefined">
+                            Seuil : <strong class="text-amber-600 dark:text-amber-400">{{ ind.seuilCritique | number:'1.0-2' }}&nbsp;{{ ind.uniteSymbole }}</strong>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="shrink-0">
+                    <p-button
+                        siLicenceOuverte
+                        label="Déclarer NC"
+                        icon="pi pi-exclamation-triangle"
+                        size="small"
+                        severity="warn"
+                        (onClick)="ouvrirDeclarationIndicateur(ind)" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- 5. Déclarations effectuées dans la session -->
 <div *ngIf="declarationsRecentes.length > 0"
      class="mt-5 bg-emerald-50/70 dark:bg-emerald-950/20 rounded-[5px] border border-emerald-200 dark:border-emerald-800/50 p-4">
@@ -165,18 +227,39 @@
             </p>
         </div>
 
-        <div class="mb-4 p-3 rounded-[5px] bg-surface-50 dark:bg-surface-800/60 border border-[#dddddd] dark:border-surface-700 grid grid-cols-3 gap-3 text-[12px]">
-            <div>
-                <span class="text-[var(--text-color-secondary)] text-[12px] block mb-0.5">Indicateur</span>
-                <span class="font-mono font-bold text-[#0084ca] dark:text-sky-400">{{ proposition.indicateurCode }}</span>
+        <div class="mb-4 p-3 rounded-[5px] bg-surface-50 dark:bg-surface-800/60 border border-[#dddddd] dark:border-surface-700 space-y-2.5 text-[12px]">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                    <span class="text-[var(--text-color-secondary)] text-[12px] block mb-0.5">Indicateur</span>
+                    <span class="font-mono font-bold text-[#0084ca] dark:text-sky-400">{{ proposition.indicateurCode }}</span>
+                    <span *ngIf="contexteIndicateurActif?.intitule" class="block font-semibold text-[var(--heading-color)] mt-0.5">
+                        {{ contexteIndicateurActif?.intitule }}
+                    </span>
+                </div>
+                <div>
+                    <span class="text-[var(--text-color-secondary)] text-[12px] block mb-0.5">Période concernée</span>
+                    <span class="font-semibold text-[var(--heading-color)]">{{ proposition.periodeLibelle || contexteIndicateurActif?.periodeLibelle || '—' }}</span>
+                </div>
+                <div>
+                    <span class="text-[var(--text-color-secondary)] text-[12px] block mb-0.5">Processus</span>
+                    <span class="font-semibold text-[var(--heading-color)]">{{ proposition.processusLibelle }}</span>
+                </div>
             </div>
-            <div>
-                <span class="text-[var(--text-color-secondary)] text-[12px] block mb-0.5">Période</span>
-                <span class="font-semibold text-[var(--heading-color)]">{{ proposition.periodeLibelle }}</span>
-            </div>
-            <div>
-                <span class="text-[var(--text-color-secondary)] text-[12px] block mb-0.5">Processus</span>
-                <span class="font-semibold text-[var(--heading-color)]">{{ proposition.processusLibelle }}</span>
+
+            <div *ngIf="contexteIndicateurActif && (contexteIndicateurActif.cible !== null || contexteIndicateurActif.seuilCritique !== null || contexteIndicateurActif.valeur !== null)"
+                 class="pt-2 border-t border-[#dddddd]/70 dark:border-surface-700 flex flex-wrap items-center gap-3 tabular-nums">
+                <span *ngIf="contexteIndicateurActif.valeur !== null && contexteIndicateurActif.valeur !== undefined"
+                      class="px-2 py-0.5 rounded-[4px] bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20 font-semibold">
+                    Mesuré : {{ contexteIndicateurActif.valeur | number:'1.0-2' }}&nbsp;{{ contexteIndicateurActif.uniteSymbole }}
+                </span>
+                <span *ngIf="contexteIndicateurActif.cible !== null && contexteIndicateurActif.cible !== undefined"
+                      class="px-2 py-0.5 rounded-[4px] bg-[var(--surface-card)] text-[var(--heading-color)] border border-[#dddddd] dark:border-surface-700">
+                    Cible : <strong>{{ contexteIndicateurActif.cible | number:'1.0-2' }}&nbsp;{{ contexteIndicateurActif.uniteSymbole }}</strong>
+                </span>
+                <span *ngIf="contexteIndicateurActif.seuilCritique !== null && contexteIndicateurActif.seuilCritique !== undefined"
+                      class="px-2 py-0.5 rounded-[4px] bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
+                    Seuil : <strong>{{ contexteIndicateurActif.seuilCritique | number:'1.0-2' }}&nbsp;{{ contexteIndicateurActif.uniteSymbole }}</strong>
+                </span>
             </div>
         </div>
 
@@ -231,10 +314,19 @@
                     pTextarea
                     name="description"
                     [(ngModel)]="form.description"
-                    rows="4"
+                    rows="5"
                     placeholder="Décrivez la non-conformité…"
                     class="w-full resize-none">
                 </textarea>
+            </div>
+
+            <div class="pt-2 border-t border-[#dddddd]/70 dark:border-surface-700 flex items-center justify-between gap-2 text-[12px]">
+                <span class="text-[var(--text-color-secondary)]">Besoin de joindre des fichiers ou une correction immédiate ?</span>
+                <button type="button"
+                        (click)="ouvrirFormulaireCompletNc()"
+                        class="bg-transparent border-0 p-0 text-[12px] font-semibold text-[#0084ca] dark:text-sky-400 hover:underline cursor-pointer whitespace-nowrap">
+                    Ouvrir le formulaire complet NC →
+                </button>
             </div>
 
         </form>

@@ -49,6 +49,9 @@ export class NcComposeComponent implements OnInit {
         typeNonformite?: OrigineNonConformite;
     } = {};
 
+    private pendingPrefillTypeId?: string;
+    private pendingPrefillNiveauId?: string;
+
     constructor(
         private location: Location,
         private messageService: MessageService,
@@ -91,7 +94,43 @@ export class NcComposeComponent implements OnInit {
                     this.nc.niveauNonConformite = this.niveauNcs.find(n => n.id === this.nonConformite.niveauNonConformiteId);
                 }
             });
+        } else {
+            this.appliquerPrefillNavigation();
         }
+    }
+
+    private appliquerPrefillNavigation(): void {
+        const navState = history.state as {
+            prefillNc?: {
+                justification?: string;
+                typeNonConformiteId?: string;
+                niveauNonConformiteId?: string;
+            };
+        };
+        const prefill = navState?.prefillNc;
+        if (!prefill) return;
+
+        if (prefill.justification && !this.nonConformite.justification) {
+            this.nonConformite.justification = prefill.justification;
+        }
+        if (prefill.typeNonConformiteId) {
+            this.pendingPrefillTypeId = prefill.typeNonConformiteId;
+            this.appliquerTypePrefill();
+        }
+        if (prefill.niveauNonConformiteId) {
+            this.pendingPrefillNiveauId = prefill.niveauNonConformiteId;
+            this.appliquerNiveauPrefill();
+        }
+    }
+
+    private appliquerTypePrefill(): void {
+        if (!this.pendingPrefillTypeId || this.nc.typeNonformite || !this.typesNcs.length) return;
+        this.nc.typeNonformite = this.typesNcs.find(t => t.id === this.pendingPrefillTypeId);
+    }
+
+    private appliquerNiveauPrefill(): void {
+        if (!this.pendingPrefillNiveauId || this.nc.niveauNonConformite || !this.niveauNcs.length) return;
+        this.nc.niveauNonConformite = this.niveauNcs.find(n => n.id === this.pendingPrefillNiveauId);
     }
 
     async onSave(publish: boolean = false) {
@@ -220,6 +259,7 @@ export class NcComposeComponent implements OnInit {
         this.niveauService.findAll().subscribe({
             next: (resp) => {
                 this.niveauNcs = resp.data.content || [];
+                this.appliquerNiveauPrefill();
             },
             error: (error: HttpErrorResponse) => console.error(error)
         });
@@ -229,6 +269,7 @@ export class NcComposeComponent implements OnInit {
         this.origineNonConformiteService.findAll().subscribe({
             next: (resp) => {
                 this.typesNcs = resp.data.content || [];
+                this.appliquerTypePrefill();
             },
             error: (error: HttpErrorResponse) => console.error(error)
         });

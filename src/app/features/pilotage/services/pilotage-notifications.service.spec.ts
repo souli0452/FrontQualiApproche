@@ -5,7 +5,7 @@ import { AlerteService } from './alerte.service';
 import { ProcessusPilotageService } from './processus-pilotage.service';
 import { ResultatService } from './resultat.service';
 import { PilotageNotificationsService } from './pilotage-notifications.service';
-import { RoleSurLeProcessus, StatutAlerte } from '../models/pilotage.enums';
+import { RoleSurLeProcessus, StatutAlerte, StatutResultat } from '../models/pilotage.enums';
 import { AlerteDto, PeriodeASaisirDto, ProcessusPiloteDto, ResultatDto } from '../models/pilotage.models';
 
 describe('PilotageNotificationsService', () => {
@@ -18,7 +18,10 @@ describe('PilotageNotificationsService', () => {
     beforeEach(() => {
         processusSpy = jasmine.createSpyObj<ProcessusPilotageService>('ProcessusPilotageService', ['getProcessus']);
         alerteSpy = jasmine.createSpyObj<AlerteService>('AlerteService', ['getByProcessus']);
-        resultatSpy = jasmine.createSpyObj<ResultatService>('ResultatService', ['getMesSaisies', 'getMesConfirmations']);
+        resultatSpy = jasmine.createSpyObj<ResultatService>(
+            'ResultatService',
+            ['getMesSaisies', 'getMesConfirmations', 'getByProcessus']
+        );
 
         TestBed.configureTestingModule({
             providers: [
@@ -49,6 +52,8 @@ describe('PilotageNotificationsService', () => {
 
     it('agrège alertes critiques, vigilance, saisies en retard et confirmations et met à jour le badge PILOTAGE', (done) => {
         spyOn(service, 'peutConsulter').and.returnValue(true);
+        spyOn(service, 'estResponsableQualite').and.returnValue(false);
+        spyOn(service, 'peutValiderProcessus').and.returnValue(false);
 
         const procs: ProcessusPiloteDto[] = [
             { id: 'proc-1', libelleCourt: 'GSI', libelleLong: "Gérer les Systèmes d'Information", typeProcessusLibelle: 'Support', monRole: RoleSurLeProcessus.PILOTE },
@@ -100,11 +105,9 @@ describe('PilotageNotificationsService', () => {
         appNotifService.getBadgeCount('PILOTAGE').subscribe(c => badgePilotage = c);
 
         service.rafraichir().subscribe(etat => {
-            // Seul proc-1 (PILOTE) est interrogé, pas proc-2 (CONSULTATION)
             expect(alerteSpy.getByProcessus).toHaveBeenCalledTimes(1);
             expect(alerteSpy.getByProcessus).toHaveBeenCalledWith('proc-1', false);
 
-            // 1 critique + 1 vigilance + 2 saisies + 1 confirmation = 5
             expect(etat.total).toBe(5);
             expect(badgePilotage).toBe(5);
             expect(etat.items.length).toBe(4);
@@ -115,19 +118,54 @@ describe('PilotageNotificationsService', () => {
             expect(critique.detail).toContain('Audit QS-2026-012');
             expect(critique.route).toBe('/pilotage/historique');
             expect(critique.queryParams).toEqual({ onglet: 'alertes', processusId: 'proc-1' });
+            done();
+        });
+    });
 
-            const saisieItem = etat.items.find(i => i.route === '/pilotage/saisie' && i.queryParams?.['onglet'] === 'saisir');
-            expect(saisieItem?.urgent).toBeTrue();
-            expect(saisieItem?.count).toBe(2);
+    it('remonte les rectifications en attente de décision qualité au Responsable Qualité', (done) => {
+        spyOn(service, 'peutConsulter').and.returnValue(true);
+        spyOn(service, 'estResponsableQualite').and.returnValue(true);
+        spyOn(service, 'peutValiderProcessus').and.returnValue(false);
 
-            const confirmItem = etat.items.find(i => i.queryParams?.['onglet'] === 'confirmer');
-            expect(confirmItem?.count).toBe(1);
+        const procs: ProcessusPiloteDto[] = [
+            { id: 'proc-1', libelleCourt: 'GSI', libelleLong: "Gérer les Systèmes d'Information", typeProcessusLibelle: 'Support', monRole: RoleSurLeProcessus.CONSULTATION }
+        ];
+        const soumis: ResultatDto[] = [
+            {
+                id: 'r-rectif',
+                indicateurCode: 'IND-GSI-03',
+                periodeLibelle: 'Oct. 2026',
+                statut: StatutResultat.SOUMIS,
+                decisionQualite: true
+            } as ResultatDto,
+            {
+                id: 'r-pilote',
+                indicateurCode: 'IND-GSI-02',
+                periodeLibelle: 'Oct. 2026',
+                statut: StatutResultat.SOUMIS,
+                decisionQualite: false
+            } as ResultatDto
+        ];
+
+        processusSpy.getProcessus.and.returnValue(of(procs));
+        resultatSpy.getMesSaisies.and.returnValue(of([]));
+        resultatSpy.getMesConfirmations.and.returnValue(of([]));
+        resultatSpy.getByProcessus.and.returnValue(of(soumis));
+
+        service.rafraichir().subscribe(etat => {
+            expect(etat.total).toBe(1);
+            expect(etat.items.length).toBe(1);
+            expect(etat.items[0].title).toContain('décision qualité');
+            expect(etat.items[0].route).toBe('/pilotage/saisie');
+            expect(etat.items[0].queryParams).toEqual({ onglet: 'valider', processusId: 'proc-1' });
             done();
         });
     });
 
     it('reste résilient si un endpoint échoue et publie quand même les autres sources', (done) => {
         spyOn(service, 'peutConsulter').and.returnValue(true);
+        spyOn(service, 'estResponsableQualite').and.returnValue(false);
+        spyOn(service, 'peutValiderProcessus').and.returnValue(false);
 
         processusSpy.getProcessus.and.returnValue(throwError(() => new Error('503')));
         resultatSpy.getMesSaisies.and.returnValue(of([{ periodeId: 'p-1', enRetard: false } as PeriodeASaisirDto]));

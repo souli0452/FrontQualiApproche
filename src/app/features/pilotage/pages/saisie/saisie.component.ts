@@ -3,7 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { NgPrimeModule } from '@prime-ng';
-import { ConfirmationService } from 'primeng/api';
+import { ConfirmationService, MenuItem } from 'primeng/api';
+import { Menu } from 'primeng/menu';
 import { Observable, Subject, concat, of } from 'rxjs';
 import { takeUntil, finalize, debounceTime, distinctUntilChanged, switchMap, catchError, toArray } from 'rxjs/operators';
 
@@ -62,6 +63,7 @@ export class SaisieComponent implements OnInit, OnDestroy {
 
     // ─── États UI ─────────────────────────────────────────────────────────────
     loadingProcessus = false;
+    private requestedProcessusId: string | null = null;
     loadingASaisir = false;
     erreurASaisir = false;
     loadingAValider = false;
@@ -113,6 +115,9 @@ export class SaisieComponent implements OnInit, OnDestroy {
     uploadingPiece = false;
     suppressingPiece: string | null = null;
 
+    // ─── Menu popup ⋮ ─────────────────────────────────────────────────────────
+    menuActions: MenuItem[] = [];
+
     // ─── Enum exposé au template ──────────────────────────────────────────────
     readonly StatutResultat = StatutResultat;
 
@@ -142,6 +147,15 @@ export class SaisieComponent implements OnInit, OnDestroy {
             const onglet = params.get('onglet');
             if (onglet === 'saisir' || onglet === 'valider' || onglet === 'valides' || onglet === 'confirmer') {
                 this.activeTab = onglet;
+            }
+            const procId = params.get('processusId');
+            if (procId) {
+                this.requestedProcessusId = procId;
+                const cible = this.processus.find(p => p.id === procId);
+                if (cible && cible.id !== this.selectedProcessus?.id) {
+                    this.selectedProcessus = cible;
+                    this.onProcessusChange();
+                }
             }
         });
         this.initApercuStream();
@@ -179,7 +193,10 @@ export class SaisieComponent implements OnInit, OnDestroy {
                 next: (liste) => {
                     this.processus = liste;
                     if (liste.length > 0) {
-                        this.selectedProcessus = liste[0];
+                        const cible = this.requestedProcessusId
+                            ? liste.find(p => p.id === this.requestedProcessusId)
+                            : undefined;
+                        this.selectedProcessus = cible ?? liste[0];
                         this.chargerTout();
                     }
                 },
@@ -243,7 +260,7 @@ export class SaisieComponent implements OnInit, OnDestroy {
         this.resultatService.getByProcessus(this.selectedProcessus.id, [StatutResultat.SOUMIS])
             .pipe(takeUntil(this.destroy$), finalize(() => this.loadingAValider = false))
             .subscribe({
-                next: (l) => this.aValider = l,
+                next: (l) => this.aValider = l.filter(r => r.statut === StatutResultat.SOUMIS),
                 error: (err) => this.alertService.handleHttpError(err, 'Impossible de charger les résultats à valider.')
             });
     }
@@ -435,7 +452,14 @@ export class SaisieComponent implements OnInit, OnDestroy {
                     this.chargerTout();
                     this.pilotageNotifications.rafraichir().pipe(takeUntil(this.destroy$)).subscribe();
                 },
-                error: (err) => this.alertService.handleHttpError(err, 'La décision a échoué.')
+                error: (err) => {
+                    this.alertService.handleHttpError(err, 'La décision a échoué.');
+                    if (err?.status === 400 || err?.status === 409) {
+                        this.showDecisionDialog = false;
+                        this.chargerTout();
+                        this.pilotageNotifications.rafraichir().pipe(takeUntil(this.destroy$)).subscribe();
+                    }
+                }
             });
     }
 
@@ -627,8 +651,112 @@ export class SaisieComponent implements OnInit, OnDestroy {
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
+    get estResponsableQualite(): boolean {
+        return hasAnyPermission(['pilotage-config', 'CONFIG_GLOBAL_MANAGE']);
+    }
+
     get peutValider(): boolean {
+        return hasAnyPermission(['pilotage-validate', 'pilotage-config', 'CONFIG_GLOBAL_MANAGE']);
+    }
+
+    /** Détermine si l'utilisateur connecté peut valider ou rejeter cette ligne précise. */
+    peutDeciderSur(r: ResultatDto): boolean {
+        if (r.decisionQualite) {
+            return this.estResponsableQualite;
+        }
         return hasAnyPermission(['pilotage-validate']);
+    }
+
+    private get licenceFermee(): boolean {
+        const etat = this.licenceService.etat$.value;
+        return etat !== null && !etat.actionsOuvertes;
+    }
+
+    ouvrirMenuValidation(event: Event, menu: Menu, r: ResultatDto): void {
+        event.stopPropagation();
+        const items: MenuItem[] = [
+            {
+                label: 'Voir le détail',
+                icon: 'pi pi-eye',
+                state: { tone: 'primary' },
+                command: () => this.voirDetail(r.id)
+            }
+        ];
+        if (this.peutDeciderSur(r)) {
+            items.push(
+                { separator: true },
+                {
+                    label: 'Valider le résultat',
+                    icon: 'pi pi-check',
+                    disabled: this.licenceFermee,
+                    state: { tone: 'success' },
+                    command: () => this.ouvrirDecision(r, 'valider')
+                },
+                {
+                    label: 'Rejeter le résultat',
+                    icon: 'pi pi-times',
+                    disabled: this.licenceFermee,
+                    state: { tone: 'danger' },
+                    command: () => this.ouvrirDecision(r, 'rejeter')
+                }
+            );
+        }
+        this.menuActions = items;
+        menu.toggle(event);
+    }
+
+    ouvrirMenuValide(event: Event, menu: Menu, r: ResultatDto): void {
+        event.stopPropagation();
+        const items: MenuItem[] = [
+            {
+                label: 'Voir le détail et les versions',
+                icon: 'pi pi-eye',
+                state: { tone: 'primary' },
+                command: () => this.voirDetail(r.id)
+            }
+        ];
+        if (r.statut === StatutResultat.VALIDE) {
+            items.push(
+                { separator: true },
+                {
+                    label: 'Demander une rectification',
+                    icon: 'pi pi-replay',
+                    disabled: this.licenceFermee,
+                    state: { tone: 'primary' },
+                    command: () => this.ouvrirRectification(r)
+                }
+            );
+        }
+        this.menuActions = items;
+        menu.toggle(event);
+    }
+
+    ouvrirMenuConfirmation(event: Event, menu: Menu, r: ResultatDto): void {
+        event.stopPropagation();
+        this.menuActions = [
+            {
+                label: 'Voir le détail',
+                icon: 'pi pi-eye',
+                state: { tone: 'primary' },
+                command: () => this.voirDetail(r.id)
+            },
+            { separator: true },
+            {
+                label: 'Confirmer le résultat',
+                icon: 'pi pi-check',
+                disabled: this.licenceFermee,
+                state: { tone: 'success' },
+                command: () => this.ouvrirDecision(r, 'confirmer')
+            },
+            {
+                label: 'Renvoyer au pilote',
+                icon: 'pi pi-undo',
+                disabled: this.licenceFermee,
+                state: { tone: 'warn' },
+                command: () => this.ouvrirDecision(r, 'renvoyer')
+            }
+        ];
+        menu.toggle(event);
     }
 
     /** Le pilote du processus valide sa propre saisie d'un geste. */

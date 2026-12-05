@@ -522,7 +522,7 @@ export default [
         canActivate: [permissionGuard],
         data: {
             breadcrumb: 'Pilotage & performance',
-            permissions: ['pilotage-read', 'pilotage-write', 'pilotage-validate', 'CONFIG_GLOBAL_MANAGE']
+            permissions: ['pilotage-read', 'pilotage-write', 'pilotage-validate', 'pilotage-config', 'CONFIG_GLOBAL_MANAGE']
         }
     },
 

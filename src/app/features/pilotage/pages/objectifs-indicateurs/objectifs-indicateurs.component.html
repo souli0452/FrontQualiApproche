@@ -138,7 +138,11 @@
                 </div>
 
                 <div *ngFor="let ind of inds; let last = last"
-                     class="flex flex-col md:flex-row md:items-center gap-3 px-4 py-3 hover:bg-surface-50 dark:hover:bg-surface-800/50 transition-colors border-b border-[#dddddd]/60 dark:border-surface-700/60 last:border-b-0">
+                     role="button"
+                     tabindex="0"
+                     (click)="ouvrirFicheIndicateur(ind)"
+                     (keydown.enter)="ouvrirFicheIndicateur(ind)"
+                     class="group flex flex-col md:flex-row md:items-center gap-3 px-4 py-3 hover:bg-surface-100/70 dark:hover:bg-surface-800/60 transition-colors border-b border-[#dddddd]/60 dark:border-surface-700/60 last:border-b-0 cursor-pointer">
 
                     <div class="flex items-start md:items-center gap-3 w-full md:flex-1 md:min-w-0">
                         <span class="font-mono text-[12px] font-semibold text-[var(--heading-color)] bg-surface-100 dark:bg-surface-800 border border-[#dddddd] dark:border-surface-700 px-2 py-0.5 rounded-[4px] whitespace-nowrap shrink-0">
@@ -146,11 +150,9 @@
                         </span>
 
                         <div class="flex-1 min-w-0">
-                            <button type="button"
-                                    (click)="ouvrirFicheIndicateur(ind)"
-                                    class="text-[13px] font-semibold text-[var(--heading-color)] hover:text-[#0084ca] dark:hover:text-sky-400 bg-transparent border-0 p-0 text-left block truncate max-w-full cursor-pointer">
+                            <span class="text-[13px] font-semibold text-[var(--heading-color)] group-hover:text-[#0084ca] dark:group-hover:text-sky-400 transition-colors block truncate max-w-full">
                                 {{ ind.intitule }}
-                            </button>
+                            </span>
                             <div class="flex items-center flex-wrap gap-x-2 gap-y-1 mt-0.5 text-[12px] text-[var(--text-color-secondary)]">
                                 <span>{{ libelleFrequence(ind.frequence) }}</span>
                                 <span>·</span>

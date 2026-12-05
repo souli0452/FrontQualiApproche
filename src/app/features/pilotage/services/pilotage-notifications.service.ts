@@ -12,7 +12,7 @@ import {
     ProcessusPiloteDto,
     ResultatDto
 } from '../models/pilotage.models';
-import { RoleSurLeProcessus, StatutAlerte } from '../models/pilotage.enums';
+import { RoleSurLeProcessus, StatutAlerte, StatutResultat } from '../models/pilotage.enums';
 
 export interface PilotageNotificationCloche {
     title: string;
@@ -40,22 +40,29 @@ interface AlerteContextualisee {
     alerte: AlerteDto;
 }
 
+interface ValidationContextualisee {
+    processusId: string;
+    processusNom: string;
+    resultat: ResultatDto;
+}
+
 const PERMISSIONS_PILOTAGE = [
     'pilotage-read',
     'pilotage-write',
     'pilotage-validate',
+    'pilotage-config',
     'CONFIG_GLOBAL_MANAGE'
 ];
 
-const MAX_PROCESSUS_ALERTES = 12;
+const MAX_PROCESSUS_SCANNES = 12;
 
 /**
  * Agrège les actions et alertes Pilotage destinées à l'utilisateur connecté
  * pour alimenter la cloche de la barre supérieure et la pastille du menu latéral.
  *
  * <p>S'appuie sur les endpoints existants de {@code planification-service} :
- * {@code /mes-saisies}, {@code /mes-confirmations}, et {@code /processus/{id}/alertes}
- * (uniquement sur les processus où l'utilisateur est pilote ou copilote).</p>
+ * {@code /mes-saisies}, {@code /mes-confirmations}, {@code /processus/{id}/alertes}
+ * et {@code /processus/{id}/resultats?statut=SOUMIS} (validation pilote et décisions qualité).</p>
  */
 @Injectable({ providedIn: 'root' })
 export class PilotageNotificationsService {
@@ -79,9 +86,19 @@ export class PilotageNotificationsService {
         return hasAnyPermission(PERMISSIONS_PILOTAGE);
     }
 
+    /** Indique si l'utilisateur peut statuer sur les rectifications réservées au Responsable Qualité. */
+    estResponsableQualite(): boolean {
+        return hasAnyPermission(['pilotage-config', 'CONFIG_GLOBAL_MANAGE']);
+    }
+
+    /** Indique si l'utilisateur peut valider les saisies soumises sur ses processus. */
+    peutValiderProcessus(): boolean {
+        return hasAnyPermission(['pilotage-validate']);
+    }
+
     /**
-     * Recharge les saisies, confirmations et alertes actives de l'utilisateur,
-     * met à jour le flux partagé et la pastille du menu latéral.
+     * Recharge les saisies, confirmations, validations/rectifications et alertes actives
+     * de l'utilisateur, met à jour le flux partagé et la pastille du menu latéral.
      */
     rafraichir(): Observable<EtatNotificationsPilotage> {
         if (!this.peutConsulter()) {
@@ -89,6 +106,9 @@ export class PilotageNotificationsService {
             this.publier(vide);
             return of(vide);
         }
+
+        const estRq = this.estResponsableQualite();
+        const peutValider = this.peutValiderProcessus();
 
         return forkJoin({
             saisies: this.resultatService.getMesSaisies().pipe(catchError(() => of([] as PeriodeASaisirDto[]))),
@@ -98,36 +118,64 @@ export class PilotageNotificationsService {
             switchMap(({ saisies, confirmations, processus }) => {
                 const processusPilotes = processus
                     .filter(p => p.monRole === RoleSurLeProcessus.PILOTE || p.monRole === RoleSurLeProcessus.COPILOTE)
-                    .slice(0, MAX_PROCESSUS_ALERTES);
+                    .slice(0, MAX_PROCESSUS_SCANNES);
 
-                if (processusPilotes.length === 0) {
-                    return of({ saisies, confirmations, alertes: [] as AlerteContextualisee[] });
-                }
+                const processusPourSoumis = estRq
+                    ? processus.slice(0, MAX_PROCESSUS_SCANNES)
+                    : (peutValider ? processusPilotes : []);
 
-                const appelsAlertes = processusPilotes.map(proc =>
-                    this.alerteService.getByProcessus(proc.id, false).pipe(
-                        map(liste =>
-                            liste
-                                .filter(a => !a.statut || a.statut === StatutAlerte.ACTIVE)
-                                .map(alerte => ({
-                                    processusId: proc.id,
-                                    processusNom: proc.libelleCourt || proc.libelleLong || 'Processus',
-                                    alerte
-                                }))
-                        ),
-                        catchError(() => of([] as AlerteContextualisee[]))
-                    )
-                );
+                const alertes$ = processusPilotes.length === 0
+                    ? of([] as AlerteContextualisee[])
+                    : forkJoin(
+                        processusPilotes.map(proc =>
+                            this.alerteService.getByProcessus(proc.id, false).pipe(
+                                map(liste =>
+                                    liste
+                                        .filter(a => !a.statut || a.statut === StatutAlerte.ACTIVE)
+                                        .map(alerte => ({
+                                            processusId: proc.id,
+                                            processusNom: proc.libelleCourt || proc.libelleLong || 'Processus',
+                                            alerte
+                                        }))
+                                ),
+                                catchError(() => of([] as AlerteContextualisee[]))
+                            )
+                        )
+                    ).pipe(map(groupes => groupes.reduce((acc, g) => acc.concat(g), [] as AlerteContextualisee[])));
 
-                return forkJoin(appelsAlertes).pipe(
-                    map(groupes => ({
-                        saisies,
-                        confirmations,
-                        alertes: groupes.reduce((acc, g) => acc.concat(g), [] as AlerteContextualisee[])
-                    }))
+                const soumis$ = processusPourSoumis.length === 0
+                    ? of([] as ValidationContextualisee[])
+                    : forkJoin(
+                        processusPourSoumis.map(proc =>
+                            this.resultatService.getByProcessus(proc.id, [StatutResultat.SOUMIS]).pipe(
+                                map(liste =>
+                                    liste
+                                        .filter(r => r.statut === StatutResultat.SOUMIS)
+                                        .filter(r => {
+                                            if (r.decisionQualite) return estRq;
+                                            return peutValider && (
+                                                proc.monRole === RoleSurLeProcessus.PILOTE ||
+                                                proc.monRole === RoleSurLeProcessus.COPILOTE
+                                            );
+                                        })
+                                        .map(resultat => ({
+                                            processusId: proc.id,
+                                            processusNom: proc.libelleCourt || proc.libelleLong || 'Processus',
+                                            resultat
+                                        }))
+                                ),
+                                catchError(() => of([] as ValidationContextualisee[]))
+                            )
+                        )
+                    ).pipe(map(groupes => groupes.reduce((acc, g) => acc.concat(g), [] as ValidationContextualisee[])));
+
+                return forkJoin({ alertes: alertes$, soumis: soumis$ }).pipe(
+                    map(({ alertes, soumis }) => ({ saisies, confirmations, alertes, soumis }))
                 );
             }),
-            map(({ saisies, confirmations, alertes }) => this.construireEtat(saisies, confirmations, alertes)),
+            map(({ saisies, confirmations, alertes, soumis }) =>
+                this.construireEtat(saisies, confirmations, alertes, soumis)
+            ),
             tap(etat => this.publier(etat))
         );
     }
@@ -145,12 +193,15 @@ export class PilotageNotificationsService {
     private construireEtat(
         saisies: PeriodeASaisirDto[],
         confirmations: ResultatDto[],
-        alertes: AlerteContextualisee[]
+        alertes: AlerteContextualisee[],
+        soumis: ValidationContextualisee[]
     ): EtatNotificationsPilotage {
         const items: PilotageNotificationCloche[] = [];
 
         const critiques = alertes.filter(a => this.estCritique(a.alerte));
         const vigilances = alertes.filter(a => !this.estCritique(a.alerte));
+        const decisionsQualite = soumis.filter(s => s.resultat.decisionQualite);
+        const validationsPilote = soumis.filter(s => !s.resultat.decisionQualite);
 
         if (critiques.length > 0) {
             const premiere = critiques[0];
@@ -172,6 +223,28 @@ export class PilotageNotificationsService {
             });
         }
 
+        if (decisionsQualite.length > 0) {
+            const premiere = decisionsQualite[0];
+            items.push({
+                title: decisionsQualite.length === 1
+                    ? 'Rectification Pilotage — décision qualité'
+                    : 'Rectifications Pilotage — décision qualité',
+                detail: decisionsQualite.length === 1
+                    ? `${premiere.processusNom} — ${premiere.resultat.indicateurCode} (${premiere.resultat.periodeLibelle})`
+                    : `${decisionsQualite.length} rectification(s) demandée(s) par un pilote attendent votre décision.`,
+                count: decisionsQualite.length,
+                module: 'Pilotage',
+                urgent: true,
+                tone: 'rose',
+                time: 'Décision qualité',
+                icon: 'pi pi-replay',
+                colorClass: 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300',
+                read: false,
+                route: '/pilotage/saisie',
+                queryParams: { onglet: 'valider', processusId: premiere.processusId }
+            });
+        }
+
         if (vigilances.length > 0) {
             const premiere = vigilances[0];
             items.push({
@@ -189,6 +262,26 @@ export class PilotageNotificationsService {
                 read: false,
                 route: '/pilotage/historique',
                 queryParams: { onglet: 'alertes', processusId: premiere.processusId }
+            });
+        }
+
+        if (validationsPilote.length > 0) {
+            const premiere = validationsPilote[0];
+            items.push({
+                title: 'Résultats Pilotage à valider',
+                detail: validationsPilote.length === 1
+                    ? `${premiere.processusNom} — ${premiere.resultat.indicateurCode} (${premiere.resultat.periodeLibelle})`
+                    : `${validationsPilote.length} résultat(s) soumis attendent votre validation.`,
+                count: validationsPilote.length,
+                module: 'Pilotage',
+                urgent: false,
+                tone: 'amber',
+                time: 'À valider',
+                icon: 'pi pi-check-circle',
+                colorClass: 'bg-orange-100 text-orange-600 dark:bg-orange-500/20 dark:text-orange-300',
+                read: false,
+                route: '/pilotage/saisie',
+                queryParams: { onglet: 'valider', processusId: premiere.processusId }
             });
         }
 
@@ -232,7 +325,12 @@ export class PilotageNotificationsService {
             });
         }
 
-        const total = critiques.length + vigilances.length + saisies.length + confirmations.length;
+        const total = critiques.length
+            + decisionsQualite.length
+            + vigilances.length
+            + validationsPilote.length
+            + saisies.length
+            + confirmations.length;
         return { items, total };
     }
 
