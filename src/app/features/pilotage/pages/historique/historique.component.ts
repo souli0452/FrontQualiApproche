@@ -1,6 +1,7 @@
 import { Component, OnInit, OnDestroy, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { NgPrimeModule } from '@prime-ng';
 import { Subject, interval } from 'rxjs';
 import { takeUntil, finalize, takeWhile, switchMap } from 'rxjs/operators';
@@ -16,6 +17,7 @@ import { ExportPilotageService } from '../../services/export-pilotage.service';
 import { AlerteService } from '../../services/alerte.service';
 import { ParametragePilotageService } from '../../services/parametrage-pilotage.service';
 import { TableauDeBordService } from '../../services/tableau-de-bord.service';
+import { PilotageNotificationsService } from '../../services/pilotage-notifications.service';
 
 import {
     ProcessusPiloteDto, JournalDto, ExportDto, ExportSaisieDto,
@@ -81,6 +83,7 @@ export class HistoriqueComponent implements OnInit, OnDestroy {
     // ─── UI ───────────────────────────────────────────────────────────────────
     activeTab = 'journal';
     loadingProcessus = false;
+    private requestedProcessusId: string | null = null;
 
     // ─── Enum pour template ───────────────────────────────────────────────────
     readonly StatutExport = StatutExport;
@@ -113,10 +116,28 @@ export class HistoriqueComponent implements OnInit, OnDestroy {
         private alerteService: AlerteService,
         private parametrageService: ParametragePilotageService,
         private tdbService: TableauDeBordService,
-        private alertService: AlertService
+        private alertService: AlertService,
+        private route: ActivatedRoute,
+        private pilotageNotifications: PilotageNotificationsService
     ) {}
 
     ngOnInit(): void {
+        this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe(params => {
+            const onglet = params.get('onglet');
+            if (onglet === 'journal' || onglet === 'exports' || onglet === 'alertes') {
+                this.activeTab = onglet;
+            }
+            const procId = params.get('processusId');
+            if (procId) {
+                this.requestedProcessusId = procId;
+                const cible = this.processus.find(p => p.id === procId);
+                if (cible && cible.id !== this.selectedProcessus?.id) {
+                    this.selectedProcessus = cible;
+                    this.onProcessusChange();
+                }
+            }
+        });
+
         this.loadingProcessus = true;
         this.processusService.getProcessus()
             .pipe(takeUntil(this.destroy$), finalize(() => this.loadingProcessus = false))
@@ -124,7 +145,10 @@ export class HistoriqueComponent implements OnInit, OnDestroy {
                 next: (liste) => {
                     this.processus = liste;
                     if (liste.length > 0) {
-                        this.selectedProcessus = liste[0];
+                        const cible = this.requestedProcessusId
+                            ? liste.find(p => p.id === this.requestedProcessusId)
+                            : undefined;
+                        this.selectedProcessus = cible ?? liste[0];
                         this.chargerTout();
                     }
                 },
@@ -331,6 +355,7 @@ export class HistoriqueComponent implements OnInit, OnDestroy {
                 next: (updated) => {
                     this.alertes = this.alertes.map(a => a.id === updated.id ? updated : a);
                     this.alertService.showSuccess('Alerte marquée comme traitée.', 'Traitée');
+                    this.pilotageNotifications.rafraichir().pipe(takeUntil(this.destroy$)).subscribe();
                 },
                 error: (err) => this.alertService.handleHttpError(err, 'Le traitement de cette alerte a échoué.')
             });

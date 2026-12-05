@@ -363,6 +363,9 @@ export class AppMenu {
             if (badges['AUDIT'] !== undefined) {
                 this.updateMenuBadge('Gestion des Audits', badges['AUDIT']);
             }
+            if (badges['PILOTAGE'] !== undefined) {
+                this.updateMenuBadge('Pilotage du processus', badges['PILOTAGE']);
+            }
         });
 
     }

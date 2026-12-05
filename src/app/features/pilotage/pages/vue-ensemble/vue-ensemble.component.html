@@ -547,7 +547,10 @@
                                 : 'bg-surface-50 dark:bg-surface-800 text-[var(--heading-color)] border-[#dddddd] dark:border-surface-700'">
                         <span>Non-Conformités</span>
                         <span *ngIf="maitrise.nonConformites.enCours > 0"
-                              class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-300">
+                              class="px-1.5 py-0.2 rounded-full text-[10px] font-bold"
+                              [ngClass]="activeMaitriseTab === 'nc'
+                                  ? 'bg-white/20 text-white'
+                                  : 'bg-rose-500/15 text-rose-600 dark:text-rose-300'">
                             {{ maitrise.nonConformites.enCours }}
                         </span>
                     </button>
@@ -560,7 +563,10 @@
                                 : 'bg-surface-50 dark:bg-surface-800 text-[var(--heading-color)] border-[#dddddd] dark:border-surface-700'">
                         <span>Plans d'action</span>
                         <span *ngIf="maitrise.plansAction.enCours > 0"
-                              class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                              class="px-1.5 py-0.2 rounded-full text-[10px] font-bold"
+                              [ngClass]="activeMaitriseTab === 'plans'
+                                  ? 'bg-white/20 text-white'
+                                  : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'">
                             {{ maitrise.plansAction.enCours }}
                         </span>
                     </button>
@@ -572,6 +578,13 @@
                                 ? 'bg-[#1e3a5f] text-white border-[#1e3a5f] dark:bg-sky-600 dark:border-sky-600'
                                 : 'bg-surface-50 dark:bg-surface-800 text-[var(--heading-color)] border-[#dddddd] dark:border-surface-700'">
                         <span>Audits</span>
+                        <span *ngIf="maitrise.audits.enCours > 0"
+                              class="px-1.5 py-0.2 rounded-full text-[10px] font-bold"
+                              [ngClass]="activeMaitriseTab === 'audits'
+                                  ? 'bg-white/20 text-white'
+                                  : 'bg-[#0ea5e9]/15 text-[#0369a1] dark:text-sky-300'">
+                            {{ maitrise.audits.enCours }}
+                        </span>
                     </button>
 
                     <button type="button"
@@ -581,6 +594,13 @@
                                 ? 'bg-[#1e3a5f] text-white border-[#1e3a5f] dark:bg-sky-600 dark:border-sky-600'
                                 : 'bg-surface-50 dark:bg-surface-800 text-[var(--heading-color)] border-[#dddddd] dark:border-surface-700'">
                         <span>Documents</span>
+                        <span *ngIf="maitrise.documents.enCours > 0"
+                              class="px-1.5 py-0.2 rounded-full text-[10px] font-bold"
+                              [ngClass]="activeMaitriseTab === 'documents'
+                                  ? 'bg-white/20 text-white'
+                                  : 'bg-violet-500/15 text-violet-700 dark:text-violet-300'">
+                            {{ maitrise.documents.enCours }}
+                        </span>
                     </button>
                 </div>
 
@@ -625,7 +645,7 @@
                                 <p class="text-[12px] text-[var(--text-color-secondary)] m-0 mt-0.5">{{ plan.responsableNom }}</p>
                             </div>
                             <div class="text-right shrink-0">
-                                <span class="text-[12px] px-2 py-0.5 rounded-[4px] bg-surface-100 dark:bg-surface-800 text-[var(--heading-color)] border border-[#dddddd] dark:border-surface-700">{{ plan.statut }}</span>
+                                <span class="text-[12px] px-2 py-0.5 rounded-[4px] bg-surface-100 dark:bg-surface-800 text-[var(--heading-color)] border border-[#dddddd] dark:border-surface-700">{{ libelleStatutMaitrise(plan.statut) }}</span>
                                 <div class="text-[12px] font-mono text-[var(--text-color-secondary)] mt-1">{{ plan.dateEcheance | date:'dd/MM/yy' }}</div>
                             </div>
                         </div>
@@ -651,7 +671,7 @@
                                   class="text-[12px] bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/25 px-2 py-0.5 rounded-[4px] font-semibold">
                                 {{ audit.joursDeRetard }} j retard
                             </span>
-                            <span class="text-[12px] px-2 py-0.5 rounded-[4px] bg-surface-100 dark:bg-surface-800 text-[var(--heading-color)] border border-[#dddddd] dark:border-surface-700">{{ audit.statut }}</span>
+                            <span class="text-[12px] px-2 py-0.5 rounded-[4px] bg-surface-100 dark:bg-surface-800 text-[var(--heading-color)] border border-[#dddddd] dark:border-surface-700">{{ libelleStatutMaitrise(audit.statut) }}</span>
                             <div class="text-[12px] font-mono text-[var(--text-color-secondary)] whitespace-nowrap">
                                 {{ audit.dateDebutPrevue | date:'dd/MM/yy' }}
                             </div>
@@ -675,7 +695,7 @@
                                 <p class="text-[12px] text-[var(--text-color-secondary)] m-0 mt-0.5">{{ doc.type }} · {{ doc.objectif }}</p>
                             </div>
                             <div class="text-right shrink-0">
-                                <span class="text-[12px] px-2 py-0.5 rounded-[4px] bg-surface-100 dark:bg-surface-800 text-[var(--heading-color)] border border-[#dddddd] dark:border-surface-700">{{ doc.etat }}</span>
+                                <span class="text-[12px] px-2 py-0.5 rounded-[4px] bg-surface-100 dark:bg-surface-800 text-[var(--heading-color)] border border-[#dddddd] dark:border-surface-700">{{ libelleStatutMaitrise(doc.etat) }}</span>
                                 <div class="text-[12px] text-[var(--text-color-secondary)] mt-1">{{ doc.demandeurNom }}</div>
                             </div>
                         </div>

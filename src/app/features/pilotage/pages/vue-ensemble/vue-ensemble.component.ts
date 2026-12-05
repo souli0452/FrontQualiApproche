@@ -607,6 +607,24 @@ export class VueEnsembleComponent implements OnInit, OnDestroy {
         return 'text-rose-600 dark:text-rose-400';
     }
 
+    libelleStatutMaitrise(statut: string | null | undefined): string {
+        if (!statut) return '—';
+        const map: Record<string, string> = {
+            EN_COURS: 'En cours',
+            PLANIFIE: 'Planifié',
+            BROUILLON: 'Brouillon',
+            CLOTURE: 'Clôturé',
+            TERMINE: 'Terminé',
+            SOLDE: 'Soldé',
+            VALIDE: 'Validé',
+            ANNULE: 'Annulé',
+            EN_RETARD: 'En retard',
+            A_VALIDER: 'À valider',
+            OUVERT: 'Ouvert'
+        };
+        return map[statut] ?? statut.replace(/_/g, ' ').toLowerCase().replace(/^./, c => c.toUpperCase());
+    }
+
     trackByKpi(_index: number, item: PilotageKpiItem): string {
         return item.key;
     }

@@ -11,6 +11,10 @@ import { Subject } from 'rxjs';
 import { NonConformiteService } from '@features/non-conformite/services/non-conformite.service';
 import { AuditGestionService } from '@features/gestion-audit/services/audit.service';
 import { DocumentaireATraiterService } from '@features/gestion-documentaire/services/documentaire-a-traiter.service';
+import {
+    PilotageNotificationCloche,
+    PilotageNotificationsService
+} from '@features/pilotage/services/pilotage-notifications.service';
 import { AuthData } from '../../../models/auth.model';
 import { accesAutorise, hasAnyPermission } from '@core/auth/auth-utils';
 import { LicenceService } from '@core/licence/services/licence.service';
@@ -565,6 +569,9 @@ export class AppTopbar implements OnInit, OnDestroy {
         if (hasAnyPermission(['document-read', 'document-write', 'DOC_READ'])) {
             this.aTraiterDocumentaire.rafraichir().pipe(takeUntil(this.destroy$)).subscribe();
         }
+        if (this.pilotageNotifications.peutConsulter()) {
+            this.pilotageNotifications.rafraichir().pipe(takeUntil(this.destroy$)).subscribe();
+        }
         setTimeout(() => (this.rafraichissementNotifs = false), 500);
     }
 
@@ -591,19 +598,26 @@ export class AppTopbar implements OnInit, OnDestroy {
     notificationsNC: any[] = [];
     notificationsDocumentaire: any[] = [];
     notificationsAudit: any[] = [];
+    notificationsPilotage: PilotageNotificationCloche[] = [];
 
     /** Ce que la cloche déroule : toutes les sources, le documentaire d'abord. */
     get notifications(): any[] {
-        return [...this.notificationsDocumentaire, ...this.notificationsNC, ...this.notificationsAudit];
+        return [
+            ...this.notificationsDocumentaire,
+            ...this.notificationsNC,
+            ...this.notificationsAudit,
+            ...this.notificationsPilotage
+        ];
     }
 
     /** Nombre de dossiers en attente, et non de lignes de notification : c'est ce que le badge disait. */
     private totalNC = 0;
     private totalDocumentaire = 0;
     private totalAudit = 0;
+    private totalPilotage = 0;
 
     get notificationCount(): number {
-        return this.totalNC + this.totalDocumentaire + this.totalAudit;
+        return this.totalNC + this.totalDocumentaire + this.totalAudit + this.totalPilotage;
     }
 
     constructor(
@@ -618,6 +632,7 @@ export class AppTopbar implements OnInit, OnDestroy {
         private nonConformiteService: NonConformiteService,
         private aTraiterDocumentaire: DocumentaireATraiterService,
         private auditService: AuditGestionService,
+        private pilotageNotifications: PilotageNotificationsService,
     ) {
     }
 
@@ -644,6 +659,7 @@ export class AppTopbar implements OnInit, OnDestroy {
 
 
         this.ecouterLeDocumentaire();
+        this.ecouterLePilotage();
         
                 // 1. Initialiser les compteurs des badges du menu
         this.nonConformiteService.rafraichirNotifications();
@@ -874,6 +890,20 @@ export class AppTopbar implements OnInit, OnDestroy {
         }
     }
 
+    /** Alertes actives, saisies attendues et confirmations côté Pilotage. */
+    private ecouterLePilotage(): void {
+        this.pilotageNotifications.etat$
+            .pipe(takeUntil(this.destroy$))
+            .subscribe((etat) => {
+                this.notificationsPilotage = etat.items;
+                this.totalPilotage = etat.total;
+            });
+
+        if (this.pilotageNotifications.peutConsulter()) {
+            this.pilotageNotifications.rafraichir().pipe(takeUntil(this.destroy$)).subscribe();
+        }
+    }
+
     /** Conduit là où la notification se traite, quand elle désigne un écran. */
     ouvrirNotification(notification: any): void {
         // 💡 Passer la notification à "lue" pour éteindre le point bleu
@@ -886,7 +916,11 @@ export class AppTopbar implements OnInit, OnDestroy {
 
         if (notification?.route) {
             this.notificationVisible = false;
-            this.router.navigate([notification.route]);
+            if (notification.queryParams) {
+                this.router.navigate([notification.route], { queryParams: notification.queryParams });
+            } else {
+                this.router.navigate([notification.route]);
+            }
         }
     }
 

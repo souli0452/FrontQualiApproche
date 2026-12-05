@@ -11,6 +11,7 @@ export * from './services/declaration-nc.service';
 export * from './services/journal.service';
 export * from './services/parametrage-pilotage.service';
 export * from './services/habilitation.service';
+export * from './services/pilotage-notifications.service';
 export * from './components/statut-badge/statut-badge.component';
 export * from './components/alerte-badge/alerte-badge.component';
 export * from './components/tendance-arrow/tendance-arrow.component';

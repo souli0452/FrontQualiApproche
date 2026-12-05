@@ -1,6 +1,7 @@
 import { Component, OnInit, OnDestroy, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { NgPrimeModule } from '@prime-ng';
 import { ConfirmationService } from 'primeng/api';
 import { Observable, Subject, concat, of } from 'rxjs';
@@ -16,6 +17,7 @@ import { ProcessusSelecteurComponent } from '../../components/processus-selecteu
 
 import { ProcessusPilotageService } from '../../services/processus-pilotage.service';
 import { ResultatService } from '../../services/resultat.service';
+import { PilotageNotificationsService } from '../../services/pilotage-notifications.service';
 import {
     ProcessusPiloteDto,
     PeriodeASaisirDto,
@@ -119,7 +121,9 @@ export class SaisieComponent implements OnInit, OnDestroy {
         private resultatService: ResultatService,
         private alertService: AlertService,
         private confirmationService: ConfirmationService,
-        private licenceService: LicenceService
+        private licenceService: LicenceService,
+        private route: ActivatedRoute,
+        private pilotageNotifications: PilotageNotificationsService
     ) {}
 
     readonly sourceCommentaire = (): string => this.saisieForm.commentaire ?? '';
@@ -134,6 +138,12 @@ export class SaisieComponent implements OnInit, OnDestroy {
     }
 
     ngOnInit(): void {
+        this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe(params => {
+            const onglet = params.get('onglet');
+            if (onglet === 'saisir' || onglet === 'valider' || onglet === 'valides' || onglet === 'confirmer') {
+                this.activeTab = onglet;
+            }
+        });
         this.initApercuStream();
         this.chargerProcessus();
         // L'autorité de validation (SG, DG…) n'est pas forcément de l'équipe d'un processus.
@@ -363,6 +373,7 @@ export class SaisieComponent implements OnInit, OnDestroy {
                         : 'Résultat validé.';
                 this.alertService.showSuccess(msg);
                 this.chargerTout();
+                this.pilotageNotifications.rafraichir().pipe(takeUntil(this.destroy$)).subscribe();
             },
             error: (err) => this.alertService.handleHttpError(err, "L'enregistrement a échoué.")
         });
@@ -378,6 +389,7 @@ export class SaisieComponent implements OnInit, OnDestroy {
                 next: () => {
                     this.alertService.showSuccess('Résultat soumis à validation.', 'Soumis');
                     this.chargerTout();
+                    this.pilotageNotifications.rafraichir().pipe(takeUntil(this.destroy$)).subscribe();
                 },
                 error: (err) => this.alertService.handleHttpError(err, 'La soumission a échoué.')
             });
@@ -421,6 +433,7 @@ export class SaisieComponent implements OnInit, OnDestroy {
                         this.alertService.showWarning(msg, 'Décision enregistrée');
                     }
                     this.chargerTout();
+                    this.pilotageNotifications.rafraichir().pipe(takeUntil(this.destroy$)).subscribe();
                 },
                 error: (err) => this.alertService.handleHttpError(err, 'La décision a échoué.')
             });
@@ -491,6 +504,7 @@ export class SaisieComponent implements OnInit, OnDestroy {
                     'Rectification'
                 );
                 this.chargerTout();
+                this.pilotageNotifications.rafraichir().pipe(takeUntil(this.destroy$)).subscribe();
             },
             error: (err) => this.alertService.handleHttpError(err, 'La demande de rectification a échoué.')
         });
